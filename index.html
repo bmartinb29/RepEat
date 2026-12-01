@@ -235,9 +235,9 @@
             <div id="summaryTableRows" class="divide-y divide-white/5 text-xs font-mono"></div>
           </div>
 
-          <button onclick="window.openAutocuadreModal()" class="w-full py-3 px-4 rounded-xl bg-geaYellow text-geaNavy font-extrabold text-xs sm:text-sm flex items-center justify-center gap-2 shadow-lg shadow-geaYellow/20 active:scale-[0.99] transition">
+          <button onclick="window.openBalanceChooserModal()" class="w-full py-3 px-4 rounded-xl bg-geaYellow text-geaNavy font-extrabold text-xs sm:text-sm flex items-center justify-center gap-2 shadow-lg shadow-geaYellow/20 active:scale-[0.99] transition">
             <i class="fa-solid fa-wand-magic-sparkles"></i>
-            <span>AUTOCUADRE INVERSO PERI-ENTRENO GEA</span>
+            <span>AUTOCUADRE GEA</span>
           </button>
         </div>
 
@@ -1809,7 +1809,262 @@
     };
 
     // =========================================================
-    // 5. AUTOCUADRE INVERSO PERI-ENTRENO (USANDO ALIMENTOS BD)
+    // 5. CUADRE GENERAL CON ALIMENTOS DE LA DESPENSA
+    // =========================================================
+
+    window.openBalanceChooserModal = function() {
+      window.openModal(
+        '<i class="fa-solid fa-wand-magic-sparkles text-geaYellow mr-1.5"></i> ¿Qué quieres cuadrar?',
+        `
+        <div class="grid gap-3">
+          <button onclick="window.openGeneralBalanceModal()" class="p-4 rounded-2xl text-left bg-[#040B1A] border border-geaYellow/40 hover:bg-geaYellow/10 transition active:scale-[0.99]">
+            <div class="flex items-start gap-3">
+              <span class="w-10 h-10 rounded-xl bg-geaYellow text-geaNavy flex items-center justify-center shrink-0">
+                <i class="fa-solid fa-scale-balanced"></i>
+              </span>
+              <div>
+                <div class="font-extrabold text-sm text-white">Cuadre general del día</div>
+                <p class="text-[11px] text-slate-400 mt-1 leading-relaxed">Varias combinaciones de tu despensa para acercarte a lo que te falta de proteína, carbohidratos y grasas.</p>
+              </div>
+            </div>
+          </button>
+
+          <button onclick="window.openAutocuadreModal()" class="p-4 rounded-2xl text-left bg-[#040B1A] border border-white/15 hover:border-geaYellow/40 hover:bg-white/5 transition active:scale-[0.99]">
+            <div class="flex items-start gap-3">
+              <span class="w-10 h-10 rounded-xl bg-white/10 text-geaYellow flex items-center justify-center shrink-0">
+                <i class="fa-solid fa-dumbbell"></i>
+              </span>
+              <div>
+                <div class="font-extrabold text-sm text-white">Plan Pre + Post entrenamiento</div>
+                <p class="text-[11px] text-slate-400 mt-1 leading-relaxed">Reparte crema de arroz, fruta, grasas y proteína entre ambas ventanas según el tipo de día.</p>
+              </div>
+            </div>
+          </button>
+        </div>
+        `
+      );
+    };
+
+    function getMealSlotLabel(slotKey) {
+      return MEAL_SLOTS.find(slot => slot.key === slotKey)?.label || slotKey;
+    }
+
+    function planMacros(plan) {
+      return plan.reduce((total, entry) => {
+        total.p += entry.food.p * entry.grams / 100;
+        total.c += entry.food.c * entry.grams / 100;
+        total.g += entry.food.g * entry.grams / 100;
+        total.kcal += entry.food.kcal * entry.grams / 100;
+        return total;
+      }, { p: 0, c: 0, g: 0, kcal: 0 });
+    }
+
+    function getFoodGramCandidates(food, remaining) {
+      const maxGrams = Math.min(400, Math.max(40, Number(food.defGrams || 100) * 4));
+      const values = [
+        5, 10, 15, 20, 25, 30, 40, 50, 75, 100,
+        Number(food.defGrams || 100),
+        maxGrams
+      ];
+      [
+        ['p', remaining.p],
+        ['c', remaining.c],
+        ['g', remaining.g]
+      ].forEach(([macro, target]) => {
+        if (target > 0 && food[macro] > 0) {
+          const exact = target * 100 / food[macro];
+          values.push(Math.round(exact / 5) * 5);
+        }
+      });
+      return [...new Set(values
+        .map(value => Math.round(Number(value || 0) / 5) * 5)
+        .filter(value => value >= 5 && value <= maxGrams))]
+        .sort((a, b) => a - b);
+    }
+
+    function getGeneralBalanceSuggestions(remaining) {
+      if (!state.foods.length) return [];
+      const target = {
+        p: Math.max(0, remaining.p),
+        c: Math.max(0, remaining.c),
+        g: Math.max(0, remaining.g)
+      };
+
+      const foodCandidates = state.foods.map(food => ({
+        food,
+        grams: getFoodGramCandidates(food, target)
+      }));
+      const singles = [];
+      const finalPlans = [];
+
+      const addPlan = (entries) => {
+        if (!entries.length || entries.some(entry => entry.grams <= 0)) return;
+        const macros = planMacros(entries);
+        const fatOverflow = Math.max(0, macros.g - target.g);
+        const proteinOverflow = Math.max(0, macros.p - target.p);
+        const carbOverflow = Math.max(0, macros.c - target.c);
+        const pScale = Math.max(10, target.p);
+        const cScale = Math.max(20, target.c);
+        const gScale = Math.max(5, target.g);
+        const score =
+          Math.abs(macros.p - target.p) / pScale +
+          Math.abs(macros.c - target.c) / cScale +
+          Math.abs(macros.g - target.g) / gScale +
+          fatOverflow * 12 / gScale +
+          proteinOverflow * 1.5 / pScale +
+          carbOverflow * 1.2 / cScale +
+          (entries.length > 1 ? 0.03 : 0);
+        finalPlans.push({
+          entries: entries.map(entry => ({ ...entry, grams: round0(entry.grams) })),
+          macros,
+          score
+        });
+      };
+
+      foodCandidates.forEach(({ food, grams }) => {
+        grams.forEach(amount => {
+          const entry = { food, grams: amount };
+          singles.push({ ...entry, macros: planMacros([entry]) });
+          addPlan([entry]);
+        });
+      });
+
+      const usefulSingles = singles
+        .sort((a, b) => {
+          const aDistance =
+            Math.abs(a.macros.p - target.p) / Math.max(10, target.p) +
+            Math.abs(a.macros.c - target.c) / Math.max(20, target.c) +
+            Math.abs(a.macros.g - target.g) / Math.max(5, target.g);
+          const bDistance =
+            Math.abs(b.macros.p - target.p) / Math.max(10, target.p) +
+            Math.abs(b.macros.c - target.c) / Math.max(20, target.c) +
+            Math.abs(b.macros.g - target.g) / Math.max(5, target.g);
+          return aDistance - bDistance;
+        })
+        .filter((entry, index, list) =>
+          list.findIndex(other => other.food.id === entry.food.id) === index
+        )
+        .slice(0, 16);
+
+      const representatives = usefulSingles.concat(
+        foodCandidates.flatMap(({ food, grams }) => {
+          const selected = [];
+          const sorted = grams.slice().sort((a, b) =>
+            Math.abs(planMacros([{ food, grams: a }]).c - target.c) -
+            Math.abs(planMacros([{ food, grams: b }]).c - target.c)
+          );
+          [sorted[0], sorted[Math.floor(sorted.length / 2)], sorted[sorted.length - 1]].forEach(amount => {
+            if (amount) selected.push({ food, grams: amount });
+          });
+          return selected;
+        })
+      );
+
+      for (let i = 0; i < representatives.length; i++) {
+        for (let j = i + 1; j < representatives.length; j++) {
+          if (representatives[i].food.id === representatives[j].food.id) continue;
+          addPlan([representatives[i], representatives[j]]);
+        }
+      }
+
+      const seen = new Set();
+      return finalPlans
+        .filter(plan => plan.macros.kcal > 0)
+        .sort((a, b) => a.score - b.score)
+        .filter(plan => {
+          const key = plan.entries.map(entry => `${entry.food.id}:${entry.grams}`).sort().join('|');
+          if (seen.has(key)) return false;
+          seen.add(key);
+          return true;
+        })
+        .slice(0, 6);
+    }
+
+    window.openGeneralBalanceModal = function() {
+      const rec = ensureDayRecord(state.currentDate);
+      const phase = getPhaseById(rec.phaseId);
+      const totals = calcDayTotals(rec);
+      const remaining = {
+        p: round1(phase.p - totals.p),
+        c: round1(phase.c - totals.c),
+        g: round1(phase.g - totals.g)
+      };
+
+      if (remaining.p <= 0 && remaining.c <= 0 && remaining.g <= 0) {
+        showToast('El día ya está cuadrado en todos los macros');
+        return;
+      }
+
+      const suggestions = getGeneralBalanceSuggestions(remaining);
+      window._generalBalanceSuggestions = suggestions;
+      const defaultMeal = MEAL_SLOTS.find(slot => !(rec.meals[slot.key] || []).length)?.key || 'cena';
+
+      const suggestionsHtml = suggestions.length
+        ? suggestions.map((suggestion, index) => {
+            const macros = suggestion.macros;
+            const entries = suggestion.entries.map(entry =>
+              `<span class="px-2 py-1 rounded-lg bg-white/10 text-slate-200">${entry.food.name} <strong class="text-geaYellow">${entry.grams}g</strong></span>`
+            ).join('');
+            return `
+              <div class="p-3 rounded-xl bg-[#040B1A] border border-white/10 space-y-2.5">
+                <div class="flex items-center justify-between gap-2">
+                  <span class="text-[10px] uppercase tracking-wider font-bold text-geaYellow">Opción ${index + 1}</span>
+                  <span class="font-mono text-[11px] text-slate-300">${round1(macros.p)}P · ${round1(macros.c)}C · ${round1(macros.g)}G · ${round0(macros.kcal)} kcal</span>
+                </div>
+                <div class="flex flex-wrap gap-1.5 text-xs">${entries}</div>
+                <button onclick="window.applyGeneralBalanceSuggestion(${index})" class="w-full py-2 rounded-xl bg-white/10 border border-geaYellow/30 text-geaYellow font-bold text-xs">
+                  Añadir sugerencia
+                </button>
+              </div>
+            `;
+          }).join('')
+        : '<p class="text-xs text-slate-400 italic text-center py-4">No se han encontrado combinaciones razonables con la despensa actual.</p>';
+
+      window.openModal(
+        '<i class="fa-solid fa-scale-balanced text-geaYellow mr-1.5"></i> Cuadre general del día',
+        `
+        <div class="space-y-3">
+          <div class="p-3 rounded-xl bg-geaYellow/10 border border-geaYellow/25">
+            <div class="text-[10px] uppercase tracking-wider font-bold text-slate-300">Pendiente sobre tu objetivo</div>
+            <div class="mt-1 font-mono text-sm font-extrabold text-geaYellow">${remaining.p}P · ${remaining.c}C · ${remaining.g}G</div>
+          </div>
+          <div>
+            <label class="text-xs text-slate-300 block mb-1">Añadir a</label>
+            <select id="generalBalanceMeal" class="w-full px-3 py-2.5 rounded-xl bg-[#040B1A] border border-white/15 text-xs text-white">
+              ${MEAL_SLOTS.map(slot => `<option value="${slot.key}" ${slot.key === defaultMeal ? 'selected' : ''}>${slot.label}</option>`).join('')}
+            </select>
+          </div>
+          <div class="space-y-2.5">${suggestionsHtml}</div>
+          <p class="text-[10px] text-slate-500 leading-relaxed">Las cantidades son aproximadas en múltiplos de 5g. Se prioriza no superar grasas y acercarse a proteína y carbohidratos pendientes.</p>
+        </div>
+        `
+      );
+    };
+
+    window.applyGeneralBalanceSuggestion = function(index) {
+      const suggestion = window._generalBalanceSuggestions?.[index];
+      const mealKey = document.getElementById('generalBalanceMeal')?.value || 'cena';
+      if (!suggestion || !MEAL_SLOTS.some(slot => slot.key === mealKey)) return;
+      const rec = ensureDayRecord(state.currentDate);
+      suggestion.entries.forEach(entry => {
+        rec.meals[mealKey].push({
+          foodId: entry.food.id,
+          name: entry.food.name,
+          grams: entry.grams,
+          p100: entry.food.p,
+          c100: entry.food.c,
+          g100: entry.food.g,
+          kcal100: entry.food.kcal
+        });
+      });
+      scheduleSave('logs');
+      window.closeModal();
+      renderHoy();
+      showToast(`Sugerencia añadida a ${getMealSlotLabel(mealKey)}`);
+    };
+
+    // =========================================================
+    // 6. AUTOCUADRE INVERSO PERI-ENTRENO (USANDO ALIMENTOS BD)
     // =========================================================
 
     window.openAutocuadreModal = function() {
