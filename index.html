@@ -80,6 +80,45 @@
       top: calc(var(--safe-top) + 4px);
       transition: opacity 0.15s ease, transform 0.15s ease;
     }
+    #modalOverlay {
+      top: var(--visual-viewport-top, 0px);
+      right: 0;
+      bottom: auto;
+      left: 0;
+      height: var(--visual-viewport-height, 100dvh);
+      align-items: flex-start;
+      padding-top: calc(var(--safe-top) + 8px);
+      padding-bottom: 8px;
+    }
+    #modalContent {
+      max-height: calc(var(--visual-viewport-height, 100dvh) - var(--safe-top) - 16px);
+    }
+    #modalBody {
+      min-height: 0;
+      flex: 1;
+      overscroll-behavior: contain;
+      padding-bottom: max(16px, env(safe-area-inset-bottom, 0px));
+    }
+    body.modal-open {
+      overflow: hidden;
+      touch-action: none;
+    }
+    #modalContent.modal-search #modalBody,
+    #modalContent.modal-search #modalBody > div {
+      display: flex;
+      min-height: 0;
+      flex-direction: column;
+    }
+    #modalContent.modal-search {
+      height: calc(var(--visual-viewport-height, 100dvh) - var(--safe-top) - 16px);
+    }
+    #modalContent.modal-search #modalBody > div,
+    #modalContent.modal-search #modalFoodResults {
+      flex: 1;
+    }
+    #modalContent.modal-search #modalFoodResults {
+      max-height: none;
+    }
   </style>
 </head>
 <body class="min-h-screen antialiased selection:bg-geaYellow selection:text-geaNavy">
@@ -516,8 +555,8 @@
     </nav>
 
     <!-- MODAL GENÉRICO -->
-    <div id="modalOverlay" class="fixed inset-0 z-50 hidden bg-black/75 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4">
-      <div id="modalContent" class="w-full max-w-lg bg-[#001842] border-t sm:border border-geaYellow/30 rounded-t-3xl sm:rounded-3xl max-h-[90vh] flex flex-col overflow-hidden shadow-2xl">
+    <div id="modalOverlay" class="fixed z-50 hidden bg-black/75 backdrop-blur-sm flex justify-center px-0 sm:px-4 sm:items-center sm:pt-2">
+      <div id="modalContent" class="w-full max-w-lg bg-[#001842] border sm:border border-geaYellow/30 rounded-3xl flex flex-col overflow-hidden shadow-2xl">
         <div class="px-4 py-3.5 border-b border-white/10 flex items-center justify-between shrink-0">
           <h3 id="modalTitle" class="font-extrabold text-sm sm:text-base text-white"></h3>
           <button onclick="window.closeModal()" class="w-8 h-8 rounded-full bg-white/10 text-slate-300 hover:text-white flex items-center justify-center">
@@ -529,7 +568,7 @@
     </div>
 
     <!-- TOAST -->
-    <div id="toastBanner" class="fixed left-1/2 -translate-x-1/2 z-50 hidden px-4 py-2.5 rounded-2xl bg-geaYellow text-geaNavy font-extrabold text-xs shadow-xl flex items-center gap-2" style="top: calc(var(--safe-top) + 14px)">
+    <div id="toastBanner" class="fixed left-1/2 -translate-x-1/2 z-50 hidden px-4 py-2.5 rounded-2xl bg-geaYellow text-geaNavy font-extrabold text-xs shadow-xl flex items-center gap-2" style="top: calc(var(--safe-top) + 28px)">
       <i class="fa-solid fa-circle-check"></i>
       <span id="toastText">Guardado</span>
     </div>
@@ -624,6 +663,13 @@
 
     function round1(n) { return Math.round((Number(n) || 0) * 10) / 10; }
     function round0(n) { return Math.round(Number(n) || 0); }
+    function normalizeSearchText(value) {
+      return String(value || '')
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .toLocaleLowerCase('es')
+        .trim();
+    }
 
     function calcItemMacros(item) {
       const f = Number(item.grams || 0) / 100;
@@ -705,8 +751,9 @@
 
     // Buscar alimento en BD por ID clásico o coincidencia de nombre
     function findFoodSmart(idCandidate, keyword) {
+      const normalizedKeyword = normalizeSearchText(keyword);
       return state.foods.find(f => f.id === idCandidate)
-        || state.foods.find(f => f.name.toLowerCase().includes(keyword.toLowerCase()))
+        || state.foods.find(f => normalizeSearchText(f.name).includes(normalizedKeyword))
         || null;
     }
 
@@ -1248,15 +1295,43 @@
     window.openModal = function(title, htmlContent) {
       document.getElementById('modalTitle').innerHTML = title;
       document.getElementById('modalBody').innerHTML = htmlContent;
+      document.getElementById('modalContent').classList.toggle(
+        'modal-search',
+        !!document.getElementById('modalFoodResults')
+      );
       document.getElementById('modalOverlay').classList.remove('hidden');
+      document.body.classList.add('modal-open');
+      document.getElementById('modalBody').scrollTop = 0;
+      updateVisualViewport();
     };
 
     window.closeModal = function() {
       document.getElementById('modalOverlay').classList.add('hidden');
+      document.body.classList.remove('modal-open');
     };
 
     document.getElementById('modalOverlay').addEventListener('click', (e) => {
       if (e.target.id === 'modalOverlay') window.closeModal();
+    });
+
+    function updateVisualViewport() {
+      const viewport = window.visualViewport;
+      const height = viewport?.height || window.innerHeight;
+      const top = viewport?.offsetTop || 0;
+      document.documentElement.style.setProperty('--visual-viewport-height', `${height}px`);
+      document.documentElement.style.setProperty('--visual-viewport-top', `${top}px`);
+    }
+
+    updateVisualViewport();
+    window.visualViewport?.addEventListener('resize', updateVisualViewport);
+    window.visualViewport?.addEventListener('scroll', updateVisualViewport);
+
+    document.addEventListener('focusin', (event) => {
+      if (!event.target?.closest?.('#modalOverlay')) return;
+      setTimeout(() => {
+        event.target.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+        updateVisualViewport();
+      }, 80);
     });
 
     // =========================================================
@@ -1572,8 +1647,10 @@
     };
 
     window.filterModalFoodList = function(mealKey) {
-      const q = (document.getElementById('modalFoodSearch')?.value || '').toLowerCase().trim();
-      const filtered = state.foods.filter(f => f.name.toLowerCase().includes(q) || f.cat.toLowerCase().includes(q));
+      const q = normalizeSearchText(document.getElementById('modalFoodSearch')?.value);
+      const filtered = state.foods.filter(f =>
+        normalizeSearchText(f.name).includes(q) || normalizeSearchText(f.cat).includes(q)
+      );
       const container = document.getElementById('modalFoodResults');
       if (!container) return;
 
@@ -1945,10 +2022,10 @@
         `;
       }).join('');
 
-      const q = (document.getElementById('pantrySearchInput')?.value || '').toLowerCase().trim();
+      const q = normalizeSearchText(document.getElementById('pantrySearchInput')?.value);
       const list = state.foods.filter(f => {
         const matchCat = state.selectedCategory === 'Todos' || f.cat === state.selectedCategory;
-        const matchQ = !q || f.name.toLowerCase().includes(q);
+        const matchQ = !q || normalizeSearchText(f.name).includes(q);
         return matchCat && matchQ;
       });
 
