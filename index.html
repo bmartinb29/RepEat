@@ -53,7 +53,7 @@
       color: #F8FAFC;
       font-family: 'Inter', sans-serif;
       overscroll-behavior-y: none;
-      padding-top: max(10px, var(--safe-top));
+      padding-top: calc(var(--safe-top) + 10px);
       padding-bottom: calc(86px + var(--safe-bottom));
     }
     .gea-card {
@@ -76,6 +76,10 @@
       to { opacity: 1; transform: translateY(0); }
     }
     .animate-view { animation: fadeSlide 0.18s ease-out; }
+    #pullRefreshIndicator {
+      top: calc(var(--safe-top) + 4px);
+      transition: opacity 0.15s ease, transform 0.15s ease;
+    }
   </style>
 </head>
 <body class="min-h-screen antialiased selection:bg-geaYellow selection:text-geaNavy">
@@ -109,6 +113,11 @@
   </section>
 
   <!-- SHELL PRINCIPAL (SIN HEADER SUPERIOR) -->
+  <div id="pullRefreshIndicator" class="fixed left-1/2 z-50 pointer-events-none opacity-0 -translate-x-1/2 -translate-y-12 flex items-center gap-2 rounded-full bg-[#001842] border border-geaYellow/40 px-3 py-2 text-[11px] font-bold text-geaYellow shadow-lg shadow-black/30">
+    <i id="pullRefreshIcon" class="fa-solid fa-arrow-down"></i>
+    <span id="pullRefreshText">Desliza para actualizar</span>
+  </div>
+
   <div id="appShell" class="hidden">
     <main class="max-w-xl mx-auto px-3.5 pt-2 pb-8">
 
@@ -389,9 +398,6 @@
           </div>
 
           <div class="flex items-center gap-1.5 shrink-0">
-            <button onclick="window.openInstallModal()" title="Guía iOS" class="w-9 h-9 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-geaYellow flex items-center justify-center active:scale-95">
-              <i class="fa-brands fa-apple text-sm"></i>
-            </button>
             <button onclick="window.handleLogout()" class="px-3 py-2 rounded-xl bg-geaRed/15 hover:bg-geaRed/25 border border-geaRed/40 text-red-200 text-xs font-bold flex items-center gap-1.5 active:scale-95">
               <i class="fa-solid fa-right-from-bracket text-xs"></i>
               <span>Salir</span>
@@ -420,10 +426,10 @@
           <div class="flex items-center justify-between gap-2">
             <div class="flex gap-1.5 overflow-x-auto no-scrollbar">
               <button id="exFilter_empuje" onclick="window.setExerciseBlockFilter('empuje')" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-geaYellow text-geaNavy">
-                Bloque 1 · Empuje
+                Empuje
               </button>
               <button id="exFilter_traccion" onclick="window.setExerciseBlockFilter('traccion')" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-[#001842] text-slate-300 border border-white/10">
-                Bloque 2 · Tracción
+                Tracción
               </button>
               <button id="exFilter_todos" onclick="window.setExerciseBlockFilter('todos')" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-[#001842] text-slate-300 border border-white/10">
                 Todos
@@ -454,7 +460,7 @@
           <div class="pt-2 border-t border-white/10 space-y-2.5">
             <div class="flex items-center justify-between px-1">
               <div>
-                <h3 class="text-sm font-extrabold text-white">Pauta de Suplementos (Cloud)</h3>
+                <h3 class="text-sm font-extrabold text-white">Pauta de Suplementos</h3>
                 <p class="text-[11px] text-slate-400">Configurados directamente en Supabase.</p>
               </div>
               <button onclick="window.openSupplementEditorModal()" class="px-3 py-2 rounded-xl bg-white/10 border border-geaYellow/40 text-geaYellow font-bold text-xs shrink-0 active:scale-95">
@@ -694,6 +700,7 @@
     let saveQueue = Promise.resolve();
     let authHandling = false;
     let hasNewTables = true;
+    let pullRefreshRunning = false;
     const pendingSaveTypes = new Set();
 
     function setSyncIndicator(status, text) {
@@ -912,12 +919,14 @@
         renderAll();
         setAuthScreen(false);
         setSyncIndicator('ok', 'Cloud OK');
+        return true;
       } catch (error) {
         console.error('Error cargando datos Supabase:', error);
         cloudReady = false;
         setAuthMessage(error.message || 'No se pudieron cargar tus datos.', true);
         setAuthScreen(true);
         setSyncIndicator('err', 'Error');
+        return false;
       } finally {
         authHandling = false;
       }
@@ -1112,6 +1121,81 @@
       });
     }
 
+    function setPullRefreshState(distance, ready = false, refreshing = false) {
+      const indicator = document.getElementById('pullRefreshIndicator');
+      const icon = document.getElementById('pullRefreshIcon');
+      const text = document.getElementById('pullRefreshText');
+      if (!indicator || !icon || !text) return;
+
+      indicator.style.opacity = distance > 0 || refreshing ? '1' : '0';
+      indicator.style.transform = `translate(-50%, ${Math.min(distance * 0.55, 58) - 42}px)`;
+      icon.className = refreshing
+        ? 'fa-solid fa-spinner fa-spin'
+        : `fa-solid ${ready ? 'fa-rotate-right' : 'fa-arrow-down'}`;
+      text.textContent = refreshing
+        ? 'Actualizando...'
+        : ready
+        ? 'Suelta para actualizar'
+        : 'Desliza para actualizar';
+    }
+
+    async function refreshAllData() {
+      if (!currentUser || pullRefreshRunning) return;
+      pullRefreshRunning = true;
+      setPullRefreshState(64, true, true);
+      try {
+        await saveQueue;
+        const loaded = await loadUserData();
+        showToast(loaded ? 'Datos actualizados' : 'No se pudieron actualizar los datos');
+      } catch (error) {
+        console.error('Error actualizando datos:', error);
+        showToast('No se pudieron actualizar los datos');
+      } finally {
+        setTimeout(() => setPullRefreshState(0), 350);
+        pullRefreshRunning = false;
+      }
+    }
+
+    let pullStartY = null;
+    let pullDistance = 0;
+    const pullThreshold = 78;
+
+    document.addEventListener('touchstart', (event) => {
+      if (
+        !currentUser ||
+        pullRefreshRunning ||
+        window.scrollY > 0 ||
+        !document.getElementById('modalOverlay').classList.contains('hidden') ||
+        ['INPUT', 'TEXTAREA', 'SELECT', 'BUTTON'].includes(event.target.tagName)
+      ) return;
+      pullStartY = event.touches[0].clientY;
+      pullDistance = 0;
+    }, { passive: true });
+
+    document.addEventListener('touchmove', (event) => {
+      if (pullStartY === null || window.scrollY > 0) return;
+      const delta = event.touches[0].clientY - pullStartY;
+      if (delta <= 0) {
+        pullDistance = 0;
+        setPullRefreshState(0);
+        return;
+      }
+      event.preventDefault();
+      pullDistance = Math.min(delta * 0.65, 110);
+      setPullRefreshState(pullDistance, pullDistance >= pullThreshold);
+    }, { passive: false });
+
+    document.addEventListener('touchend', () => {
+      if (pullStartY === null) return;
+      pullStartY = null;
+      if (pullDistance >= pullThreshold) {
+        refreshAllData();
+      } else {
+        setPullRefreshState(0);
+      }
+      pullDistance = 0;
+    }, { passive: true });
+
     // =========================================================
     // 3. NAVEGACIÓN PRINCIPAL Y MODALES
     // =========================================================
@@ -1144,20 +1228,6 @@
     document.getElementById('modalOverlay').addEventListener('click', (e) => {
       if (e.target.id === 'modalOverlay') window.closeModal();
     });
-
-    window.openInstallModal = function() {
-      window.openModal(
-        '<i class="fa-brands fa-apple text-geaYellow mr-1.5"></i> Instalar GEA POCKET en iPhone',
-        `
-        <div class="space-y-3 text-slate-200">
-          <p class="text-xs text-slate-300 leading-relaxed">
-            Abre este enlace en <strong>Safari</strong>, pulsa <strong>Compartir</strong> <i class="fa-solid fa-arrow-up-from-bracket text-geaYellow mx-1"></i> y selecciona <strong>«Añadir a pantalla de inicio»</strong>.
-          </p>
-          <button onclick="window.closeModal()" class="w-full py-2.5 rounded-xl bg-geaYellow text-geaNavy font-extrabold text-xs">Entendido</button>
-        </div>
-        `
-      );
-    };
 
     // =========================================================
     // 4. VISTA 1: HOY (COMIDAS COLAPSABLES CON NOMBRES EXACTOS)
