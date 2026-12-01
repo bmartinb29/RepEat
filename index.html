@@ -2344,21 +2344,25 @@
         return;
       }
       const plan = state.weightPlan || {};
-      const startDate = plan.startDate || sorted[0].date;
+      const planStartDate = plan.startDate || sorted[0].date;
+      const startDate = sorted[0].date < planStartDate ? sorted[0].date : planStartDate;
       const endDate = plan.endDate || sorted[sorted.length - 1].date;
       const goalDate = plan.goalDate || endDate;
       const startWeight = Number(plan.startWeight ?? sorted[0].weight);
       const goalWeight = Number(plan.goalWeight ?? sorted[sorted.length - 1].weight);
 
       const W = 520, H = 210;
-      const padL = 38, padR = 18, padT = 18, padB = 28;
+      const padL = 42, padR = 18, padT = 18, padB = 32;
       const plotW = W - padL - padR;
       const plotH = H - padT - padB;
 
       const tStart = new Date(startDate).getTime();
       const tEnd = Math.max(tStart + 86400000, new Date(endDate).getTime());
-      const minW = Math.floor(Math.min(startWeight, ...sorted.map(s => s.weight)) - 0.5);
-      const maxW = Math.ceil(Math.max(goalWeight, ...sorted.map(s => s.weight)) + 0.5);
+      const dataMinWeight = Math.min(startWeight, ...sorted.map(s => s.weight));
+      const dataMaxWeight = Math.max(goalWeight, ...sorted.map(s => s.weight));
+      const weightRange = Math.max(1, dataMaxWeight - dataMinWeight);
+      const minW = Math.floor((dataMinWeight - weightRange * 0.08) * 2) / 2;
+      const maxW = Math.ceil((dataMaxWeight + weightRange * 0.05) * 2) / 2;
 
       const xScale = (dateStr) => {
         const t = new Date(dateStr).getTime();
@@ -2367,9 +2371,11 @@
       };
       const yScale = (val) => padT + plotH - ((val - minW) / (maxW - minW)) * plotH;
 
-      const yTicks = Array.from({ length: 5 }, (_, index) =>
-        round1(minW + ((maxW - minW) / 4) * index)
-      );
+      const yTickStep = Math.max(0.5, Math.ceil((maxW - minW) / 4 * 2) / 2);
+      const yTicks = [];
+      for (let value = Math.ceil(minW / yTickStep) * yTickStep; value <= maxW; value += yTickStep) {
+        yTicks.push(round1(value));
+      }
       const gridLines = yTicks.map(v => {
         const y = yScale(v);
         return `
@@ -2378,8 +2384,17 @@
         `;
       }).join('');
 
-      const xGoal1 = xScale(startDate), yGoal1 = yScale(startWeight);
+      const xGoal1 = xScale(planStartDate), yGoal1 = yScale(startWeight);
       const xGoal2 = xScale(goalDate), yGoal2 = yScale(goalWeight);
+      const xAxisDates = [
+        { date: startDate, align: 'start', color: '#94A3B8' },
+        ...(planStartDate !== startDate
+          ? [{ date: planStartDate, align: 'middle', color: '#94A3B8' }]
+          : []),
+        { date: goalDate, align: 'end', color: '#38BDF8' }
+      ].filter((item, index, all) =>
+        index === 0 || Math.abs(xScale(item.date) - xScale(all[index - 1].date)) > 62
+      );
 
       const pts = sorted.map(s => `${xScale(s.date).toFixed(1)},${yScale(s.weight).toFixed(1)}`).join(' ');
       const dots = sorted.map(s => `
@@ -2395,8 +2410,11 @@
           <circle cx="${xGoal2}" cy="${yGoal2}" r="4" fill="#38BDF8" />
           <polyline fill="none" stroke="#ffd100" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" points="${pts}" />
           ${dots}
-          <text x="${padL}" y="${H - 8}" fill="#94A3B8" font-size="9" font-family="Inter">${formatSpanishShortDate(startDate)}</text>
-          <text x="${W - padR}" y="${H - 8}" text-anchor="end" fill="#38BDF8" font-size="9" font-family="Inter">${formatSpanishShortDate(goalDate)} (${goalWeight}kg)</text>
+          ${xAxisDates.map(item => `
+            <text x="${xScale(item.date)}" y="${H - 8}" text-anchor="${item.align}" fill="${item.color}" font-size="9" font-family="Inter">
+              ${formatSpanishShortDate(item.date)}${item.date === goalDate ? ` (${goalWeight}kg)` : ''}
+            </text>
+          `).join('')}
         </svg>
       `;
     }
