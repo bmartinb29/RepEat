@@ -526,7 +526,7 @@
     </div>
 
     <!-- TOAST -->
-    <div id="toastBanner" class="fixed top-6 left-1/2 -translate-x-1/2 z-50 hidden px-4 py-2.5 rounded-2xl bg-geaYellow text-geaNavy font-extrabold text-xs shadow-xl flex items-center gap-2">
+    <div id="toastBanner" class="fixed left-1/2 -translate-x-1/2 z-50 hidden px-4 py-2.5 rounded-2xl bg-geaYellow text-geaNavy font-extrabold text-xs shadow-xl flex items-center gap-2" style="top: calc(var(--safe-top) + 14px)">
       <i class="fa-solid fa-circle-check"></i>
       <span id="toastText">Guardado</span>
     </div>
@@ -672,6 +672,13 @@
       clearTimeout(window._toastTimer);
       window._toastTimer = setTimeout(() => el.classList.add('hidden'), 2200);
     }
+
+    document.addEventListener('focusin', (event) => {
+      const input = event.target;
+      if (input instanceof HTMLInputElement && input.type === 'number') {
+        requestAnimationFrame(() => input.select());
+      }
+    });
 
     // Buscar alimento en BD por ID clásico o coincidencia de nombre
     function findFoodSmart(idCandidate, keyword) {
@@ -1943,7 +1950,7 @@
 
     window.openFoodEditorModal = function(foodId = null) {
       const existing = foodId ? state.foods.find(x => x.id === foodId) : null;
-      const f = existing || { name: '', cat: 'Proteínas', p: 0, c: 0, g: 0, kcal: 0, defGrams: 100 };
+      const f = existing || { name: '', cat: 'Proteínas', p: '', c: '', g: '', kcal: '', defGrams: 100 };
 
       window.openModal(
         existing ? 'Editar Alimento' : 'Nuevo Alimento (Valores por 100g)',
@@ -1984,7 +1991,7 @@
             </div>
           </div>
           <button onclick="window.saveFoodFromModal('${existing ? existing.id : ''}')" class="w-full py-2.5 rounded-xl bg-geaYellow text-geaNavy font-extrabold text-xs">
-            Guardar en Supabase
+            Guardar
           </button>
         </div>
         `
@@ -2113,7 +2120,7 @@
             </div>
           </div>
           <button onclick="window.saveDraftPack()" class="w-full py-2.5 rounded-xl bg-geaYellow text-geaNavy font-extrabold text-xs">
-            Guardar Pack
+            Guardar
           </button>
         </div>
         `
@@ -2717,7 +2724,7 @@
             <input id="upNoteInput" type="text" placeholder="Ej. 3x10 limpias sin ayuda" class="w-full px-3 py-2 rounded-xl bg-[#040B1A] border border-white/15 text-xs text-white" />
           </div>
           <button onclick="window.saveWeightUp('${ex.id}')" class="w-full py-2.5 rounded-xl bg-geaYellow text-geaNavy font-extrabold text-xs">
-            Guardar Subida y Actualizar Peso Actual
+            Guardar
           </button>
         </div>
         `
@@ -2827,7 +2834,7 @@
           </div>
           <div class="flex gap-2">
             <button onclick="window.saveExerciseFromModal('${existing ? existing.id : ''}')" class="flex-1 py-2.5 rounded-xl bg-geaYellow text-geaNavy font-extrabold text-xs">
-              Guardar Ejercicio
+              Guardar
             </button>
             ${existing ? `<button onclick="window.deleteExercise('${existing.id}'); window.closeModal();" class="px-4 py-2.5 rounded-xl bg-geaRed/20 text-geaRed font-bold text-xs">Borrar</button>` : ''}
           </div>
@@ -2968,7 +2975,7 @@
             <span class="text-xs text-slate-200">Es día de Descanso</span>
           </label>
           <button onclick="window.savePhaseFromModal('${existing ? existing.id : ''}')" class="w-full py-2.5 rounded-xl bg-geaYellow text-geaNavy font-extrabold text-xs">
-            Guardar Fase
+            Guardar
           </button>
         </div>
         `
@@ -3033,7 +3040,7 @@
             <input id="supEditTiming" type="text" value="${s.timing}" placeholder="Ej. Post-Cena" class="w-full px-3 py-2 rounded-xl bg-[#040B1A] border border-white/15 text-xs text-white" />
           </div>
           <button onclick="window.saveSupplementFromModal('${existing ? existing.id : ''}')" class="w-full py-2.5 rounded-xl bg-geaYellow text-geaNavy font-extrabold text-xs">
-            Guardar Suplemento
+            Guardar
           </button>
         </div>
         `
