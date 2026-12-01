@@ -5,9 +5,12 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <meta name="apple-mobile-web-app-title" content="GEA POCKET" />
+  <meta name="apple-mobile-web-app-title" content="RepEat" />
   <meta name="theme-color" content="#001842" />
-  <title>GEA POCKET — Temporada 26/27</title>
+  <title>RepEat — Temporada 26/27</title>
+  <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png" />
+  <link rel="icon" type="image/png" sizes="512x512" href="./icon-512.png" />
+  <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png" />
 
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -127,10 +130,8 @@
   <section id="authScreen" class="fixed inset-0 z-50 flex items-center justify-center p-5 bg-[#040B1A]">
     <div class="w-full max-w-sm gea-card rounded-3xl p-5">
       <div class="flex flex-col items-center text-center">
-        <div class="w-14 h-14 rounded-2xl bg-geaYellow flex items-center justify-center text-geaNavy text-2xl shadow-lg shadow-geaYellow/20">
-          <i class="fa-solid fa-bolt"></i>
-        </div>
-        <h1 class="mt-4 text-xl font-extrabold text-white">GEA POCKET</h1>
+        <img src="./icon-192.png" alt="RepEat" class="w-16 h-16 rounded-2xl shadow-lg shadow-geaYellow/20" />
+        <h1 class="mt-4 text-xl font-extrabold text-white">RepEat</h1>
         <p class="mt-1 text-xs text-slate-400">Acceso privado · Nutrición &amp; Fuerza</p>
       </div>
 
@@ -216,7 +217,7 @@
         <div class="gea-card rounded-2xl p-3.5 space-y-3">
           <div class="flex items-center justify-between">
             <div>
-              <h2 class="text-xs uppercase tracking-wider font-bold text-slate-300">Auditoría Gea en Tiempo Real</h2>
+              <h2 class="text-xs uppercase tracking-wider font-bold text-slate-300">Auditoría RepEat en Tiempo Real</h2>
               <p class="text-[11px] text-slate-400">Rango óptimo estricto: <span class="text-geaGreen font-semibold">95% – 105%</span></p>
             </div>
             <div id="globalSuccessBadge" class="px-2.5 py-1 rounded-xl text-xs font-mono font-bold"></div>
@@ -237,7 +238,7 @@
 
           <button onclick="window.openBalanceChooserModal()" class="w-full py-3 px-4 rounded-xl bg-geaYellow text-geaNavy font-extrabold text-xs sm:text-sm flex items-center justify-center gap-2 shadow-lg shadow-geaYellow/20 active:scale-[0.99] transition">
             <i class="fa-solid fa-wand-magic-sparkles"></i>
-            <span>AUTOCUADRE GEA</span>
+            <span>AUTOCUADRE REPEAT</span>
           </button>
         </div>
 
@@ -345,7 +346,7 @@
           <div id="calendarGrid" class="grid grid-cols-7 gap-1.5"></div>
 
           <div class="flex flex-wrap items-center justify-center gap-3 mt-3 pt-2.5 border-t border-white/10 text-[10px] text-slate-300">
-            <span class="flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-geaGreen"></span> Verde Gea (95-105%)</span>
+            <span class="flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-geaGreen"></span> Verde RepEat (95-105%)</span>
             <span class="flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-geaAmber"></span> En curso (&lt;95%)</span>
             <span class="flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-geaRed"></span> Excedido (&gt;105% / G)</span>
           </div>
@@ -363,7 +364,7 @@
         <div class="gea-card rounded-2xl p-3.5 space-y-2.5">
           <div class="flex items-center justify-between">
             <div>
-              <h3 class="text-xs sm:text-sm font-extrabold text-white">Curva Real vs Proyección Gea</h3>
+              <h3 class="text-xs sm:text-sm font-extrabold text-white">Curva Real vs Proyección RepEat</h3>
               <p id="weightPlanSummary" class="text-[11px] text-slate-400">Objetivo cargado desde tu perfil.</p>
             </div>
             <span class="text-[10px] font-mono px-2 py-1 rounded-lg bg-geaYellow/15 text-geaYellow border border-geaYellow/30">Viernes Ayunas</span>
@@ -424,9 +425,7 @@
         <!-- Tarjeta Superior de Usuario + Estado Cloud + Logout -->
         <div class="gea-card rounded-2xl p-3.5 flex items-center justify-between gap-3">
           <div class="flex items-center gap-3 min-w-0">
-            <div class="w-11 h-11 rounded-2xl bg-geaYellow flex items-center justify-center text-geaNavy font-extrabold text-lg shrink-0 shadow-md shadow-geaYellow/20">
-              <i class="fa-solid fa-user-shield"></i>
-            </div>
+                <img src="./icon-192.png" alt="RepEat" class="w-11 h-11 rounded-xl shrink-0 shadow-md shadow-geaYellow/20" />
             <div class="min-w-0">
               <div class="flex items-center gap-2">
                 <h2 id="profileDisplayName" class="font-extrabold text-sm sm:text-base text-white truncate">Perfil</h2>
@@ -610,11 +609,11 @@
       calendarSelectedDate: getLocalISODate(),
       supplementsOpen: false,
       collapsedMeals: {
-        desayuno: false,
-        comida: false,
-        pre: false,
-        post: false,
-        cena: false
+        desayuno: true,
+        comida: true,
+        pre: true,
+        post: true,
+        cena: true
       },
 
       // Todo se carga dinámicamente desde Supabase tras login
@@ -703,7 +702,7 @@
       if (!target || target <= 0) return { pct: 0, color: 'text-slate-400', bg: 'bg-slate-500', badge: 'bg-white/10 text-slate-300', status: 'neutral', label: '—' };
       const pct = (val / target) * 100;
       if (pct >= 95 && pct <= 105) {
-        return { pct: round1(pct), color: 'text-geaGreen', bg: 'bg-geaGreen', badge: 'bg-geaGreen/20 text-geaGreen border border-geaGreen/40', status: 'green', label: 'Verde Gea' };
+        return { pct: round1(pct), color: 'text-geaGreen', bg: 'bg-geaGreen', badge: 'bg-geaGreen/20 text-geaGreen border border-geaGreen/40', status: 'green', label: 'Verde RepEat' };
       }
       if (pct > 105) {
         return { pct: round1(pct), color: 'text-geaRed', bg: 'bg-geaRed', badge: 'bg-geaRed/20 text-geaRed border border-geaRed/40', status: 'red', label: 'Excedido' };
@@ -1681,7 +1680,7 @@
 
       const lowerName = food.name.toLowerCase();
       if (mealKey === 'pre' && (lowerName.includes('dátil') || lowerName.includes('datil') || lowerName.includes('miel'))) {
-        showToast('Aviso Gea: Azúcares rápidos densos bloqueados en Pre-entreno');
+        showToast('Aviso RepEat: Azúcares rápidos densos bloqueados en Pre-entreno');
         return;
       }
 
@@ -2169,7 +2168,7 @@
         if (postDates > 0 && fDatiles) postPlan.push({ food: fDatiles, grams: postDates });
 
         explanation = pbGrams === 0
-          ? 'Techo de grasas cubierto en comidas principales: Gea bloquea crema de cacahuete (0g) y prioriza hidratos limpios y proteína con agua.'
+          ? 'Techo de grasas cubierto en comidas principales: RepEat bloquea crema de cacahuete (0g) y prioriza hidratos limpios y proteína con agua.'
           : 'Cálculo inverso calibrado sobre Desayuno, Comida y Cena protegiendo el límite de grasas.';
       }
 
@@ -2180,7 +2179,7 @@
         : arr.map(x => `<div class="flex justify-between text-xs py-1 border-b border-white/5"><span class="text-white">${x.food.name}</span><span class="font-mono font-bold text-geaYellow">${x.grams}g</span></div>`).join('');
 
       window.openModal(
-        '<i class="fa-solid fa-wand-magic-sparkles text-geaYellow mr-1.5"></i> Autocuadre Peri-Entreno Gea',
+        '<i class="fa-solid fa-wand-magic-sparkles text-geaYellow mr-1.5"></i> Autocuadre Peri-Entreno RepEat',
         `
         <div class="space-y-3">
           <div class="p-2.5 rounded-xl bg-geaYellow/10 border border-geaYellow/30 text-xs text-slate-200 leading-relaxed">
@@ -2590,7 +2589,7 @@
           <div class="text-[10px] text-slate-400 mt-1">${last30.length} días auditados (30d)</div>
         </div>
         <div class="gea-card rounded-2xl p-3">
-          <div class="text-[10px] uppercase font-bold text-slate-400">Precisión Verde Gea</div>
+          <div class="text-[10px] uppercase font-bold text-slate-400">Precisión Verde RepEat</div>
           <div class="font-mono text-base font-extrabold text-geaGreen mt-0.5">${greenRate}% <span class="text-xs font-normal text-slate-300">en rango</span></div>
           <div class="text-[10px] font-mono text-slate-300 mt-1">${countF}F · ${countP}P · ${countD}D</div>
         </div>
@@ -2740,7 +2739,7 @@
         <div class="gea-card rounded-2xl p-3">
           <div class="text-[10px] uppercase font-bold text-slate-400">Ritmo Mensual Real</div>
           <div class="font-mono text-base font-extrabold text-white mt-0.5">${monthlyRate >= 0 ? '+' : ''}${monthlyRate} <span class="text-xs text-slate-400">kg/mes</span></div>
-          <div class="text-[10px] text-geaYellow font-mono mt-0.5">Target Gea: ${monthlyTarget >= 0 ? '+' : ''}${monthlyTarget || 0} kg/mes</div>
+          <div class="text-[10px] text-geaYellow font-mono mt-0.5">Target RepEat: ${monthlyTarget >= 0 ? '+' : ''}${monthlyTarget || 0} kg/mes</div>
         </div>
         <div class="gea-card rounded-2xl p-3">
           <div class="text-[10px] uppercase font-bold text-slate-400">Proyección ${formatSpanishShortDate(goalDate)}</div>
