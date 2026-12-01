@@ -7,17 +7,13 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="GEA POCKET" />
   <meta name="theme-color" content="#001842" />
-  <title>GEA POCKET — Borja 26/27</title>
+  <title>GEA POCKET — Temporada 26/27</title>
 
-  <!-- Tipografías técnicas: Inter + JetBrains Mono -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600;700&display=swap" rel="stylesheet">
-
-  <!-- Iconos FontAwesome -->
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
 
-  <!-- Tailwind CSS -->
   <script src="https://cdn.tailwindcss.com"></script>
   <script>
     tailwind.config = {
@@ -57,17 +53,13 @@
       color: #F8FAFC;
       font-family: 'Inter', sans-serif;
       overscroll-behavior-y: none;
-      padding-top: var(--safe-top);
-      padding-bottom: calc(84px + var(--safe-bottom));
+      padding-top: max(10px, var(--safe-top));
+      padding-bottom: calc(86px + var(--safe-bottom));
     }
     .gea-card {
       background: linear-gradient(165deg, #001842 0%, #051433 100%);
       border: 1px solid rgba(255, 209, 0, 0.14);
       box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.45);
-    }
-    .gea-card-subtle {
-      background-color: rgba(0, 24, 66, 0.65);
-      border: 1px solid rgba(255, 255, 255, 0.08);
     }
     .bottom-nav {
       padding-bottom: max(10px, var(--safe-bottom));
@@ -76,7 +68,6 @@
       -webkit-backdrop-filter: blur(16px);
       border-top: 1px solid rgba(255, 209, 0, 0.22);
     }
-    /* Ocultar scrollbars en filtros horizontales */
     .no-scrollbar::-webkit-scrollbar { display: none; }
     .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
 
@@ -84,10 +75,12 @@
       from { opacity: 0; transform: translateY(6px); }
       to { opacity: 1; transform: translateY(0); }
     }
-    .animate-view { animation: fadeSlide 0.2s ease-out; }
+    .animate-view { animation: fadeSlide 0.18s ease-out; }
   </style>
 </head>
 <body class="min-h-screen antialiased selection:bg-geaYellow selection:text-geaNavy">
+
+  <!-- PANTALLA DE LOGIN PRIVADO SUPABASE -->
   <section id="authScreen" class="fixed inset-0 z-50 flex items-center justify-center p-5 bg-[#040B1A]">
     <div class="w-full max-w-sm gea-card rounded-3xl p-5">
       <div class="flex flex-col items-center text-center">
@@ -95,7 +88,7 @@
           <i class="fa-solid fa-bolt"></i>
         </div>
         <h1 class="mt-4 text-xl font-extrabold text-white">GEA POCKET</h1>
-        <p class="mt-1 text-xs text-slate-400">Acceso privado a tu nutrición diaria</p>
+        <p class="mt-1 text-xs text-slate-400">Acceso privado · Nutrición &amp; Fuerza</p>
       </div>
 
       <form id="authLoginForm" onsubmit="window.handleAuth(event)" class="mt-6 space-y-3">
@@ -105,584 +98,449 @@
         </div>
         <div>
           <label for="authPassword" class="block text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-1.5">Contraseña</label>
-          <input id="authPassword" type="password" autocomplete="current-password" required minlength="6" placeholder="Mínimo 6 caracteres" class="w-full px-3.5 py-3 rounded-xl bg-[#040B1A] border border-white/15 text-sm text-white focus:border-geaYellow focus:outline-none" />
+          <input id="authPassword" type="password" autocomplete="current-password" required minlength="6" placeholder="••••••••" class="w-full px-3.5 py-3 rounded-xl bg-[#040B1A] border border-white/15 text-sm text-white focus:border-geaYellow focus:outline-none" />
         </div>
         <p id="authMessage" class="hidden text-xs leading-relaxed rounded-xl border px-3 py-2"></p>
         <button id="authSubmitBtn" type="submit" class="w-full py-3 rounded-xl bg-geaYellow text-geaNavy font-extrabold text-sm active:scale-[0.99] disabled:opacity-60">
           Entrar
         </button>
       </form>
-
     </div>
   </section>
 
+  <!-- SHELL PRINCIPAL (SIN HEADER SUPERIOR) -->
   <div id="appShell" class="hidden">
+    <main class="max-w-xl mx-auto px-3.5 pt-2 pb-8">
 
-  <!-- CABECERA SUPERIOR FIJA -->
-  <header class="sticky top-0 z-30 bg-[#001842]/95 backdrop-blur-md border-b border-geaYellow/20 px-4 py-3">
-    <div class="max-w-xl mx-auto flex items-center justify-between">
-      <div class="flex items-center gap-2.5">
-        <div class="w-9 h-9 rounded-xl bg-geaYellow flex items-center justify-center text-geaNavy font-extrabold text-base shadow-md shadow-geaYellow/20">
-          <i class="fa-solid fa-bolt"></i>
-        </div>
+      <!-- Aviso si falta ejecutar SQL v2 -->
+      <div id="sqlMigrationNotice" class="hidden mb-3 rounded-2xl p-3 bg-geaAmber/15 border border-geaAmber/40 text-xs text-amber-100 flex items-start gap-2.5">
+        <i class="fa-solid fa-database text-geaYellow mt-0.5"></i>
         <div>
-          <div class="flex items-center gap-2">
-            <h1 class="font-extrabold tracking-tight text-sm sm:text-base text-white">GEA POCKET</h1>
-            <span id="syncBadge" class="text-[10px] font-mono px-1.5 py-0.5 rounded-md bg-white/10 text-slate-300 flex items-center gap-1">
-              <span id="syncDot" class="w-1.5 h-1.5 rounded-full bg-geaAmber"></span>
-              <span id="syncText">Sync</span>
-            </span>
-          </div>
-          <p class="text-[11px] text-slate-400 leading-tight">Borja · Temp. 26/27 · Fase 2 Volumen Magro</p>
+          <p class="font-bold text-white">Nuevas tablas pendientes en Supabase</p>
+          <p class="text-amber-200/90 mt-0.5">Ejecuta el script <code class="font-mono text-geaYellow">gea-supabase-v2.sql</code> en el SQL Editor de Supabase para activar Entrenamiento FQ2 y Suplementos en nube.</p>
         </div>
       </div>
 
-      <div class="flex items-center gap-1.5">
-        <button onclick="window.openInstallModal()" class="px-2.5 py-1.5 rounded-xl bg-geaYellow/15 hover:bg-geaYellow/25 border border-geaYellow/40 text-geaYellow text-xs font-semibold flex items-center gap-1.5 transition active:scale-95">
-          <i class="fa-brands fa-apple text-sm"></i>
-          <span>iOS</span>
-        </button>
-        <button onclick="window.handleLogout()" aria-label="Cerrar sesión" class="w-8 h-8 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-slate-300 flex items-center justify-center active:scale-95">
-          <i class="fa-solid fa-right-from-bracket text-xs"></i>
-        </button>
-      </div>
-    </div>
-  </header>
-
-  <!-- CONTENEDOR PRINCIPAL -->
-  <main class="max-w-xl mx-auto px-3.5 pt-3.5 pb-8">
-
-    <!-- ========================================== -->
-    <!-- PESTAÑA 1: HOY (CUADRE DIARIO DE PRECISIÓN) -->
-    <!-- ========================================== -->
-    <section id="tab-hoy" class="space-y-3.5 animate-view">
-      <!-- Selector de fecha -->
-      <div class="gea-card rounded-2xl p-3 flex items-center justify-between">
-        <button onclick="window.changeDate(-1)" class="w-10 h-10 rounded-xl bg-white/5 hover:bg-white/10 active:scale-95 flex items-center justify-center text-geaYellow">
-          <i class="fa-solid fa-chevron-left"></i>
-        </button>
-        <div class="text-center">
-          <button onclick="window.goToday()" id="todayQuickBtn" class="text-[10px] uppercase tracking-wider font-bold text-geaYellow/90 hover:underline block mx-auto">
-            FECHA ACTIVA
-          </button>
-          <div class="flex items-center justify-center gap-2 mt-0.5">
-            <span id="currentDateLabel" class="font-bold text-sm sm:text-base text-white capitalize"></span>
-            <input type="date" id="datePickerInput" onchange="window.pickExactDate(this.value)" class="bg-transparent text-xs text-geaYellow border border-geaYellow/30 rounded-lg px-1.5 py-0.5 font-mono focus:outline-none" />
-          </div>
-        </div>
-        <button onclick="window.changeDate(1)" class="w-10 h-10 rounded-xl bg-white/5 hover:bg-white/10 active:scale-95 flex items-center justify-center text-geaYellow">
-          <i class="fa-solid fa-chevron-right"></i>
-        </button>
-      </div>
-
-      <!-- Selector rápido de Tipo de Día (Escalón Fase 2) -->
-      <div class="gea-card rounded-2xl p-3">
-        <div class="flex items-center justify-between mb-2">
-          <span class="text-[11px] uppercase tracking-wider font-bold text-slate-300">
-            <i class="fa-solid fa-Sliders text-geaYellow mr-1"></i> Escalón Metabólico del Día
-          </span>
-          <span id="activePhaseTargetLabel" class="text-[11px] font-mono text-geaYellow"></span>
-        </div>
-        <div id="dayPhaseSelector" class="grid grid-cols-3 gap-2"></div>
-      </div>
-
-      <!-- Alerta prioritaria de Grasas / Semáforo -->
-      <div id="lipidAlertBanner" class="hidden rounded-2xl p-3 bg-geaRed/15 border border-geaRed/50 text-xs text-red-200 flex items-start gap-2.5">
-        <i class="fa-solid fa-triangle-exclamation text-geaRed text-base mt-0.5"></i>
-        <div>
-          <p class="font-bold text-white">Techo Lipídico Superado (Factor Limitante)</p>
-          <p id="lipidAlertText" class="text-red-200/90 mt-0.5 leading-relaxed"></p>
-        </div>
-      </div>
-
-      <!-- PANEL RESUMEN DE MACROS Y CÁLCULO DE ÉXITO GEA -->
-      <div class="gea-card rounded-2xl p-3.5 space-y-3">
-        <div class="flex items-center justify-between">
-          <div>
-            <h2 class="text-xs uppercase tracking-wider font-bold text-slate-300">Auditoría Gea en Tiempo Real</h2>
-            <p class="text-[11px] text-slate-400">Rango óptimo estricto: <span class="text-geaGreen font-semibold">95% – 105%</span></p>
-          </div>
-          <div id="globalSuccessBadge" class="px-2.5 py-1 rounded-xl text-xs font-mono font-bold"></div>
-        </div>
-
-        <!-- 4 Tarjetas Macro P / C / G / Kcal -->
-        <div id="macroCardsGrid" class="grid grid-cols-2 gap-2.5"></div>
-
-        <!-- Tabla compacta: Consumido vs Restante -->
-        <div class="rounded-xl bg-[#040B1A]/80 border border-white/10 p-2.5">
-          <div class="grid grid-cols-5 text-[11px] text-slate-400 font-semibold pb-1.5 border-b border-white/10 text-center">
-            <div class="text-left">Métrica</div>
-            <div>P (g)</div>
-            <div>C (g)</div>
-            <div>G (g)</div>
-            <div>Kcal</div>
-          </div>
-          <div id="summaryTableRows" class="divide-y divide-white/5 text-xs font-mono"></div>
-        </div>
-
-        <!-- Botón Autocuadre Inverso Peri-Entreno Gea -->
-        <button onclick="window.openAutocuadreModal()" class="w-full py-3 px-4 rounded-xl bg-geaYellow text-geaNavy font-extrabold text-xs sm:text-sm flex items-center justify-center gap-2 shadow-lg shadow-geaYellow/20 active:scale-[0.99] transition">
-          <i class="fa-solid fa-wand-magic-sparkles"></i>
-          <span>AUTOCUADRE INVERSO PERI-ENTRENO GEA</span>
-        </button>
-      </div>
-
-      <!-- CHECKLIST DESPLEGABLE DE SUPLEMENTACIÓN SINCRONIZADA -->
-      <div class="gea-card rounded-2xl overflow-hidden">
-        <button onclick="window.toggleSupplementsAccordion()" class="w-full p-3.5 flex items-center justify-between text-left">
-          <div class="flex items-center gap-2.5">
-            <div class="w-8 h-8 rounded-xl bg-geaYellow/15 border border-geaYellow/30 flex items-center justify-center text-geaYellow">
-              <i class="fa-solid fa-capsules text-sm"></i>
-            </div>
-            <div>
-              <h3 class="text-xs sm:text-sm font-bold text-white">Protocolo de Suplementación</h3>
-              <p id="suppProgressSubtitle" class="text-[11px] text-slate-400 font-mono">0/5 tomas completadas</p>
-            </div>
-          </div>
-          <div class="flex items-center gap-2">
-            <span id="suppBadgeCount" class="px-2 py-0.5 rounded-lg text-xs font-mono font-bold bg-white/10 text-geaYellow">0/5</span>
-            <i id="suppChevron" class="fa-solid fa-chevron-down text-xs text-slate-400 transition-transform"></i>
-          </div>
-        </button>
-        <div id="supplementsBody" class="hidden px-3.5 pb-3.5 pt-1 border-t border-white/10 space-y-2"></div>
-      </div>
-
-      <!-- BLOQUES DE COMIDAS DEL DÍA (5 VENTANAS) -->
-      <div id="mealsContainer" class="space-y-3"></div>
-    </section>
-
-    <!-- ========================================== -->
-    <!-- PESTAÑA 2: DESPENSA (ALIMENTOS Y PACKS)    -->
-    <!-- ========================================== -->
-    <section id="tab-despensa" class="hidden space-y-3.5 animate-view">
-      <!-- Sub-pestañas Alimentos vs Packs -->
-      <div class="gea-card rounded-2xl p-1.5 grid grid-cols-2 gap-1.5">
-        <button id="subtabBtnFoods" onclick="window.switchPantrySubtab('foods')" class="py-2.5 rounded-xl font-bold text-xs transition bg-geaYellow text-geaNavy">
-          <i class="fa-solid fa-drumstick-bite mr-1"></i> Alimentos (<span id="foodsCountLabel">0</span>)
-        </button>
-        <button id="subtabBtnPacks" onclick="window.switchPantrySubtab('packs')" class="py-2.5 rounded-xl font-bold text-xs transition text-slate-300 hover:bg-white/5">
-          <i class="fa-solid fa-boxes-stacked mr-1"></i> Packs / Combos (<span id="packsCountLabel">0</span>)
-        </button>
-      </div>
-
-      <!-- Subvista Alimentos -->
-      <div id="pantryFoodsView" class="space-y-3">
-        <div class="flex gap-2">
-          <div class="relative flex-1">
-            <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-xs"></i>
-            <input id="pantrySearchInput" oninput="window.renderPantryFoods()" type="text" placeholder="Buscar alimento (pollo, arroz, wasa...)" class="w-full pl-9 pr-3 py-2.5 rounded-xl bg-[#001842] border border-white/15 text-xs sm:text-sm text-white placeholder-slate-400 focus:outline-none focus:border-geaYellow" />
-          </div>
-          <button onclick="window.openFoodEditorModal()" class="px-3.5 py-2.5 rounded-xl bg-geaYellow text-geaNavy font-extrabold text-xs flex items-center gap-1.5 shrink-0 active:scale-95">
-            <i class="fa-solid fa-plus"></i> Nuevo
-          </button>
-        </div>
-
-        <!-- Filtro por categorías -->
-        <div id="pantryCategoryPills" class="flex gap-1.5 overflow-x-auto no-scrollbar pb-1"></div>
-
-        <!-- Lista de alimentos -->
-        <div id="pantryFoodsList" class="space-y-2"></div>
-      </div>
-
-      <!-- Subvista Packs -->
-      <div id="pantryPacksView" class="hidden space-y-3">
-        <div class="gea-card rounded-2xl p-3.5 flex items-center justify-between gap-3">
-          <div>
-            <h3 class="text-sm font-bold text-white">Combos y Desayunos de Borja</h3>
-            <p class="text-[11px] text-slate-400">Al cargar un Pack en "Hoy", se desglosan sus ingredientes para que puedas ajustar claras o quitar fruta en 1 toque.</p>
-          </div>
-          <button onclick="window.openPackEditorModal()" class="px-3.5 py-2.5 rounded-xl bg-geaYellow text-geaNavy font-extrabold text-xs shrink-0 active:scale-95">
-            <i class="fa-solid fa-plus mr-1"></i> Crear Pack
-          </button>
-        </div>
-
-        <div id="pantryPacksList" class="space-y-2.5"></div>
-      </div>
-    </section>
-
-    <!-- ========================================== -->
-    <!-- PESTAÑA 3: CALENDARIO Y ESTADÍSTICAS       -->
-    <!-- ========================================== -->
-    <section id="tab-calendario" class="hidden space-y-3.5 animate-view">
-      <!-- KPIs de adherencia 7d / 30d -->
-      <div id="calendarStatsPanel" class="grid grid-cols-2 gap-2.5"></div>
-
-      <!-- Navegador mensual -->
-      <div class="gea-card rounded-2xl p-3.5">
-        <div class="flex items-center justify-between mb-3">
-          <button onclick="window.changeCalendarMonth(-1)" class="w-9 h-9 rounded-xl bg-white/5 hover:bg-white/10 text-geaYellow flex items-center justify-center">
+      <!-- ========================================== -->
+      <!-- PESTAÑA 1: HOY (CUADRE DIARIO DE PRECISIÓN) -->
+      <!-- ========================================== -->
+      <section id="tab-hoy" class="space-y-3.5 animate-view">
+        <!-- Selector de fecha -->
+        <div class="gea-card rounded-2xl p-3 flex items-center justify-between">
+          <button onclick="window.changeDate(-1)" class="w-10 h-10 rounded-xl bg-white/5 hover:bg-white/10 active:scale-95 flex items-center justify-center text-geaYellow">
             <i class="fa-solid fa-chevron-left"></i>
           </button>
           <div class="text-center">
-            <h3 id="calendarMonthTitle" class="font-extrabold text-sm sm:text-base text-white capitalize"></h3>
-            <p class="text-[10px] text-slate-400">Pulsa cualquier día para auditar comidas y macros</p>
+            <button onclick="window.goToday()" id="todayQuickBtn" class="text-[10px] uppercase tracking-wider font-bold text-geaYellow/90 hover:underline block mx-auto">
+              FECHA ACTIVA
+            </button>
+            <div class="flex items-center justify-center gap-2 mt-0.5">
+              <span id="currentDateLabel" class="font-bold text-sm sm:text-base text-white capitalize"></span>
+              <input type="date" id="datePickerInput" onchange="window.pickExactDate(this.value)" class="bg-transparent text-xs text-geaYellow border border-geaYellow/30 rounded-lg px-1.5 py-0.5 font-mono focus:outline-none" />
+            </div>
           </div>
-          <button onclick="window.changeCalendarMonth(1)" class="w-9 h-9 rounded-xl bg-white/5 hover:bg-white/10 text-geaYellow flex items-center justify-center">
+          <button onclick="window.changeDate(1)" class="w-10 h-10 rounded-xl bg-white/5 hover:bg-white/10 active:scale-95 flex items-center justify-center text-geaYellow">
             <i class="fa-solid fa-chevron-right"></i>
           </button>
         </div>
 
-        <!-- Cabecera L-D -->
-        <div class="grid grid-cols-7 gap-1 text-center text-[10px] font-bold text-slate-400 mb-1.5">
-          <div>LUN</div><div>MAR</div><div>MIÉ</div><div>JUE</div><div>VIE</div><div>SÁB</div><div>DOM</div>
+        <!-- Selector rápido de Tipo de Día -->
+        <div class="gea-card rounded-2xl p-3">
+          <div class="flex items-center justify-between mb-2">
+            <span class="text-[11px] uppercase tracking-wider font-bold text-slate-300">
+              <i class="fa-solid fa-sliders text-geaYellow mr-1"></i> Escalón Metabólico del Día
+            </span>
+            <span id="activePhaseTargetLabel" class="text-[11px] font-mono text-geaYellow"></span>
+          </div>
+          <div id="dayPhaseSelector" class="grid grid-cols-3 gap-2"></div>
         </div>
 
-        <!-- Celdas del mes -->
-        <div id="calendarGrid" class="grid grid-cols-7 gap-1.5"></div>
-
-        <!-- Leyenda -->
-        <div class="flex flex-wrap items-center justify-center gap-3 mt-3 pt-2.5 border-t border-white/10 text-[10px] text-slate-300">
-          <span class="flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-geaGreen"></span> Verde Gea (95-105%)</span>
-          <span class="flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-geaAmber"></span> En curso (&lt;95%)</span>
-          <span class="flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-geaRed"></span> Excedido (&gt;105% / G)</span>
-        </div>
-      </div>
-
-      <!-- Detalle del día seleccionado en Calendario -->
-      <div id="calendarSelectedDayDetail" class="gea-card rounded-2xl p-3.5 space-y-3"></div>
-    </section>
-
-    <!-- ========================================== -->
-    <!-- PESTAÑA 4: PESO Y ANTROPOMETRÍA            -->
-    <!-- ========================================== -->
-    <section id="tab-peso" class="hidden space-y-3.5 animate-view">
-      <!-- KPIs Antropométricos -->
-      <div id="weightKpisGrid" class="grid grid-cols-2 gap-2.5"></div>
-
-      <!-- Gráfica SVG Interactiva Curva Real vs Techo 77.5 kg -->
-      <div class="gea-card rounded-2xl p-3.5 space-y-2.5">
-        <div class="flex items-center justify-between">
+        <!-- Alerta prioritaria de Grasas -->
+        <div id="lipidAlertBanner" class="hidden rounded-2xl p-3 bg-geaRed/15 border border-geaRed/50 text-xs text-red-200 flex items-start gap-2.5">
+          <i class="fa-solid fa-triangle-exclamation text-geaRed text-base mt-0.5"></i>
           <div>
-            <h3 class="text-xs sm:text-sm font-extrabold text-white">Curva Real vs Proyección Gea</h3>
-            <p class="text-[11px] text-slate-400">Objetivo Volumen: <span class="text-geaYellow font-mono">+0.90 kg/mes</span> → <span class="text-white font-mono">77.5 kg</span> (Abr 2027)</p>
+            <p class="font-bold text-white">Techo Lipídico Superado (Factor Limitante)</p>
+            <p id="lipidAlertText" class="text-red-200/90 mt-0.5 leading-relaxed"></p>
           </div>
-          <span class="text-[10px] font-mono px-2 py-1 rounded-lg bg-geaYellow/15 text-geaYellow border border-geaYellow/30">Viernes Ayunas</span>
         </div>
 
-        <div id="weightChartContainer" class="w-full overflow-hidden rounded-xl bg-[#040B1A] border border-white/10 p-2"></div>
+        <!-- PANEL RESUMEN DE MACROS Y CÁLCULO DE ÉXITO GEA -->
+        <div class="gea-card rounded-2xl p-3.5 space-y-3">
+          <div class="flex items-center justify-between">
+            <div>
+              <h2 class="text-xs uppercase tracking-wider font-bold text-slate-300">Auditoría Gea en Tiempo Real</h2>
+              <p class="text-[11px] text-slate-400">Rango óptimo estricto: <span class="text-geaGreen font-semibold">95% – 105%</span></p>
+            </div>
+            <div id="globalSuccessBadge" class="px-2.5 py-1 rounded-xl text-xs font-mono font-bold"></div>
+          </div>
 
-        <div class="flex items-center justify-center gap-4 text-[11px] text-slate-300 pt-1">
-          <span class="flex items-center gap-1.5"><span class="w-3 h-1 bg-geaYellow rounded"></span> Peso Real Borja</span>
-          <span class="flex items-center gap-1.5"><span class="w-3 h-0.5 border-t border-dashed border-sky-400"></span> Senda Teórica (77.5 kg)</span>
+          <div id="macroCardsGrid" class="grid grid-cols-2 gap-2.5"></div>
+
+          <div class="rounded-xl bg-[#040B1A]/80 border border-white/10 p-2.5">
+            <div class="grid grid-cols-5 text-[11px] text-slate-400 font-semibold pb-1.5 border-b border-white/10 text-center">
+              <div class="text-left">Métrica</div>
+              <div>P (g)</div>
+              <div>C (g)</div>
+              <div>G (g)</div>
+              <div>Kcal</div>
+            </div>
+            <div id="summaryTableRows" class="divide-y divide-white/5 text-xs font-mono"></div>
+          </div>
+
+          <button onclick="window.openAutocuadreModal()" class="w-full py-3 px-4 rounded-xl bg-geaYellow text-geaNavy font-extrabold text-xs sm:text-sm flex items-center justify-center gap-2 shadow-lg shadow-geaYellow/20 active:scale-[0.99] transition">
+            <i class="fa-solid fa-wand-magic-sparkles"></i>
+            <span>AUTOCUADRE INVERSO PERI-ENTRENO GEA</span>
+          </button>
         </div>
-      </div>
 
-      <!-- Formulario Rápido de Pesaje Viernes -->
-      <div class="gea-card rounded-2xl p-3.5 space-y-3">
-        <h3 class="text-xs uppercase tracking-wider font-bold text-geaYellow flex items-center gap-1.5">
-          <i class="fa-solid fa-weight-scale"></i> Registrar Pesaje en Ayunas
-        </h3>
-        <div class="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
+        <!-- CHECKLIST DESPLEGABLE DE SUPLEMENTACIÓN (DESDE SUPABASE) -->
+        <div class="gea-card rounded-2xl overflow-hidden">
+          <button onclick="window.toggleSupplementsAccordion()" class="w-full p-3.5 flex items-center justify-between text-left">
+            <div class="flex items-center gap-2.5">
+              <div class="w-8 h-8 rounded-xl bg-geaYellow/15 border border-geaYellow/30 flex items-center justify-center text-geaYellow">
+                <i class="fa-solid fa-capsules text-sm"></i>
+              </div>
+              <div>
+                <h3 class="text-xs sm:text-sm font-bold text-white">Protocolo de Suplementación</h3>
+                <p id="suppProgressSubtitle" class="text-[11px] text-slate-400 font-mono">0/0 tomas completadas</p>
+              </div>
+            </div>
+            <div class="flex items-center gap-2">
+              <span id="suppBadgeCount" class="px-2 py-0.5 rounded-lg text-xs font-mono font-bold bg-white/10 text-geaYellow">0/0</span>
+              <i id="suppChevron" class="fa-solid fa-chevron-down text-xs text-slate-400 transition-transform"></i>
+            </div>
+          </button>
+          <div id="supplementsBody" class="hidden px-3.5 pb-3.5 pt-1 border-t border-white/10 space-y-2"></div>
+        </div>
+
+        <!-- Cabecera rápida para expandir/colapsar comidas -->
+        <div class="flex items-center justify-between px-1 pt-0.5">
+          <span class="text-[11px] uppercase tracking-wider font-bold text-slate-400">Comidas del Día</span>
+          <button onclick="window.toggleAllMealsCollapse()" id="toggleAllMealsBtn" class="text-[11px] font-bold text-geaYellow hover:underline">
+            Colapsar todas
+          </button>
+        </div>
+
+        <!-- BLOQUES COLAPSABLES: Desayuno, Comida, Pre-entreno, Post-entreno, Cena -->
+        <div id="mealsContainer" class="space-y-2.5"></div>
+      </section>
+
+      <!-- ========================================== -->
+      <!-- PESTAÑA 2: DESPENSA (ALIMENTOS Y PACKS)    -->
+      <!-- ========================================== -->
+      <section id="tab-despensa" class="hidden space-y-3.5 animate-view">
+        <div class="gea-card rounded-2xl p-1.5 grid grid-cols-2 gap-1.5">
+          <button id="subtabBtnFoods" onclick="window.switchPantrySubtab('foods')" class="py-2.5 rounded-xl font-bold text-xs transition bg-geaYellow text-geaNavy">
+            <i class="fa-solid fa-drumstick-bite mr-1"></i> Alimentos (<span id="foodsCountLabel">0</span>)
+          </button>
+          <button id="subtabBtnPacks" onclick="window.switchPantrySubtab('packs')" class="py-2.5 rounded-xl font-bold text-xs transition text-slate-300 hover:bg-white/5">
+            <i class="fa-solid fa-boxes-stacked mr-1"></i> Packs / Combos (<span id="packsCountLabel">0</span>)
+          </button>
+        </div>
+
+        <div id="pantryFoodsView" class="space-y-3">
+          <div class="flex gap-2">
+            <div class="relative flex-1">
+              <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-xs"></i>
+              <input id="pantrySearchInput" oninput="window.renderPantryFoods()" type="text" placeholder="Buscar alimento en base de datos..." class="w-full pl-9 pr-3 py-2.5 rounded-xl bg-[#001842] border border-white/15 text-xs sm:text-sm text-white placeholder-slate-400 focus:outline-none focus:border-geaYellow" />
+            </div>
+            <button onclick="window.openFoodEditorModal()" class="px-3.5 py-2.5 rounded-xl bg-geaYellow text-geaNavy font-extrabold text-xs flex items-center gap-1.5 shrink-0 active:scale-95">
+              <i class="fa-solid fa-plus"></i> Nuevo
+            </button>
+          </div>
+
+          <div id="pantryCategoryPills" class="flex gap-1.5 overflow-x-auto no-scrollbar pb-1"></div>
+          <div id="pantryFoodsList" class="space-y-2"></div>
+        </div>
+
+        <div id="pantryPacksView" class="hidden space-y-3">
+          <div class="gea-card rounded-2xl p-3.5 flex items-center justify-between gap-3">
+            <div>
+              <h3 class="text-sm font-bold text-white">Packs y Combos en Nube</h3>
+              <p class="text-[11px] text-slate-400">Al cargar un Pack en «Hoy», se desglosan sus ingredientes para ajustar gramos en 1 toque.</p>
+            </div>
+            <button onclick="window.openPackEditorModal()" class="px-3.5 py-2.5 rounded-xl bg-geaYellow text-geaNavy font-extrabold text-xs shrink-0 active:scale-95">
+              <i class="fa-solid fa-plus mr-1"></i> Crear Pack
+            </button>
+          </div>
+          <div id="pantryPacksList" class="space-y-2.5"></div>
+        </div>
+      </section>
+
+      <!-- ========================================== -->
+      <!-- PESTAÑA 3: CALENDARIO Y ESTADÍSTICAS       -->
+      <!-- ========================================== -->
+      <section id="tab-calendario" class="hidden space-y-3.5 animate-view">
+        <div id="calendarStatsPanel" class="grid grid-cols-2 gap-2.5"></div>
+
+        <div class="gea-card rounded-2xl p-3.5">
+          <div class="flex items-center justify-between mb-3">
+            <button onclick="window.changeCalendarMonth(-1)" class="w-9 h-9 rounded-xl bg-white/5 hover:bg-white/10 text-geaYellow flex items-center justify-center">
+              <i class="fa-solid fa-chevron-left"></i>
+            </button>
+            <div class="text-center">
+              <h3 id="calendarMonthTitle" class="font-extrabold text-sm sm:text-base text-white capitalize"></h3>
+              <p class="text-[10px] text-slate-400">Pulsa cualquier día para auditar comidas y macros</p>
+            </div>
+            <button onclick="window.changeCalendarMonth(1)" class="w-9 h-9 rounded-xl bg-white/5 hover:bg-white/10 text-geaYellow flex items-center justify-center">
+              <i class="fa-solid fa-chevron-right"></i>
+            </button>
+          </div>
+
+          <div class="grid grid-cols-7 gap-1 text-center text-[10px] font-bold text-slate-400 mb-1.5">
+            <div>LUN</div><div>MAR</div><div>MIÉ</div><div>JUE</div><div>VIE</div><div>SÁB</div><div>DOM</div>
+          </div>
+
+          <div id="calendarGrid" class="grid grid-cols-7 gap-1.5"></div>
+
+          <div class="flex flex-wrap items-center justify-center gap-3 mt-3 pt-2.5 border-t border-white/10 text-[10px] text-slate-300">
+            <span class="flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-geaGreen"></span> Verde Gea (95-105%)</span>
+            <span class="flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-geaAmber"></span> En curso (&lt;95%)</span>
+            <span class="flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-geaRed"></span> Excedido (&gt;105% / G)</span>
+          </div>
+        </div>
+
+        <div id="calendarSelectedDayDetail" class="gea-card rounded-2xl p-3.5 space-y-3"></div>
+      </section>
+
+      <!-- ========================================== -->
+      <!-- PESTAÑA 4: PESO Y ANTROPOMETRÍA            -->
+      <!-- ========================================== -->
+      <section id="tab-peso" class="hidden space-y-3.5 animate-view">
+        <div id="weightKpisGrid" class="grid grid-cols-2 gap-2.5"></div>
+
+        <div class="gea-card rounded-2xl p-3.5 space-y-2.5">
+          <div class="flex items-center justify-between">
+            <div>
+              <h3 class="text-xs sm:text-sm font-extrabold text-white">Curva Real vs Proyección Gea</h3>
+              <p id="weightPlanSummary" class="text-[11px] text-slate-400">Objetivo cargado desde tu perfil.</p>
+            </div>
+            <span class="text-[10px] font-mono px-2 py-1 rounded-lg bg-geaYellow/15 text-geaYellow border border-geaYellow/30">Viernes Ayunas</span>
+          </div>
+
+          <div id="weightChartContainer" class="w-full overflow-hidden rounded-xl bg-[#040B1A] border border-white/10 p-2"></div>
+
+          <div class="flex items-center justify-center gap-4 text-[11px] text-slate-300 pt-1">
+            <span class="flex items-center gap-1.5"><span class="w-3 h-1 bg-geaYellow rounded"></span> Peso Real</span>
+            <span id="weightGoalLegend" class="flex items-center gap-1.5"><span class="w-3 h-0.5 border-t border-dashed border-sky-400"></span> Senda Teórica</span>
+          </div>
+        </div>
+
+        <div class="gea-card rounded-2xl p-3.5 space-y-3">
+          <h3 class="text-xs uppercase tracking-wider font-bold text-geaYellow flex items-center gap-1.5">
+            <i class="fa-solid fa-weight-scale"></i> Registrar Pesaje en Ayunas
+          </h3>
+          <div class="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
+            <div>
+              <label class="text-[11px] text-slate-300 block mb-1">Fecha</label>
+              <input type="date" id="weightDateInput" class="w-full px-3 py-2 rounded-xl bg-[#040B1A] border border-white/15 text-xs font-mono text-white focus:border-geaYellow focus:outline-none" />
+            </div>
+            <div>
+              <label class="text-[11px] text-slate-300 block mb-1">Peso (kg)</label>
+              <input type="number" step="0.1" id="weightValueInput" placeholder="73.2" class="w-full px-3 py-2 rounded-xl bg-[#040B1A] border border-white/15 text-xs font-mono text-white focus:border-geaYellow focus:outline-none" />
+            </div>
+            <div class="col-span-2 sm:col-span-1">
+              <label class="text-[11px] text-slate-300 block mb-1">Fase</label>
+              <select id="weightPhaseInput" class="w-full px-3 py-2 rounded-xl bg-[#040B1A] border border-white/15 text-xs text-white focus:border-geaYellow focus:outline-none">
+                <option value="Volumen">Volumen Magro</option>
+                <option value="Déficit">Déficit Pre-Playa</option>
+                <option value="Mini-cut">Mini-cut</option>
+              </select>
+            </div>
+          </div>
           <div>
-            <label class="text-[11px] text-slate-300 block mb-1">Fecha</label>
-            <input type="date" id="weightDateInput" class="w-full px-3 py-2 rounded-xl bg-[#040B1A] border border-white/15 text-xs font-mono text-white focus:border-geaYellow focus:outline-none" />
+            <label class="text-[11px] text-slate-300 block mb-1">Notas de Fuerza / Sensaciones (Opcional)</label>
+            <input type="text" id="weightNoteInput" placeholder="Ej. Subida en Floor Press / buena congestión..." class="w-full px-3 py-2 rounded-xl bg-[#040B1A] border border-white/15 text-xs text-white focus:border-geaYellow focus:outline-none" />
           </div>
-          <div>
-            <label class="text-[11px] text-slate-300 block mb-1">Peso (kg)</label>
-            <input type="number" step="0.1" id="weightValueInput" placeholder="73.2" class="w-full px-3 py-2 rounded-xl bg-[#040B1A] border border-white/15 text-xs font-mono text-white focus:border-geaYellow focus:outline-none" />
+          <button onclick="window.saveWeightEntry()" class="w-full py-2.5 rounded-xl bg-geaYellow text-geaNavy font-extrabold text-xs sm:text-sm active:scale-[0.99] transition">
+            <i class="fa-solid fa-floppy-disk mr-1"></i> Guardar Pesaje
+          </button>
+        </div>
+
+        <div class="gea-card rounded-2xl p-3.5 space-y-2.5">
+          <div class="flex items-center justify-between">
+            <h3 class="text-xs uppercase tracking-wider font-bold text-slate-300">Histórico Temporada 2026/2027</h3>
+            <span id="weightEntriesCount" class="text-[11px] font-mono text-geaYellow"></span>
           </div>
-          <div class="col-span-2 sm:col-span-1">
-            <label class="text-[11px] text-slate-300 block mb-1">Fase</label>
-            <select id="weightPhaseInput" class="w-full px-3 py-2 rounded-xl bg-[#040B1A] border border-white/15 text-xs text-white focus:border-geaYellow focus:outline-none">
-              <option value="Volumen">Volumen Magro</option>
-              <option value="Déficit">Déficit Pre-Playa</option>
-              <option value="Mini-cut">Mini-cut</option>
-            </select>
+          <div id="weightHistoryList" class="divide-y divide-white/10 max-h-80 overflow-y-auto pr-1"></div>
+        </div>
+      </section>
+
+      <!-- ==================================================== -->
+      <!-- PESTAÑA 5: PERFIL (Entrenamiento, Fases, Hoja Ruta)  -->
+      <!-- ==================================================== -->
+      <section id="tab-perfil" class="hidden space-y-3.5 animate-view">
+        <!-- Tarjeta Superior de Usuario + Estado Cloud + Logout -->
+        <div class="gea-card rounded-2xl p-3.5 flex items-center justify-between gap-3">
+          <div class="flex items-center gap-3 min-w-0">
+            <div class="w-11 h-11 rounded-2xl bg-geaYellow flex items-center justify-center text-geaNavy font-extrabold text-lg shrink-0 shadow-md shadow-geaYellow/20">
+              <i class="fa-solid fa-user-shield"></i>
+            </div>
+            <div class="min-w-0">
+              <div class="flex items-center gap-2">
+                <h2 id="profileDisplayName" class="font-extrabold text-sm sm:text-base text-white truncate">Perfil</h2>
+                <span class="text-[10px] font-mono px-2 py-0.5 rounded-md bg-white/10 text-slate-200 flex items-center gap-1.5 shrink-0">
+                  <span id="syncDot" class="w-1.5 h-1.5 rounded-full bg-geaGreen"></span>
+                  <span id="syncText">Cloud OK</span>
+                </span>
+              </div>
+              <p id="profileEmailLabel" class="text-[11px] text-slate-400 font-mono truncate">Sesión autenticada</p>
+            </div>
+          </div>
+
+          <div class="flex items-center gap-1.5 shrink-0">
+            <button onclick="window.openInstallModal()" title="Guía iOS" class="w-9 h-9 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-geaYellow flex items-center justify-center active:scale-95">
+              <i class="fa-brands fa-apple text-sm"></i>
+            </button>
+            <button onclick="window.handleLogout()" class="px-3 py-2 rounded-xl bg-geaRed/15 hover:bg-geaRed/25 border border-geaRed/40 text-red-200 text-xs font-bold flex items-center gap-1.5 active:scale-95">
+              <i class="fa-solid fa-right-from-bracket text-xs"></i>
+              <span>Salir</span>
+            </button>
           </div>
         </div>
-        <div>
-          <label class="text-[11px] text-slate-300 block mb-1">Notas de Fuerza / Sensaciones (Opcional)</label>
-          <input type="text" id="weightNoteInput" placeholder="Ej. Récord en press inclinado / buena congestión..." class="w-full px-3 py-2 rounded-xl bg-[#040B1A] border border-white/15 text-xs text-white focus:border-geaYellow focus:outline-none" />
+
+        <!-- Selector de Sección dentro de Perfil: Hoja de ruta | Fases | Entrenamiento -->
+        <div class="gea-card rounded-2xl p-1.5 grid grid-cols-3 gap-1.5">
+          <button id="profBtnEntrenamiento" onclick="window.switchProfileSection('entrenamiento')" class="py-2.5 px-2 rounded-xl font-bold text-xs transition bg-geaYellow text-geaNavy flex items-center justify-center gap-1.5">
+            <i class="fa-solid fa-dumbbell"></i>
+            <span>Entrenamiento</span>
+          </button>
+          <button id="profBtnFases" onclick="window.switchProfileSection('fases')" class="py-2.5 px-2 rounded-xl font-bold text-xs transition text-slate-300 hover:bg-white/5 flex items-center justify-center gap-1.5">
+            <i class="fa-solid fa-sliders"></i>
+            <span>Fases</span>
+          </button>
+          <button id="profBtnRuta" onclick="window.switchProfileSection('ruta')" class="py-2.5 px-2 rounded-xl font-bold text-xs transition text-slate-300 hover:bg-white/5 flex items-center justify-center gap-1.5">
+            <i class="fa-solid fa-flag-checkered"></i>
+            <span>Hoja de ruta</span>
+          </button>
         </div>
-        <button onclick="window.saveWeightEntry()" class="w-full py-2.5 rounded-xl bg-geaYellow text-geaNavy font-extrabold text-xs sm:text-sm active:scale-[0.99] transition">
-          <i class="fa-solid fa-floppy-disk mr-1"></i> Guardar Pesaje
+
+        <!-- SUBVISTA PERFIL 1: ENTRENAMIENTO FQ2 + SUBIDAS DE PESO -->
+        <div id="profileSectionEntrenamiento" class="space-y-3">
+          <div class="flex items-center justify-between gap-2">
+            <div class="flex gap-1.5 overflow-x-auto no-scrollbar">
+              <button id="exFilter_empuje" onclick="window.setExerciseBlockFilter('empuje')" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-geaYellow text-geaNavy">
+                Bloque 1 · Empuje
+              </button>
+              <button id="exFilter_traccion" onclick="window.setExerciseBlockFilter('traccion')" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-[#001842] text-slate-300 border border-white/10">
+                Bloque 2 · Tracción
+              </button>
+              <button id="exFilter_todos" onclick="window.setExerciseBlockFilter('todos')" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-[#001842] text-slate-300 border border-white/10">
+                Todos
+              </button>
+            </div>
+            <button onclick="window.openExerciseEditorModal()" class="px-3 py-1.5 rounded-xl bg-white/10 border border-geaYellow/40 text-geaYellow font-extrabold text-xs shrink-0 active:scale-95">
+              + Ejercicio
+            </button>
+          </div>
+
+          <div id="exercisesListContainer" class="space-y-2.5"></div>
+        </div>
+
+        <!-- SUBVISTA PERFIL 2: FASES Y SUPLEMENTOS CONFIGURABLES -->
+        <div id="profileSectionFases" class="hidden space-y-3.5">
+          <div class="flex items-center justify-between px-1">
+            <div>
+              <h3 class="text-sm font-extrabold text-white">Escalones de Macros</h3>
+              <p class="text-[11px] text-slate-400">Edita tus objetivos actuales o añade fases nuevas.</p>
+            </div>
+            <button onclick="window.openPhaseEditorModal()" class="px-3 py-2 rounded-xl bg-geaYellow text-geaNavy font-extrabold text-xs shrink-0 active:scale-95">
+              <i class="fa-solid fa-plus mr-1"></i> Nueva Fase
+            </button>
+          </div>
+          <div id="phasesConfigList" class="space-y-2.5"></div>
+
+          <!-- Gestor de Suplementos en BD -->
+          <div class="pt-2 border-t border-white/10 space-y-2.5">
+            <div class="flex items-center justify-between px-1">
+              <div>
+                <h3 class="text-sm font-extrabold text-white">Pauta de Suplementos (Cloud)</h3>
+                <p class="text-[11px] text-slate-400">Configurados directamente en Supabase.</p>
+              </div>
+              <button onclick="window.openSupplementEditorModal()" class="px-3 py-2 rounded-xl bg-white/10 border border-geaYellow/40 text-geaYellow font-bold text-xs shrink-0 active:scale-95">
+                + Suplemento
+              </button>
+            </div>
+            <div id="supplementsConfigList" class="space-y-2"></div>
+          </div>
+        </div>
+
+        <!-- SUBVISTA PERFIL 3: HOJA DE RUTA TEMPORADA 2026/2027 -->
+        <div id="profileSectionRuta" class="hidden space-y-3">
+          <div class="gea-card rounded-2xl p-4 space-y-3">
+            <div class="flex items-center justify-between">
+              <h2 class="text-sm font-extrabold text-white flex items-center gap-2">
+                <i class="fa-solid fa-flag-checkered text-geaYellow"></i> Hoja de Ruta 2026/2027
+              </h2>
+            </div>
+            <div id="roadmapList" class="space-y-2.5 text-xs"></div>
+          </div>
+        </div>
+      </section>
+
+    </main>
+
+    <!-- BARRA DE NAVEGACIÓN INFERIOR (5 PESTAÑAS: Hoy, Despensa, Calendario, Peso, Perfil) -->
+    <nav class="bottom-nav fixed bottom-0 left-0 right-0 z-40">
+      <div class="max-w-xl mx-auto grid grid-cols-5 px-1 pt-1.5">
+        <button onclick="window.switchTab('hoy')" id="nav-hoy" class="nav-btn flex flex-col items-center justify-center py-1.5 rounded-xl text-geaYellow bg-geaYellow/10">
+          <i class="fa-solid fa-bullseye text-base"></i>
+          <span class="text-[10px] font-bold mt-1">Hoy</span>
+        </button>
+        <button onclick="window.switchTab('despensa')" id="nav-despensa" class="nav-btn flex flex-col items-center justify-center py-1.5 rounded-xl text-slate-400">
+          <i class="fa-solid fa-basket-shopping text-base"></i>
+          <span class="text-[10px] font-medium mt-1">Despensa</span>
+        </button>
+        <button onclick="window.switchTab('calendario')" id="nav-calendario" class="nav-btn flex flex-col items-center justify-center py-1.5 rounded-xl text-slate-400">
+          <i class="fa-solid fa-calendar-check text-base"></i>
+          <span class="text-[10px] font-medium mt-1">Calendario</span>
+        </button>
+        <button onclick="window.switchTab('peso')" id="nav-peso" class="nav-btn flex flex-col items-center justify-center py-1.5 rounded-xl text-slate-400">
+          <i class="fa-solid fa-chart-line text-base"></i>
+          <span class="text-[10px] font-medium mt-1">Peso</span>
+        </button>
+        <button onclick="window.switchTab('perfil')" id="nav-perfil" class="nav-btn flex flex-col items-center justify-center py-1.5 rounded-xl text-slate-400">
+          <i class="fa-solid fa-user text-base"></i>
+          <span class="text-[10px] font-medium mt-1">Perfil</span>
         </button>
       </div>
+    </nav>
 
-      <!-- Histórico editable de pesajes -->
-      <div class="gea-card rounded-2xl p-3.5 space-y-2.5">
-        <div class="flex items-center justify-between">
-          <h3 class="text-xs uppercase tracking-wider font-bold text-slate-300">Histórico Temporada 2026/2027</h3>
-          <span id="weightEntriesCount" class="text-[11px] font-mono text-geaYellow"></span>
+    <!-- MODAL GENÉRICO -->
+    <div id="modalOverlay" class="fixed inset-0 z-50 hidden bg-black/75 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4">
+      <div id="modalContent" class="w-full max-w-lg bg-[#001842] border-t sm:border border-geaYellow/30 rounded-t-3xl sm:rounded-3xl max-h-[90vh] flex flex-col overflow-hidden shadow-2xl">
+        <div class="px-4 py-3.5 border-b border-white/10 flex items-center justify-between shrink-0">
+          <h3 id="modalTitle" class="font-extrabold text-sm sm:text-base text-white"></h3>
+          <button onclick="window.closeModal()" class="w-8 h-8 rounded-full bg-white/10 text-slate-300 hover:text-white flex items-center justify-center">
+            <i class="fa-solid fa-xmark"></i>
+          </button>
         </div>
-        <div id="weightHistoryList" class="divide-y divide-white/10 max-h-80 overflow-y-auto pr-1"></div>
+        <div id="modalBody" class="p-4 overflow-y-auto space-y-3.5 text-xs sm:text-sm"></div>
       </div>
-    </section>
-
-    <!-- ========================================== -->
-    <!-- PESTAÑA 5: FASES Y HOJA DE RUTA 26/27      -->
-    <!-- ========================================== -->
-    <section id="tab-fases" class="hidden space-y-3.5 animate-view">
-      <!-- Hoja de Ruta Temporada 2026/2027 -->
-      <div class="gea-card rounded-2xl p-4 space-y-3">
-        <div class="flex items-center justify-between">
-          <h2 class="text-sm font-extrabold text-white flex items-center gap-2">
-            <i class="fa-solid fa-flag-checkered text-geaYellow"></i> Hoja de Ruta Borja 2026/2027
-          </h2>
-          <span class="text-[10px] font-mono px-2 py-0.5 rounded-md bg-geaGreen/20 text-geaGreen font-bold">EN FASE 2</span>
-        </div>
-
-        <div class="space-y-2.5 text-xs">
-          <div class="p-3 rounded-xl bg-[#040B1A]/90 border-l-4 border-geaYellow">
-            <div class="flex justify-between font-bold text-white">
-              <span>1. Volumen Magro (8 Meses)</span>
-              <span class="font-mono text-geaYellow">Sep 2026 → Abr 2027</span>
-            </div>
-            <p class="text-slate-300 mt-1 text-[11px] leading-relaxed">
-              Superávit calibrado (+280 kcal) para subir a razón de ~0.9 kg/mes sin taparse. Techo proyectado en abril 2027: <strong class="text-white">77.5 kg</strong> con récords históricos de fuerza.
-            </p>
-          </div>
-
-          <div class="p-3 rounded-xl bg-[#040B1A]/60 border-l-4 border-geaRed">
-            <div class="flex justify-between font-bold text-white">
-              <span>2. Déficit Pre-Vacaciones (10 Semanas)</span>
-              <span class="font-mono text-red-300">May 2027 → 10 Jul 2027</span>
-            </div>
-            <p class="text-slate-400 mt-1 text-[11px] leading-relaxed">
-              Recorte progresivo de ~6 kg de grasa preservando el 100% del tejido contráctil ganado: transición limpia de <strong class="text-slate-200">77.5 kg a ~71.5 kg</strong>.
-            </p>
-          </div>
-
-          <div class="p-3 rounded-xl bg-[#040B1A]/60 border-l-4 border-geaGreen">
-            <div class="flex justify-between font-bold text-white">
-              <span>3. Pico Vacaciones Verano</span>
-              <span class="font-mono text-geaGreen">Mitad Julio 2027</span>
-            </div>
-            <p class="text-slate-400 mt-1 text-[11px] leading-relaxed">
-              Físico rocoso y definido en playa con <strong class="text-slate-200">+1.5 a +2.0 kg de masa magra real</strong> sobre el verano 2026.
-            </p>
-          </div>
-        </div>
-      </div>
-
-      <!-- Gestor de Tipos de Día / Escalones de Macros -->
-      <div class="flex items-center justify-between px-1">
-        <div>
-          <h3 class="text-sm font-extrabold text-white">Escalones de Macros Configurables</h3>
-          <p class="text-[11px] text-slate-400">Edita tus objetivos actuales o añade perfiles para el Déficit de Mayo.</p>
-        </div>
-        <button onclick="window.openPhaseEditorModal()" class="px-3 py-2 rounded-xl bg-geaYellow text-geaNavy font-extrabold text-xs shrink-0 active:scale-95">
-          <i class="fa-solid fa-plus mr-1"></i> Nueva Fase
-        </button>
-      </div>
-
-      <div id="phasesConfigList" class="space-y-2.5"></div>
-    </section>
-
-  </main>
-
-  <!-- BARRA DE NAVEGACIÓN INFERIOR TÁCTIL (5 PESTAÑAS) -->
-  <nav class="bottom-nav fixed bottom-0 left-0 right-0 z-40">
-    <div class="max-w-xl mx-auto grid grid-cols-5 px-1 pt-1.5">
-      <button onclick="window.switchTab('hoy')" id="nav-hoy" class="nav-btn flex flex-col items-center justify-center py-1.5 rounded-xl text-geaYellow">
-        <i class="fa-solid fa-bullseye text-base"></i>
-        <span class="text-[10px] font-bold mt-1">Hoy</span>
-      </button>
-      <button onclick="window.switchTab('despensa')" id="nav-despensa" class="nav-btn flex flex-col items-center justify-center py-1.5 rounded-xl text-slate-400">
-        <i class="fa-solid fa-basket-shopping text-base"></i>
-        <span class="text-[10px] font-medium mt-1">Despensa</span>
-      </button>
-      <button onclick="window.switchTab('calendario')" id="nav-calendario" class="nav-btn flex flex-col items-center justify-center py-1.5 rounded-xl text-slate-400">
-        <i class="fa-solid fa-calendar-check text-base"></i>
-        <span class="text-[10px] font-medium mt-1">Calendario</span>
-      </button>
-      <button onclick="window.switchTab('peso')" id="nav-peso" class="nav-btn flex flex-col items-center justify-center py-1.5 rounded-xl text-slate-400">
-        <i class="fa-solid fa-chart-line text-base"></i>
-        <span class="text-[10px] font-medium mt-1">Peso</span>
-      </button>
-      <button onclick="window.switchTab('fases')" id="nav-fases" class="nav-btn flex flex-col items-center justify-center py-1.5 rounded-xl text-slate-400">
-        <i class="fa-solid fa-sliders text-base"></i>
-        <span class="text-[10px] font-medium mt-1">Fases</span>
-      </button>
     </div>
-  </nav>
 
-  <!-- ========================================================= -->
-  <!-- MODALES INTERACTIVOS (SIN ALERT/CONFIRM NATIVOS)          -->
-  <!-- ========================================================= -->
-
-  <!-- Modal Genérico Dinámico -->
-  <div id="modalOverlay" class="fixed inset-0 z-50 hidden bg-black/75 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4">
-    <div id="modalContent" class="w-full max-w-lg bg-[#001842] border-t sm:border border-geaYellow/30 rounded-t-3xl sm:rounded-3xl max-h-[90vh] flex flex-col overflow-hidden shadow-2xl">
-      <!-- Cabecera Modal -->
-      <div class="px-4 py-3.5 border-b border-white/10 flex items-center justify-between shrink-0">
-        <h3 id="modalTitle" class="font-extrabold text-sm sm:text-base text-white"></h3>
-        <button onclick="window.closeModal()" class="w-8 h-8 rounded-full bg-white/10 text-slate-300 hover:text-white flex items-center justify-center">
-          <i class="fa-solid fa-xmark"></i>
-        </button>
-      </div>
-      <!-- Cuerpo Modal -->
-      <div id="modalBody" class="p-4 overflow-y-auto space-y-3.5 text-xs sm:text-sm"></div>
+    <!-- TOAST -->
+    <div id="toastBanner" class="fixed top-6 left-1/2 -translate-x-1/2 z-50 hidden px-4 py-2.5 rounded-2xl bg-geaYellow text-geaNavy font-extrabold text-xs shadow-xl flex items-center gap-2">
+      <i class="fa-solid fa-circle-check"></i>
+      <span id="toastText">Guardado</span>
     </div>
   </div>
 
-  <!-- Toast de Notificación No Intrusivo -->
-  <div id="toastBanner" class="fixed top-16 left-1/2 -translate-x-1/2 z-50 hidden px-4 py-2.5 rounded-2xl bg-geaYellow text-geaNavy font-extrabold text-xs shadow-xl flex items-center gap-2">
-    <i class="fa-solid fa-circle-check"></i>
-    <span id="toastText">Guardado</span>
-  </div>
-  </div>
-
-  <!-- LÓGICA DE APLICACIÓN + PERSISTENCIA CLOUD SUPABASE -->
+  <!-- LÓGICA DE APLICACIÓN 100% CONECTADA A SUPABASE (CERO DATOS HARDCODEADOS) -->
   <script type="module">
     import { createClient } from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm";
 
     // =========================================================
-    // 1. DATOS PRECARGADOS DE BORJA (FASE 2 - TEMP 2026/2027)
+    // 1. DEFINICIÓN DE VENTANAS DE COMIDA (NOMBRES EXACTOS)
     // =========================================================
-
-    const DEFAULT_PHASES = [
-      { id: 'fuerza', code: 'F', name: 'Día de Fuerza', p: 170, c: 425, g: 60, kcal: 2920, isRest: false },
-      { id: 'padel', code: 'P', name: 'Día de Pádel (90’-180’)', p: 170, c: 475, g: 55, kcal: 3080, isRest: false },
-      { id: 'descanso', code: 'D', name: 'Descanso Activo', p: 170, c: 290, g: 65, kcal: 2425, isRest: true }
-    ];
-
-    const DEFAULT_FOODS = [
-      { id: 'f_avena', name: 'Copos de avena', cat: 'Hidratos', p: 13.6, c: 59.0, g: 7.0, kcal: 353, defGrams: 70 },
-      { id: 'f_yogur0', name: 'Yogur proteico 0%', cat: 'Lácteos/Prot', p: 10.0, c: 3.6, g: 0.1, kcal: 55, defGrams: 125 },
-      { id: 'f_bebida_avena', name: 'Bebida de avena', cat: 'Lácteos/Prot', p: 1.0, c: 6.5, g: 1.2, kcal: 42, defGrams: 110 },
-      { id: 'f_banana', name: 'Banana', cat: 'Fruta/Verdura', p: 1.2, c: 20.0, g: 0.3, kcal: 89, defGrams: 100 },
-      { id: 'f_arandanos', name: 'Arándanos', cat: 'Fruta/Verdura', p: 0.8, c: 12.0, g: 0.4, kcal: 56, defGrams: 50 },
-      { id: 'f_whey', name: 'Proteína Whey', cat: 'Lácteos/Prot', p: 80.0, c: 8.0, g: 6.0, kcal: 400, defGrams: 10 },
-      { id: 'f_whey_iso', name: 'Proteína Whey ISO', cat: 'Lácteos/Prot', p: 85.0, c: 4.0, g: 2.0, kcal: 375, defGrams: 25 },
-      { id: 'f_huevo_m', name: 'Huevo M entero', cat: 'Proteínas', p: 11.9, c: 0.8, g: 9.4, kcal: 136, defGrams: 53 },
-      { id: 'f_claras', name: 'Claras de huevo (130g=4 / 65g=2)', cat: 'Proteínas', p: 11.0, c: 0.5, g: 0.2, kcal: 49, defGrams: 130 },
-      { id: 'f_york92', name: 'Jamón York 92%', cat: 'Proteínas', p: 19.0, c: 2.0, g: 3.0, kcal: 110, defGrams: 30 },
-      { id: 'f_pan_pueblo', name: 'Pan de pueblo congelado', cat: 'Hidratos', p: 8.5, c: 49.0, g: 1.5, kcal: 245, defGrams: 80 },
-      { id: 'f_pan_wasa', name: 'Pan Wasa (30g = 3 uds)', cat: 'Hidratos', p: 10.0, c: 62.7, g: 1.7, kcal: 307, defGrams: 30 },
-      { id: 'f_arroz_cocido', name: 'Arroz blanco cocido', cat: 'Hidratos', p: 2.1, c: 20.0, g: 0.5, kcal: 93, defGrams: 300 },
-      { id: 'f_crema_arroz', name: 'Crema de arroz (seco)', cat: 'Hidratos', p: 7.5, c: 80.0, g: 1.0, kcal: 360, defGrams: 75 },
-      { id: 'f_pasta_trigo', name: 'Pasta trigo / Tallarines (seco)', cat: 'Hidratos', p: 12.5, c: 70.4, g: 1.5, kcal: 352, defGrams: 95 },
-      { id: 'f_pasta_lentejas', name: 'Pasta lentejas rojas (seco)', cat: 'Hidratos', p: 26.0, c: 53.0, g: 1.8, kcal: 340, defGrams: 50 },
-      { id: 'f_patata', name: 'Patata cocida / Air Fryer', cat: 'Hidratos', p: 2.0, c: 17.0, g: 0.1, kcal: 77, defGrams: 200 },
-      { id: 'f_noquis', name: 'Ñoquis de patata', cat: 'Hidratos', p: 4.0, c: 34.0, g: 0.5, kcal: 157, defGrams: 250 },
-      { id: 'f_tortilla_trigo', name: 'Tortilla trigo integral (80g=2 uds)', cat: 'Hidratos', p: 9.0, c: 45.0, g: 6.3, kcal: 275, defGrams: 80 },
-      { id: 'f_pechuga', name: 'Pechuga de pollo / Tiras', cat: 'Proteínas', p: 23.0, c: 0.0, g: 1.2, kcal: 103, defGrams: 180 },
-      { id: 'f_contramuslo', name: 'Contramuslo pollo sin piel', cat: 'Proteínas', p: 20.0, c: 0.0, g: 5.0, kcal: 125, defGrams: 180 },
-      { id: 'f_cuarto_trasero', name: 'Cuarto trasero pollo sin piel', cat: 'Proteínas', p: 23.0, c: 0.0, g: 5.0, kcal: 138, defGrams: 160 },
-      { id: 'f_ternera', name: 'Ternera picada magra', cat: 'Proteínas', p: 21.0, c: 0.0, g: 7.5, kcal: 152, defGrams: 150 },
-      { id: 'f_salmon', name: 'Salmón fresco', cat: 'Proteínas', p: 20.0, c: 0.0, g: 12.0, kcal: 188, defGrams: 200 },
-      { id: 'f_lubina', name: 'Lubina limpia', cat: 'Proteínas', p: 18.5, c: 0.0, g: 2.5, kcal: 97, defGrams: 150 },
-      { id: 'f_atun', name: 'Atún al natural escurrido', cat: 'Proteínas', p: 24.0, c: 0.0, g: 0.8, kcal: 103, defGrams: 60 },
-      { id: 'f_cacahuete', name: 'Crema de cacahuete 100%', cat: 'Grasas', p: 26.0, c: 15.0, g: 50.0, kcal: 615, defGrams: 20 },
-      { id: 'f_guacamole', name: 'Guacamole fresco', cat: 'Grasas', p: 2.0, c: 4.0, g: 16.0, kcal: 168, defGrams: 80 },
-      { id: 'f_aove', name: 'AOVE / Pulverizaciones', cat: 'Grasas', p: 0.0, c: 0.0, g: 100.0, kcal: 900, defGrams: 5 },
-      { id: 'f_queso4', name: 'Queso 4 quesos rallado', cat: 'Grasas', p: 25.0, c: 3.0, g: 28.0, kcal: 360, defGrams: 20 },
-      { id: 'f_datiles', name: 'Dátiles deshuesados', cat: 'Fruta/Verdura', p: 2.5, c: 75.0, g: 0.2, kcal: 312, defGrams: 40 },
-      { id: 'f_uvas', name: 'Uvas frescas', cat: 'Fruta/Verdura', p: 0.7, c: 16.0, g: 0.2, kcal: 69, defGrams: 100 },
-      { id: 'f_mandarina', name: 'Mandarina', cat: 'Fruta/Verdura', p: 0.8, c: 11.2, g: 0.2, kcal: 49, defGrams: 100 },
-      { id: 'f_tomate', name: 'Tomate natural triturado', cat: 'Fruta/Verdura', p: 1.4, c: 4.5, g: 0.2, kcal: 26, defGrams: 70 },
-      { id: 'f_burger_viernes', name: 'Burger Carne Madurada (Ritual)', cat: 'Especial', p: 18.3, c: 23.6, g: 18.5, kcal: 334, defGrams: 320 }
-    ];
-
-    const DEFAULT_PACKS = [
-      {
-        id: 'pk_doble_4',
-        name: 'Desayuno Doble Carga (Bowl + Tortilla 4 Claras)',
-        items: [
-          { foodId: 'f_avena', grams: 70 }, { foodId: 'f_yogur0', grams: 125 },
-          { foodId: 'f_bebida_avena', grams: 110 }, { foodId: 'f_banana', grams: 100 },
-          { foodId: 'f_arandanos', grams: 50 }, { foodId: 'f_whey', grams: 10 },
-          { foodId: 'f_huevo_m', grams: 53 }, { foodId: 'f_claras', grams: 130 },
-          { foodId: 'f_york92', grams: 30 }, { foodId: 'f_pan_pueblo', grams: 80 }
-        ]
-      },
-      {
-        id: 'pk_doble_2',
-        name: 'Desayuno Doble Carga (Bowl + Tortilla 2 Claras)',
-        items: [
-          { foodId: 'f_avena', grams: 70 }, { foodId: 'f_yogur0', grams: 125 },
-          { foodId: 'f_bebida_avena', grams: 110 }, { foodId: 'f_banana', grams: 100 },
-          { foodId: 'f_arandanos', grams: 50 }, { foodId: 'f_whey', grams: 10 },
-          { foodId: 'f_huevo_m', grams: 53 }, { foodId: 'f_claras', grams: 65 },
-          { foodId: 'f_york92', grams: 30 }, { foodId: 'f_pan_pueblo', grams: 80 }
-        ]
-      },
-      {
-        id: 'pk_descanso_sin_banana',
-        name: 'Desayuno Descanso (Sin Banana - 4 Claras)',
-        items: [
-          { foodId: 'f_avena', grams: 70 }, { foodId: 'f_yogur0', grams: 125 },
-          { foodId: 'f_bebida_avena', grams: 110 }, { foodId: 'f_arandanos', grams: 50 },
-          { foodId: 'f_whey', grams: 10 }, { foodId: 'f_huevo_m', grams: 53 },
-          { foodId: 'f_claras', grams: 130 }, { foodId: 'f_york92', grams: 30 },
-          { foodId: 'f_pan_pueblo', grams: 80 }
-        ]
-      },
-      {
-        id: 'pk_solo_bowl',
-        name: 'Solo Bowl de Avena Completo',
-        items: [
-          { foodId: 'f_avena', grams: 70 }, { foodId: 'f_yogur0', grams: 125 },
-          { foodId: 'f_bebida_avena', grams: 110 }, { foodId: 'f_banana', grams: 100 },
-          { foodId: 'f_arandanos', grams: 50 }, { foodId: 'f_whey', grams: 10 }
-        ]
-      },
-      {
-        id: 'pk_solo_tortilla',
-        name: 'Solo Tortilla + Pan Pueblo (4 Claras)',
-        items: [
-          { foodId: 'f_huevo_m', grams: 53 }, { foodId: 'f_claras', grams: 130 },
-          { foodId: 'f_york92', grams: 30 }, { foodId: 'f_pan_pueblo', grams: 80 }
-        ]
-      },
-      {
-        id: 'pk_pre_estandar',
-        name: 'Pre-Entreno Estándar (75g Arroz + Banana + 20g Cacahuete)',
-        items: [
-          { foodId: 'f_crema_arroz', grams: 75 },
-          { foodId: 'f_banana', grams: 100 },
-          { foodId: 'f_cacahuete', grams: 20 }
-        ]
-      },
-      {
-        id: 'pk_mini_pizzas',
-        name: 'Mini Pizzas Tortilla Integral (2 uds)',
-        items: [
-          { foodId: 'f_tortilla_trigo', grams: 80 },
-          { foodId: 'f_tomate', grams: 70 },
-          { foodId: 'f_pechuga', grams: 100 },
-          { foodId: 'f_york92', grams: 40 },
-          { foodId: 'f_queso4', grams: 20 }
-        ]
-      }
-    ];
-
-    const DEFAULT_WEIGHTS = [
-      { id: 'w1', date: '2026-09-03', weight: 70.5, phase: 'Volumen', note: 'Inicio Fase 2 Volumen Magro' },
-      { id: 'w2', date: '2026-09-11', weight: 71.4, phase: 'Volumen', note: 'Recarga glucógeno inicial' },
-      { id: 'w3', date: '2026-09-18', weight: 71.2, phase: 'Volumen', note: '' },
-      { id: 'w4', date: '2026-09-25', weight: 71.8, phase: 'Volumen', note: '' },
-      { id: 'w5', date: '2026-10-02', weight: 71.4, phase: 'Volumen', note: '' },
-      { id: 'w6', date: '2026-10-09', weight: 71.8, phase: 'Volumen', note: '' },
-      { id: 'w7', date: '2026-10-16', weight: 71.5, phase: 'Volumen', note: '' },
-      { id: 'w8', date: '2026-10-23', weight: 72.0, phase: 'Volumen', note: 'Subiendo cargas tracción' },
-      { id: 'w9', date: '2026-10-30', weight: 72.4, phase: 'Volumen', note: '' },
-      { id: 'w10', date: '2026-11-06', weight: 72.3, phase: 'Volumen', note: '' },
-      { id: 'w11', date: '2026-11-13', weight: 72.5, phase: 'Volumen', note: '' },
-      { id: 'w12', date: '2026-11-20', weight: 72.8, phase: 'Volumen', note: '' },
-      { id: 'w13', date: '2026-11-27', weight: 73.0, phase: 'Volumen', note: '+2.5 kg acumulados (+0.90 kg/mes)' }
-    ];
-
-    const SUPPLEMENTS_LIST = [
-      { id: 'sup_magboi', name: 'Magnesioboi (48.62 mg)', timing: 'Desayuno' },
-      { id: 'sup_omega3', name: '2x Perlas Omega-3', timing: 'Comida' },
-      { id: 'sup_creatina', name: 'Creatina Monohidrato (5g)', timing: 'Batido Tarde / Post' },
-      { id: 'sup_ashwa', name: '2x Bisglicinato Mg + Ashwagandha Shoden® (240mg)', timing: 'Post-Cena' },
-      { id: 'sup_melatonina', name: '2x Melatonina', timing: '20-30 min Pre-Sueño' }
-    ];
 
     const MEAL_SLOTS = [
       { key: 'desayuno', label: 'Desayuno', icon: 'fa-mug-hot' },
-      { key: 'comida', label: 'Comida / Almuerzo', icon: 'fa-utensils' },
-      { key: 'pre', label: 'Pre-Entreno', icon: 'fa-bolt', peri: true, warning: 'Prohibido azúcares rápidos densos (dátiles/miel) para evitar hipoglucemia reactiva.' },
-      { key: 'post', label: 'Post-Entreno / Merienda', icon: 'fa-flask', peri: true },
+      { key: 'comida', label: 'Comida', icon: 'fa-utensils' },
+      { key: 'pre', label: 'Pre-entreno', icon: 'fa-bolt', peri: true, warning: 'Prohibido azúcares rápidos densos (dátiles/miel) para evitar hipoglucemia reactiva.' },
+      { key: 'post', label: 'Post-entreno', icon: 'fa-flask', peri: true },
       { key: 'cena', label: 'Cena', icon: 'fa-moon' }
     ];
-
-    // =========================================================
-    // 2. ESTADO EN MEMORIA Y UTILIDADES DE FECHA
-    // =========================================================
 
     function getLocalISODate(d = new Date()) {
       const yr = d.getFullYear();
@@ -694,24 +552,56 @@
     const state = {
       activeTab: 'hoy',
       pantrySubtab: 'foods',
+      profileSection: 'entrenamiento',
+      exerciseBlockFilter: 'empuje',
+      expandedExerciseLogs: {},
       selectedCategory: 'Todos',
       currentDate: getLocalISODate(),
       calendarYear: new Date().getFullYear(),
       calendarMonth: new Date().getMonth(),
       calendarSelectedDate: getLocalISODate(),
       supplementsOpen: false,
+      collapsedMeals: {
+        desayuno: false,
+        comida: false,
+        pre: false,
+        post: false,
+        cena: false
+      },
 
-      phases: structuredClone(DEFAULT_PHASES),
-      foods: structuredClone(DEFAULT_FOODS),
-      packs: structuredClone(DEFAULT_PACKS),
-      weights: structuredClone(DEFAULT_WEIGHTS),
-      days: {} // { 'YYYY-MM-DD': { phaseId, meals: { desayuno:[], comida:[], pre:[], post:[], cena:[] }, supplements: {} } }
+      // Todo se carga dinámicamente desde Supabase tras login
+      profileName: '',
+      weightPlan: null,
+      roadmap: [],
+      phases: [],
+      foods: [],
+      packs: [],
+      weights: [],
+      supplements: [],
+      exercises: [],
+      exerciseLogs: [],
+      days: {}
     };
 
+    function clearMemoryState() {
+      state.phases = [];
+      state.foods = [];
+      state.packs = [];
+      state.weights = [];
+      state.supplements = [];
+      state.exercises = [];
+      state.exerciseLogs = [];
+      state.profileName = '';
+      state.weightPlan = null;
+      state.roadmap = [];
+      state.days = {};
+    }
+
     function ensureDayRecord(dateStr) {
+      const defaultPhaseId = state.phases[0]?.id || '';
       if (!state.days[dateStr]) {
         state.days[dateStr] = {
-          phaseId: 'fuerza',
+          phaseId: defaultPhaseId,
           meals: { desayuno: [], comida: [], pre: [], post: [], cena: [] },
           supplements: {}
         };
@@ -749,12 +639,13 @@
     }
 
     function getPhaseById(phaseId) {
-      return state.phases.find(x => x.id === phaseId) || state.phases[0] || DEFAULT_PHASES[0];
+      return state.phases.find(x => x.id === phaseId)
+        || state.phases[0]
+        || { id: '', code: '—', name: 'Sin fase configurada', p: 0, c: 0, g: 0, kcal: 0, isRest: false };
     }
 
-    // Semáforo estricto Gea: Verde 95% - 105%, Rojo >105%, Ámbar <95% en curso
     function getGeaSemaphore(val, target, isClosed = false) {
-      if (!target || target <= 0) return { pct: 0, color: 'text-slate-400', bg: 'bg-slate-500', badge: 'bg-white/10 text-slate-300', status: 'neutral' };
+      if (!target || target <= 0) return { pct: 0, color: 'text-slate-400', bg: 'bg-slate-500', badge: 'bg-white/10 text-slate-300', status: 'neutral', label: '—' };
       const pct = (val / target) * 100;
       if (pct >= 95 && pct <= 105) {
         return { pct: round1(pct), color: 'text-geaGreen', bg: 'bg-geaGreen', badge: 'bg-geaGreen/20 text-geaGreen border border-geaGreen/40', status: 'green', label: 'Verde Gea' };
@@ -776,8 +667,15 @@
       window._toastTimer = setTimeout(() => el.classList.add('hidden'), 2200);
     }
 
+    // Buscar alimento en BD por ID clásico o coincidencia de nombre
+    function findFoodSmart(idCandidate, keyword) {
+      return state.foods.find(f => f.id === idCandidate)
+        || state.foods.find(f => f.name.toLowerCase().includes(keyword.toLowerCase()))
+        || null;
+    }
+
     // =========================================================
-    // 3. AUTENTICACIÓN Y PERSISTENCIA SUPABASE
+    // 2. CLIENTE SUPABASE + AUTENTICACIÓN + PERSISTENCIA
     // =========================================================
 
     const SUPABASE_URL = 'https://lugceliokwdodcxuvtyh.supabase.co';
@@ -795,6 +693,7 @@
     let cloudReady = false;
     let saveQueue = Promise.resolve();
     let authHandling = false;
+    let hasNewTables = true;
     const pendingSaveTypes = new Set();
 
     function setSyncIndicator(status, text) {
@@ -825,26 +724,20 @@
       if (visible) cloudReady = false;
     }
 
-    function getAuthCredentials() {
-      return {
-        email: document.getElementById('authEmail').value.trim(),
-        password: document.getElementById('authPassword').value
-      };
-    }
-
     window.handleAuth = async function(event) {
       event.preventDefault();
-      const credentials = getAuthCredentials();
+      const email = document.getElementById('authEmail').value.trim();
+      const password = document.getElementById('authPassword').value;
       const button = document.getElementById('authSubmitBtn');
       button.disabled = true;
       button.textContent = 'Entrando...';
       try {
-        const { error } = await supabase.auth.signInWithPassword(credentials);
+        const { error } = await supabase.auth.signInWithPassword({ email, password });
         if (error) throw error;
-        setAuthMessage('Acceso correcto. Cargando tus datos...');
+        setAuthMessage('Acceso verificado. Sincronizando datos...');
       } catch (error) {
         console.error('Error de acceso Supabase:', error);
-        setAuthMessage(error.message || 'No se pudo iniciar sesión.', true);
+        setAuthMessage(error.message || 'Credenciales incorrectas.', true);
       } finally {
         button.disabled = false;
         button.textContent = 'Entrar';
@@ -855,7 +748,7 @@
       await saveQueue;
       const { error } = await supabase.auth.signOut();
       if (error) {
-        console.error('Error cerrando sesión Supabase:', error);
+        console.error('Error cerrando sesión:', error);
         showToast('No se pudo cerrar la sesión');
       }
     };
@@ -875,95 +768,145 @@
       );
     }
 
-    function resetStateToDefaults() {
-      state.phases = structuredClone(DEFAULT_PHASES);
-      state.foods = structuredClone(DEFAULT_FOODS);
-      state.packs = structuredClone(DEFAULT_PACKS);
-      state.weights = structuredClone(DEFAULT_WEIGHTS);
-      state.days = {};
-    }
-
     async function loadUserData() {
       if (!currentUser || authHandling) return;
       authHandling = true;
       setSyncIndicator('saving', 'Cargando...');
       try {
-        const profileResult = await supabase
-          .from('gea_profiles')
-          .select('initialized,display_name')
-          .eq('user_id', currentUser.id)
-          .maybeSingle();
-        const profile = throwCloudError(profileResult, 'No se pudo leer el perfil');
+        const [
+          profileRes,
+          phases,
+          foods,
+          packs,
+          packItems,
+          weights,
+          dailyLogs
+        ] = await Promise.all([
+          supabase.from('gea_profiles').select('display_name,weight_plan,roadmap').eq('user_id', currentUser.id).maybeSingle(),
+          selectAll('gea_phases', 'id,code,name,p,c,g,kcal,is_rest'),
+          selectAll('gea_foods', 'id,name,category,p,c,g,kcal,default_grams'),
+          selectAll('gea_packs', 'id,name'),
+          selectAll('gea_pack_items', 'pack_id,position,food_id,grams'),
+          selectAll('gea_weights', 'id,weight_date,weight,phase,note'),
+          selectAll('gea_daily_logs', 'log_date,phase_id,meals,supplements')
+        ]);
 
-        if (!profile?.initialized) {
-          resetStateToDefaults();
-          throwCloudError(
-            await supabase.from('gea_profiles').upsert({
-              user_id: currentUser.id,
-              display_name: 'Borja',
-              initialized: false
-            }, { onConflict: 'user_id' }),
-            'No se pudo preparar el perfil'
-          );
-          await persistConfigCloud();
-          await persistLogsCloud();
-          throwCloudError(
-            await supabase.from('gea_profiles').update({
-              initialized: true,
-              updated_at: new Date().toISOString()
-            }).eq('user_id', currentUser.id),
-            'No se pudo finalizar la carga inicial'
-          );
-        } else {
-          const [phases, foods, packs, packItems, weights, dailyLogs] = await Promise.all([
-            selectAll('gea_phases', 'id,code,name,p,c,g,kcal,is_rest'),
-            selectAll('gea_foods', 'id,name,category,p,c,g,kcal,default_grams'),
-            selectAll('gea_packs', 'id,name'),
-            selectAll('gea_pack_items', 'pack_id,position,food_id,grams'),
-            selectAll('gea_weights', 'id,weight_date,weight,phase,note'),
-            selectAll('gea_daily_logs', 'log_date,phase_id,meals,supplements')
-          ]);
-          state.phases = phases.map(row => ({
-            id: row.id,
-            code: row.code,
-            name: row.name,
-            p: Number(row.p),
-            c: Number(row.c),
-            g: Number(row.g),
-            kcal: Number(row.kcal),
-            isRest: row.is_rest
-          }));
-          state.foods = foods.map(row => ({
-            id: row.id,
-            name: row.name,
-            cat: row.category,
-            p: Number(row.p),
-            c: Number(row.c),
-            g: Number(row.g),
-            kcal: Number(row.kcal),
-            defGrams: Number(row.default_grams)
-          }));
-          state.packs = packs.map(pack => ({
-            id: pack.id,
-            name: pack.name,
-            items: packItems
-              .filter(item => item.pack_id === pack.id)
-              .sort((a, b) => a.position - b.position)
-              .map(item => ({ foodId: item.food_id, grams: Number(item.grams) }))
-          }));
-          state.weights = weights.map(row => ({
-            id: row.id,
-            date: row.weight_date,
-            weight: Number(row.weight),
-            phase: row.phase,
-            note: row.note || ''
-          }));
-          state.days = Object.fromEntries(dailyLogs.map(row => [row.log_date, {
-            phaseId: row.phase_id,
-            meals: row.meals || {},
-            supplements: row.supplements || {}
-          }]));
+        if (!profileRes.error && profileRes.data?.display_name) {
+          state.profileName = profileRes.data.display_name;
+          state.weightPlan = profileRes.data.weight_plan;
+          state.roadmap = Array.isArray(profileRes.data.roadmap) ? profileRes.data.roadmap : [];
+        } else if (profileRes.error) {
+          throwCloudError(profileRes, 'No se pudo leer el perfil');
         }
+
+        // Cargar nuevas tablas v2 (Suplementos + Ejercicios FQ2 + Subidas) de forma tolerante
+        const [suppRes, exRes, exLogsRes] = await Promise.all([
+          supabase.from('gea_supplements').select('id,position,name,timing').eq('user_id', currentUser.id),
+          supabase.from('gea_exercises').select('id,block_code,block_name,position,exercise_order,name,current_weight,sets,reps,rest,notes,last_up_date').eq('user_id', currentUser.id),
+          supabase.from('gea_exercise_logs').select('id,exercise_id,log_date,weight_text,note').eq('user_id', currentUser.id)
+        ]);
+
+        const newTableResults = [suppRes, exRes, exLogsRes];
+        const missingNewTable = newTableResults.some(result =>
+          result.error && (
+            result.error.code === '42P01' ||
+            result.error.code === 'PGRST205' ||
+            /does not exist/i.test(result.error.message || '')
+          )
+        );
+        const newTableError = newTableResults.find(result => result.error && !(
+          result.error.code === '42P01' ||
+          result.error.code === 'PGRST205' ||
+          /does not exist/i.test(result.error.message || '')
+        ));
+
+        if (newTableError) {
+          throwCloudError(newTableError, 'No se pudo leer el entrenamiento');
+        } else if (missingNewTable) {
+          hasNewTables = false;
+          document.getElementById('sqlMigrationNotice').classList.remove('hidden');
+          state.supplements = [];
+          state.exercises = [];
+          state.exerciseLogs = [];
+        } else {
+          hasNewTables = true;
+          document.getElementById('sqlMigrationNotice').classList.add('hidden');
+          state.supplements = (suppRes.data || [])
+            .sort((a, b) => (a.position || 0) - (b.position || 0))
+            .map(r => ({ id: r.id, position: Number(r.position || 0), name: r.name, timing: r.timing || '' }));
+
+          state.exercises = (exRes.data || [])
+            .sort((a, b) => (a.position || 0) - (b.position || 0))
+            .map(r => ({
+              id: r.id,
+              blockCode: r.block_code,
+              blockName: r.block_name,
+              position: Number(r.position || 0),
+              order: r.exercise_order || '',
+              name: r.name,
+              currentWeight: r.current_weight || '',
+              sets: Number(r.sets || 3),
+              reps: r.reps || '',
+              rest: r.rest || '',
+              notes: r.notes || '',
+              lastUpDate: r.last_up_date || ''
+            }));
+
+          state.exerciseLogs = (exLogsRes.data || [])
+            .sort((a, b) => b.log_date.localeCompare(a.log_date))
+            .map(r => ({
+              id: r.id,
+              exerciseId: r.exercise_id,
+              date: r.log_date,
+              weightText: r.weight_text,
+              note: r.note || ''
+            }));
+        }
+
+        state.phases = phases.map(row => ({
+          id: row.id,
+          code: row.code,
+          name: row.name,
+          p: Number(row.p),
+          c: Number(row.c),
+          g: Number(row.g),
+          kcal: Number(row.kcal),
+          isRest: row.is_rest
+        }));
+
+        state.foods = foods.map(row => ({
+          id: row.id,
+          name: row.name,
+          cat: row.category,
+          p: Number(row.p),
+          c: Number(row.c),
+          g: Number(row.g),
+          kcal: Number(row.kcal),
+          defGrams: Number(row.default_grams)
+        }));
+
+        state.packs = packs.map(pack => ({
+          id: pack.id,
+          name: pack.name,
+          items: packItems
+            .filter(item => item.pack_id === pack.id)
+            .sort((a, b) => a.position - b.position)
+            .map(item => ({ foodId: item.food_id, grams: Number(item.grams) }))
+        }));
+
+        state.weights = weights.map(row => ({
+          id: row.id,
+          date: row.weight_date,
+          weight: Number(row.weight),
+          phase: row.phase,
+          note: row.note || ''
+        }));
+
+        state.days = Object.fromEntries(dailyLogs.map(row => [row.log_date, {
+          phaseId: row.phase_id,
+          meals: row.meals || {},
+          supplements: row.supplements || {}
+        }]));
 
         cloudReady = true;
         renderAll();
@@ -984,6 +927,7 @@
       if (!currentUser) return;
       const userId = currentUser.id;
       setSyncIndicator('saving', 'Guardando...');
+
       const [existingPhases, existingFoods, existingPacks, existingWeights] = await Promise.all([
         selectAll('gea_phases', 'id'),
         selectAll('gea_foods', 'id'),
@@ -991,56 +935,122 @@
         selectAll('gea_weights', 'id')
       ]);
 
+      const nowIso = new Date().toISOString();
       const phaseRows = state.phases.map(row => ({
         user_id: userId, id: row.id, code: row.code, name: row.name,
         p: row.p, c: row.c, g: row.g, kcal: row.kcal,
-        is_rest: !!row.isRest, updated_at: new Date().toISOString()
+        is_rest: !!row.isRest, updated_at: nowIso
       }));
       const foodRows = state.foods.map(row => ({
         user_id: userId, id: row.id, name: row.name, category: row.cat,
         p: row.p, c: row.c, g: row.g, kcal: row.kcal,
-        default_grams: row.defGrams, updated_at: new Date().toISOString()
+        default_grams: row.defGrams, updated_at: nowIso
       }));
       const packRows = state.packs.map(row => ({
-        user_id: userId, id: row.id, name: row.name,
-        updated_at: new Date().toISOString()
+        user_id: userId, id: row.id, name: row.name, updated_at: nowIso
       }));
       const weightRows = state.weights.map(row => ({
         user_id: userId, id: row.id, weight_date: row.date,
-        weight: row.weight, phase: row.phase, note: row.note || '',
-        updated_at: new Date().toISOString()
+        weight: row.weight, phase: row.phase, note: row.note || '', updated_at: nowIso
       }));
       const packItemRows = state.packs.flatMap(pack => pack.items.map((item, position) => ({
         user_id: userId, pack_id: pack.id, position,
         food_id: item.foodId, grams: item.grams
       })));
 
-      if (phaseRows.length) throwCloudError(await supabase.from('gea_phases').upsert(phaseRows), 'No se pudieron guardar las fases');
-      if (foodRows.length) throwCloudError(await supabase.from('gea_foods').upsert(foodRows), 'No se pudieron guardar los alimentos');
+      if (phaseRows.length) throwCloudError(await supabase.from('gea_phases').upsert(phaseRows), 'Error guardando fases');
+      if (foodRows.length) throwCloudError(await supabase.from('gea_foods').upsert(foodRows), 'Error guardando alimentos');
 
-      throwCloudError(await supabase.from('gea_pack_items').delete().eq('user_id', userId), 'No se pudieron actualizar los componentes de packs');
-      if (packRows.length) throwCloudError(await supabase.from('gea_packs').upsert(packRows), 'No se pudieron guardar los packs');
-      if (packItemRows.length) throwCloudError(await supabase.from('gea_pack_items').insert(packItemRows), 'No se pudieron guardar los componentes de packs');
-      if (weightRows.length) throwCloudError(await supabase.from('gea_weights').upsert(weightRows), 'No se pudieron guardar los pesos');
+      throwCloudError(await supabase.from('gea_pack_items').delete().eq('user_id', userId), 'Error limpiando pack_items');
+      if (packRows.length) throwCloudError(await supabase.from('gea_packs').upsert(packRows), 'Error guardando packs');
+      if (packItemRows.length) throwCloudError(await supabase.from('gea_pack_items').insert(packItemRows), 'Error insertando pack_items');
+      if (weightRows.length) throwCloudError(await supabase.from('gea_weights').upsert(weightRows), 'Error guardando pesos');
 
       const deleteStale = async (table, existing, currentIds) => {
         const staleIds = existing.map(row => row.id).filter(id => !currentIds.has(id));
         if (!staleIds.length) return;
         throwCloudError(
           await supabase.from(table).delete().eq('user_id', userId).in('id', staleIds),
-          `No se pudieron eliminar registros antiguos de ${table}`
+          `Error limpiando ${table}`
         );
       };
 
-      await deleteStale('gea_packs', existingPacks, new Set(state.packs.map(row => row.id)));
-      await deleteStale('gea_foods', existingFoods, new Set(state.foods.map(row => row.id)));
-      await deleteStale('gea_phases', existingPhases, new Set(state.phases.map(row => row.id)));
-      await deleteStale('gea_weights', existingWeights, new Set(state.weights.map(row => row.id)));
+      await deleteStale('gea_packs', existingPacks, new Set(state.packs.map(r => r.id)));
+      await deleteStale('gea_foods', existingFoods, new Set(state.foods.map(r => r.id)));
+      await deleteStale('gea_phases', existingPhases, new Set(state.phases.map(r => r.id)));
+      await deleteStale('gea_weights', existingWeights, new Set(state.weights.map(r => r.id)));
+
+      if (hasNewTables) {
+        const existingSupps = await selectAll('gea_supplements', 'id');
+        const suppRows = state.supplements.map((s, idx) => ({
+          user_id: userId, id: s.id, position: idx + 1, name: s.name, timing: s.timing || '', updated_at: nowIso
+        }));
+        if (suppRows.length) throwCloudError(await supabase.from('gea_supplements').upsert(suppRows), 'Error guardando suplementos');
+        await deleteStale('gea_supplements', existingSupps, new Set(state.supplements.map(s => s.id)));
+      }
+
+      setSyncIndicator('ok', 'Cloud OK');
+    }
+
+    async function persistTrainingCloud() {
+      if (!currentUser || !hasNewTables) return;
+      const userId = currentUser.id;
+      setSyncIndicator('saving', 'Guardando...');
+      const nowIso = new Date().toISOString();
+
+      const [existingEx, existingLogs] = await Promise.all([
+        selectAll('gea_exercises', 'id'),
+        selectAll('gea_exercise_logs', 'id')
+      ]);
+
+      const exRows = state.exercises.map((ex, idx) => ({
+        user_id: userId,
+        id: ex.id,
+        block_code: ex.blockCode,
+        block_name: ex.blockName,
+        position: ex.position || (idx + 1),
+        exercise_order: ex.order || '',
+        name: ex.name,
+        current_weight: ex.currentWeight || '',
+        sets: ex.sets || 3,
+        reps: ex.reps || '',
+        rest: ex.rest || '',
+        notes: ex.notes || '',
+        last_up_date: ex.lastUpDate || null,
+        updated_at: nowIso
+      }));
+
+      const logRows = state.exerciseLogs.map(lg => ({
+        user_id: userId,
+        id: lg.id,
+        exercise_id: lg.exerciseId,
+        log_date: lg.date,
+        weight_text: lg.weightText,
+        note: lg.note || '',
+        updated_at: nowIso
+      }));
+
+      if (exRows.length) throwCloudError(await supabase.from('gea_exercises').upsert(exRows), 'Error guardando ejercicios');
+      if (logRows.length) throwCloudError(await supabase.from('gea_exercise_logs').upsert(logRows), 'Error guardando subidas');
+
+      const curExIds = new Set(state.exercises.map(x => x.id));
+      const staleEx = existingEx.map(x => x.id).filter(id => !curExIds.has(id));
+      if (staleEx.length) {
+        throwCloudError(await supabase.from('gea_exercises').delete().eq('user_id', userId).in('id', staleEx), 'Error borrando ejercicio');
+      }
+
+      const curLogIds = new Set(state.exerciseLogs.map(x => x.id));
+      const staleLogs = existingLogs.map(x => x.id).filter(id => !curLogIds.has(id));
+      if (staleLogs.length) {
+        throwCloudError(await supabase.from('gea_exercise_logs').delete().eq('user_id', userId).in('id', staleLogs), 'Error borrando subida');
+      }
+
       setSyncIndicator('ok', 'Cloud OK');
     }
 
     async function persistLogsCloud() {
       if (!currentUser) return;
+      setSyncIndicator('saving', 'Guardando...');
       const rows = Object.entries(state.days).map(([date, row]) => ({
         user_id: currentUser.id,
         log_date: date,
@@ -1050,14 +1060,12 @@
         updated_at: new Date().toISOString()
       }));
       if (rows.length) {
-        throwCloudError(
-          await supabase.from('gea_daily_logs').upsert(rows),
-          'No se pudo guardar el diario'
-        );
+        throwCloudError(await supabase.from('gea_daily_logs').upsert(rows), 'No se pudo guardar el diario');
       }
+      setSyncIndicator('ok', 'Cloud OK');
     }
 
-    function scheduleSave(type = 'both') {
+    function scheduleSave(type = 'logs') {
       if (!cloudReady) return;
       pendingSaveTypes.add(type);
       clearTimeout(saveDebounceTimer);
@@ -1065,24 +1073,23 @@
         const pending = new Set(pendingSaveTypes);
         pendingSaveTypes.clear();
         saveQueue = saveQueue.then(async () => {
-          if (pending.has('config') || pending.has('both')) await persistConfigCloud();
-          if (pending.has('logs') || pending.has('both')) await persistLogsCloud();
+          if (pending.has('config')) await persistConfigCloud();
+          if (pending.has('training')) await persistTrainingCloud();
+          if (pending.has('logs')) await persistLogsCloud();
         }).catch(error => {
           console.error('Error guardando datos Supabase:', error);
           setSyncIndicator('err', 'Error');
-          showToast('No se pudieron guardar los cambios');
+          showToast('Error al sincronizar con Supabase');
         });
-      }, 350);
+      }, 300);
     }
 
     async function initCloudPersistence() {
       setSyncIndicator('saving', 'Conectando...');
       const { data, error } = await supabase.auth.getSession();
       if (error) {
-        console.error('Error recuperando sesión Supabase:', error);
-        setAuthMessage('No se pudo recuperar la sesión.', true);
+        setAuthMessage('No se pudo verificar la sesión.', true);
         setAuthScreen(true);
-        setSyncIndicator('err', 'Error');
         return;
       }
       if (data.session?.user) {
@@ -1091,7 +1098,6 @@
       } else {
         currentUser = null;
         setAuthScreen(true);
-        setSyncIndicator('saving', 'Acceso');
       }
 
       supabase.auth.onAuthStateChange((_event, session) => {
@@ -1099,21 +1105,20 @@
         if (currentUser) {
           setTimeout(loadUserData, 0);
         } else {
-          resetStateToDefaults();
+          clearMemoryState();
           cloudReady = false;
           setAuthScreen(true);
-          setSyncIndicator('saving', 'Acceso');
         }
       });
     }
 
     // =========================================================
-    // 4. NAVEGACIÓN PRINCIPAL Y MODALES
+    // 3. NAVEGACIÓN PRINCIPAL Y MODALES
     // =========================================================
 
     window.switchTab = function(tabId) {
       state.activeTab = tabId;
-      ['hoy', 'despensa', 'calendario', 'peso', 'fases'].forEach(t => {
+      ['hoy', 'despensa', 'calendario', 'peso', 'perfil'].forEach(t => {
         document.getElementById(`tab-${t}`).classList.toggle('hidden', t !== tabId);
         const btn = document.getElementById(`nav-${t}`);
         if (t === tabId) {
@@ -1142,26 +1147,12 @@
 
     window.openInstallModal = function() {
       window.openModal(
-        '<i class="fa-brands fa-apple text-geaYellow mr-1.5"></i> Instalar GEA POCKET en tu iPhone',
+        '<i class="fa-brands fa-apple text-geaYellow mr-1.5"></i> Instalar GEA POCKET en iPhone',
         `
         <div class="space-y-3 text-slate-200">
           <p class="text-xs text-slate-300 leading-relaxed">
-            Añade <strong>GEA POCKET</strong> directamente a tu pantalla de inicio para abrirla a pantalla completa sin barras de Safari y usarla con una mano:
+            Abre este enlace en <strong>Safari</strong>, pulsa <strong>Compartir</strong> <i class="fa-solid fa-arrow-up-from-bracket text-geaYellow mx-1"></i> y selecciona <strong>«Añadir a pantalla de inicio»</strong>.
           </p>
-          <div class="p-3 rounded-2xl bg-[#040B1A] border border-white/10 space-y-2.5">
-            <div class="flex items-start gap-3">
-              <span class="w-6 h-6 rounded-full bg-geaYellow text-geaNavy font-extrabold text-xs flex items-center justify-center shrink-0">1</span>
-              <p class="text-xs">Abre este enlace desde <strong>Safari</strong> en tu iPhone y pulsa el icono central inferior de <strong>Compartir</strong> <i class="fa-solid fa-arrow-up-from-bracket text-geaYellow mx-1"></i>.</p>
-            </div>
-            <div class="flex items-start gap-3">
-              <span class="w-6 h-6 rounded-full bg-geaYellow text-geaNavy font-extrabold text-xs flex items-center justify-center shrink-0">2</span>
-              <p class="text-xs">Desliza hacia abajo y selecciona <strong>«Añadir a pantalla de inicio»</strong> <i class="fa-regular fa-square-plus text-geaYellow mx-1"></i>.</p>
-            </div>
-            <div class="flex items-start gap-3">
-              <span class="w-6 h-6 rounded-full bg-geaYellow text-geaNavy font-extrabold text-xs flex items-center justify-center shrink-0">3</span>
-              <p class="text-xs">Pulsa <strong>«Añadir»</strong> arriba a la derecha. Tendrás tu icono nativo listo para registrar comidas y pesajes de los viernes.</p>
-            </div>
-          </div>
           <button onclick="window.closeModal()" class="w-full py-2.5 rounded-xl bg-geaYellow text-geaNavy font-extrabold text-xs">Entendido</button>
         </div>
         `
@@ -1169,7 +1160,7 @@
     };
 
     // =========================================================
-    // 5. VISTA 1: HOY (CUADRE DIARIO + AUTOCUADRE INVERSO)
+    // 4. VISTA 1: HOY (COMIDAS COLAPSABLES CON NOMBRES EXACTOS)
     // =========================================================
 
     window.changeDate = function(deltaDays) {
@@ -1210,12 +1201,30 @@
       renderHoy();
     };
 
+    window.toggleMealCollapse = function(slotKey) {
+      state.collapsedMeals[slotKey] = !state.collapsedMeals[slotKey];
+      renderHoy();
+    };
+
+    window.toggleAllMealsCollapse = function() {
+      const anyExpanded = MEAL_SLOTS.some(s => !state.collapsedMeals[s.key]);
+      MEAL_SLOTS.forEach(s => { state.collapsedMeals[s.key] = anyExpanded; });
+      renderHoy();
+    };
+
     function formatSpanishDateLabel(isoDate) {
       const [y, m, d] = isoDate.split('-').map(Number);
       const dt = new Date(y, m - 1, d);
-      const todayIso = getLocalISODate();
-      const prefix = isoDate === todayIso ? 'Hoy · ' : '';
+      const prefix = isoDate === getLocalISODate() ? 'Hoy · ' : '';
       return prefix + dt.toLocaleDateString('es-ES', { weekday: 'short', day: 'numeric', month: 'short' });
+    }
+
+    function formatSpanishShortDate(isoDate) {
+      if (!isoDate) return 'Sin fecha';
+      const [y, m, d] = isoDate.split('-').map(Number);
+      const dt = new Date(y, m - 1, d || 1);
+      if (Number.isNaN(dt.getTime())) return 'Sin fecha';
+      return dt.toLocaleDateString('es-ES', { month: 'short', year: '2-digit' });
     }
 
     function renderHoy() {
@@ -1223,17 +1232,15 @@
       const phase = getPhaseById(rec.phaseId);
       const totals = calcDayTotals(rec);
 
-      // Fecha cabecera
       document.getElementById('currentDateLabel').textContent = formatSpanishDateLabel(state.currentDate);
       document.getElementById('datePickerInput').value = state.currentDate;
       document.getElementById('todayQuickBtn').textContent =
         state.currentDate === getLocalISODate() ? 'DÍA ACTUAL EN CURSO' : 'PULSA PARA VOLVER A HOY';
 
-      // Selector de escalón
       document.getElementById('activePhaseTargetLabel').textContent =
         `${phase.p}P · ${phase.c}C · ${phase.g}G · ${phase.kcal} kcal`;
 
-      const phaseBtnsHtml = state.phases.map(ph => {
+      document.getElementById('dayPhaseSelector').innerHTML = state.phases.map(ph => {
         const active = ph.id === phase.id;
         return `
           <button onclick="window.setDayPhase('${ph.id}')" class="p-2 rounded-xl border text-center transition active:scale-95 ${
@@ -1246,20 +1253,17 @@
           </button>
         `;
       }).join('');
-      document.getElementById('dayPhaseSelector').innerHTML = phaseBtnsHtml;
 
-      // Alerta prioritaria de Grasas
       const lipidBanner = document.getElementById('lipidAlertBanner');
       if (totals.g > phase.g * 1.05) {
         const excessG = round1(totals.g - phase.g);
         lipidBanner.classList.remove('hidden');
         document.getElementById('lipidAlertText').innerHTML =
-          `Llevas <strong>${totals.g}g / ${phase.g}g G (+${excessG}g)</strong>. Bloquea crema de cacahuete en pre-entreno y usa air fryer sin AOVE añadido en la siguiente toma.`;
+          `Llevas <strong>${totals.g}g / ${phase.g}g G (+${excessG}g)</strong>. Recorta grasas añadidas en las siguientes comidas.`;
       } else {
         lipidBanner.classList.add('hidden');
       }
 
-      // Tarjetas Macro + Semáforo Gea
       const semP = getGeaSemaphore(totals.p, phase.p);
       const semC = getGeaSemaphore(totals.c, phase.c);
       const semG = getGeaSemaphore(totals.g, phase.g);
@@ -1294,12 +1298,10 @@
         `;
       }).join('');
 
-      // Tabla Subtotal Consumido vs Balance Restante
       const remP = round1(phase.p - totals.p);
       const remC = round1(phase.c - totals.c);
       const remG = round1(phase.g - totals.g);
       const remK = round0(phase.kcal - totals.kcal);
-
       const fmtRem = (v) => v >= 0 ? `<span class="text-geaYellow">+${v}</span>` : `<span class="text-geaRed">${v}</span>`;
 
       document.getElementById('summaryTableRows').innerHTML = `
@@ -1319,39 +1321,49 @@
         </div>
       `;
 
-      // Checklist de suplementos
-      const doneCount = SUPPLEMENTS_LIST.filter(s => rec.supplements[s.id]).length;
-      document.getElementById('suppBadgeCount').textContent = `${doneCount}/${SUPPLEMENTS_LIST.length}`;
+      // Suplementos desde Supabase
+      const totalSupps = state.supplements.length;
+      const doneCount = state.supplements.filter(s => rec.supplements[s.id]).length;
+      document.getElementById('suppBadgeCount').textContent = `${doneCount}/${totalSupps}`;
       document.getElementById('suppProgressSubtitle').textContent =
-        doneCount === SUPPLEMENTS_LIST.length
+        totalSupps === 0
+          ? 'Configura tus suplementos en Perfil → Fases'
+          : doneCount === totalSupps
           ? 'Protocolo diario completado al 100%'
-          : `${doneCount} de ${SUPPLEMENTS_LIST.length} tomas registradas hoy`;
+          : `${doneCount} de ${totalSupps} tomas registradas hoy`;
       document.getElementById('suppChevron').style.transform = state.supplementsOpen ? 'rotate(180deg)' : 'rotate(0deg)';
 
       const suppBody = document.getElementById('supplementsBody');
       suppBody.classList.toggle('hidden', !state.supplementsOpen);
-      suppBody.innerHTML = SUPPLEMENTS_LIST.map(s => {
-        const checked = !!rec.supplements[s.id];
-        return `
-          <button onclick="window.toggleSupplementItem('${s.id}')" class="w-full p-2.5 rounded-xl border flex items-center justify-between text-left transition ${
-            checked ? 'bg-geaGreen/15 border-geaGreen/40' : 'bg-[#040B1A]/70 border-white/10'
-          }">
-            <div class="flex items-center gap-2.5">
-              <div class="w-5 h-5 rounded-md flex items-center justify-center ${checked ? 'bg-geaGreen text-geaNavy' : 'border border-slate-500'}">
-                ${checked ? '<i class="fa-solid fa-check text-xs"></i>' : ''}
-              </div>
-              <div>
-                <div class="text-xs font-semibold ${checked ? 'line-through text-slate-300' : 'text-white'}">${s.name}</div>
-                <div class="text-[10px] text-geaYellow font-mono">${s.timing}</div>
-              </div>
-            </div>
-          </button>
-        `;
-      }).join('');
+      suppBody.innerHTML = totalSupps === 0
+        ? `<p class="text-xs text-slate-400 italic py-2">Ejecuta el SQL v2 o añade suplementos desde Perfil → Fases.</p>`
+        : state.supplements.map(s => {
+            const checked = !!rec.supplements[s.id];
+            return `
+              <button onclick="window.toggleSupplementItem('${s.id}')" class="w-full p-2.5 rounded-xl border flex items-center justify-between text-left transition ${
+                checked ? 'bg-geaGreen/15 border-geaGreen/40' : 'bg-[#040B1A]/70 border-white/10'
+              }">
+                <div class="flex items-center gap-2.5">
+                  <div class="w-5 h-5 rounded-md flex items-center justify-center ${checked ? 'bg-geaGreen text-geaNavy' : 'border border-slate-500'}">
+                    ${checked ? '<i class="fa-solid fa-check text-xs"></i>' : ''}
+                  </div>
+                  <div>
+                    <div class="text-xs font-semibold ${checked ? 'line-through text-slate-300' : 'text-white'}">${s.name}</div>
+                    <div class="text-[10px] text-geaYellow font-mono">${s.timing}</div>
+                  </div>
+                </div>
+              </button>
+            `;
+          }).join('');
 
-      // Bloques de comidas
-      const mealsHtml = MEAL_SLOTS.map(slot => {
+      // Botón global expandir/colapsar comidas
+      const anyExpanded = MEAL_SLOTS.some(s => !state.collapsedMeals[s.key]);
+      document.getElementById('toggleAllMealsBtn').textContent = anyExpanded ? 'Colapsar todas' : 'Expandir todas';
+
+      // Ventanas de comidas colapsables: Desayuno, Comida, Pre-entreno, Post-entreno, Cena
+      document.getElementById('mealsContainer').innerHTML = MEAL_SLOTS.map(slot => {
         const items = rec.meals[slot.key] || [];
+        const isCollapsed = !!state.collapsedMeals[slot.key];
         const isOptionalRest = phase.isRest && slot.peri;
         let mP = 0, mC = 0, mG = 0, mK = 0;
         items.forEach(it => {
@@ -1360,9 +1372,9 @@
         });
 
         const rowsHtml = items.length === 0
-          ? `<p class="text-[11px] text-slate-500 italic py-2 text-center">Sin alimentos registrados en esta ventana.</p>`
+          ? `<p class="text-[11px] text-slate-500 italic py-2.5 text-center">Sin alimentos registrados en ${slot.label}.</p>`
           : `
-            <div class="mt-2 rounded-xl bg-[#040B1A]/80 border border-white/10 overflow-hidden">
+            <div class="mt-2.5 rounded-xl bg-[#040B1A]/80 border border-white/10 overflow-hidden">
               <div class="grid grid-cols-12 px-2.5 py-1.5 text-[10px] font-bold text-slate-400 border-b border-white/10">
                 <div class="col-span-5">Alimento</div>
                 <div class="col-span-5 grid grid-cols-4 text-right font-mono">
@@ -1399,21 +1411,23 @@
 
         return `
           <div class="gea-card rounded-2xl p-3.5 ${isOptionalRest ? 'opacity-80' : ''}">
-            <div class="flex items-center justify-between gap-2">
-              <div class="flex items-center gap-2">
+            <div onclick="window.toggleMealCollapse('${slot.key}')" class="flex items-center justify-between gap-2 cursor-pointer select-none">
+              <div class="flex items-center gap-2.5 min-w-0">
+                <i class="fa-solid fa-chevron-down text-[11px] text-slate-400 transition-transform duration-200 ${isCollapsed ? '-rotate-90' : 'rotate-0'}"></i>
                 <i class="fa-solid ${slot.icon} text-geaYellow text-sm"></i>
-                <div>
+                <div class="min-w-0">
                   <div class="flex items-center gap-1.5">
                     <h3 class="font-extrabold text-xs sm:text-sm text-white">${slot.label}</h3>
-                    ${isOptionalRest ? '<span class="text-[9px] px-1.5 py-0.5 rounded bg-white/10 text-slate-300 uppercase">Opcional Descanso</span>' : ''}
+                    <span class="text-[10px] font-mono px-1.5 py-0.5 rounded-md bg-white/10 text-slate-300">${items.length}</span>
+                    ${isOptionalRest ? '<span class="text-[9px] px-1.5 py-0.5 rounded bg-white/10 text-slate-400 uppercase">Descanso</span>' : ''}
                   </div>
-                  <p class="text-[11px] font-mono text-slate-400">
+                  <p class="text-[11px] font-mono text-slate-400 truncate">
                     ${round1(mP)}P · ${round1(mC)}C · ${round1(mG)}G · <span class="text-geaYellow font-bold">${round0(mK)} kcal</span>
                   </p>
                 </div>
               </div>
 
-              <div class="flex items-center gap-1.5">
+              <div class="flex items-center gap-1.5 shrink-0" onclick="event.stopPropagation()">
                 <button onclick="window.openAddFoodToMealModal('${slot.key}')" class="px-2.5 py-1.5 rounded-xl bg-geaYellow text-geaNavy font-extrabold text-[11px] active:scale-95">
                   + Alimento
                 </button>
@@ -1423,19 +1437,18 @@
               </div>
             </div>
 
-            ${slot.warning && !phase.isRest ? `
-              <div class="mt-2 px-2.5 py-1.5 rounded-lg bg-geaAmber/10 border border-geaAmber/30 text-[10px] text-amber-200 flex items-center gap-1.5">
-                <i class="fa-solid fa-shield-halved text-geaAmber"></i>
-                <span>${slot.warning}</span>
-              </div>
+            ${!isCollapsed ? `
+              ${slot.warning && !phase.isRest ? `
+                <div class="mt-2.5 px-2.5 py-1.5 rounded-lg bg-geaAmber/10 border border-geaAmber/30 text-[10px] text-amber-200 flex items-center gap-1.5">
+                  <i class="fa-solid fa-shield-halved text-geaAmber"></i>
+                  <span>${slot.warning}</span>
+                </div>
+              ` : ''}
+              ${rowsHtml}
             ` : ''}
-
-            ${rowsHtml}
           </div>
         `;
       }).join('');
-
-      document.getElementById('mealsContainer').innerHTML = mealsHtml;
     }
 
     // Añadir alimento individual a una comida
@@ -1459,21 +1472,23 @@
       const container = document.getElementById('modalFoodResults');
       if (!container) return;
 
-      container.innerHTML = filtered.map(f => `
-        <div class="p-2.5 rounded-xl bg-[#040B1A] border border-white/10 flex items-center justify-between gap-2">
-          <div class="min-w-0 flex-1">
-            <div class="font-bold text-xs text-white truncate">${f.name}</div>
-            <div class="text-[10px] font-mono text-slate-400">100g: ${f.p}P · ${f.c}C · ${f.g}G · ${f.kcal}kcal</div>
+      container.innerHTML = filtered.length === 0
+        ? '<p class="text-xs text-slate-400 italic text-center py-4">No se encontraron alimentos.</p>'
+        : filtered.map(f => `
+          <div class="p-2.5 rounded-xl bg-[#040B1A] border border-white/10 flex items-center justify-between gap-2">
+            <div class="min-w-0 flex-1">
+              <div class="font-bold text-xs text-white truncate">${f.name}</div>
+              <div class="text-[10px] font-mono text-slate-400">100g: ${f.p}P · ${f.c}C · ${f.g}G · ${f.kcal}kcal</div>
+            </div>
+            <div class="flex items-center gap-1.5 shrink-0">
+              <input id="gramInput_${f.id}" type="number" value="${f.defGrams}" min="1" class="w-16 px-2 py-1.5 rounded-lg bg-[#001842] border border-geaYellow/40 text-center font-mono text-xs text-white" />
+              <span class="text-[10px] text-slate-400">g</span>
+              <button onclick="window.confirmAddFoodToMeal('${mealKey}', '${f.id}')" class="px-2.5 py-1.5 rounded-lg bg-geaYellow text-geaNavy font-extrabold text-xs">
+                Añadir
+              </button>
+            </div>
           </div>
-          <div class="flex items-center gap-1.5 shrink-0">
-            <input id="gramInput_${f.id}" type="number" value="${f.defGrams}" min="1" class="w-16 px-2 py-1.5 rounded-lg bg-[#001842] border border-geaYellow/40 text-center font-mono text-xs text-white" />
-            <span class="text-[10px] text-slate-400">g</span>
-            <button onclick="window.confirmAddFoodToMeal('${mealKey}', '${f.id}')" class="px-2.5 py-1.5 rounded-lg bg-geaYellow text-geaNavy font-extrabold text-xs">
-              Añadir
-            </button>
-          </div>
-        </div>
-      `).join('');
+        `).join('');
     };
 
     window.confirmAddFoodToMeal = function(mealKey, foodId) {
@@ -1482,9 +1497,9 @@
       const grams = Number(document.getElementById(`gramInput_${foodId}`)?.value || food.defGrams);
       if (grams <= 0) return;
 
-      // Control anti-hipoglucemia reactiva en Pre-entreno
-      if (mealKey === 'pre' && food.id === 'f_datiles') {
-        showToast('Aviso Gea: Dátiles bloqueados en Pre-Entreno (hipoglucemia reactiva)');
+      const lowerName = food.name.toLowerCase();
+      if (mealKey === 'pre' && (lowerName.includes('dátil') || lowerName.includes('datil') || lowerName.includes('miel'))) {
+        showToast('Aviso Gea: Azúcares rápidos densos bloqueados en Pre-entreno');
         return;
       }
 
@@ -1499,36 +1514,38 @@
         g100: food.g,
         kcal100: food.kcal
       });
+      state.collapsedMeals[mealKey] = false;
       scheduleSave('logs');
       renderHoy();
       showToast(`${food.name} (${grams}g) añadido`);
     };
 
-    // Añadir Pack desglosado a una comida
     window.openAddPackToMealModal = function(mealKey) {
       const slot = MEAL_SLOTS.find(s => s.key === mealKey);
-      const html = state.packs.map(pk => {
-        let p = 0, c = 0, g = 0, k = 0;
-        pk.items.forEach(pi => {
-          const fd = state.foods.find(x => x.id === pi.foodId);
-          if (fd) {
-            const f = pi.grams / 100;
-            p += fd.p * f; c += fd.c * f; g += fd.g * f; k += fd.kcal * f;
-          }
-        });
-        return `
-          <div class="p-3 rounded-xl bg-[#040B1A] border border-white/10 flex items-center justify-between gap-2">
-            <div>
-              <div class="font-bold text-xs text-white">${pk.name}</div>
-              <div class="text-[10px] font-mono text-geaYellow mt-0.5">${round1(p)}P · ${round1(c)}C · ${round1(g)}G · ${round0(k)} kcal</div>
-              <div class="text-[10px] text-slate-400 mt-0.5">${pk.items.length} ingredientes desglosables</div>
-            </div>
-            <button onclick="window.insertPackIntoMeal('${mealKey}', '${pk.id}')" class="px-3 py-2 rounded-xl bg-geaYellow text-geaNavy font-extrabold text-xs shrink-0">
-              Cargar
-            </button>
-          </div>
-        `;
-      }).join('');
+      const html = state.packs.length === 0
+        ? '<p class="text-xs text-slate-400 italic py-4 text-center">No hay packs configurados en Despensa.</p>'
+        : state.packs.map(pk => {
+            let p = 0, c = 0, g = 0, k = 0;
+            pk.items.forEach(pi => {
+              const fd = state.foods.find(x => x.id === pi.foodId);
+              if (fd) {
+                const f = pi.grams / 100;
+                p += fd.p * f; c += fd.c * f; g += fd.g * f; k += fd.kcal * f;
+              }
+            });
+            return `
+              <div class="p-3 rounded-xl bg-[#040B1A] border border-white/10 flex items-center justify-between gap-2">
+                <div>
+                  <div class="font-bold text-xs text-white">${pk.name}</div>
+                  <div class="text-[10px] font-mono text-geaYellow mt-0.5">${round1(p)}P · ${round1(c)}C · ${round1(g)}G · ${round0(k)} kcal</div>
+                  <div class="text-[10px] text-slate-400 mt-0.5">${pk.items.length} ingredientes desglosables</div>
+                </div>
+                <button onclick="window.insertPackIntoMeal('${mealKey}', '${pk.id}')" class="px-3 py-2 rounded-xl bg-geaYellow text-geaNavy font-extrabold text-xs shrink-0">
+                  Cargar
+                </button>
+              </div>
+            `;
+          }).join('');
 
       window.openModal(`Cargar Pack → <span class="text-geaYellow">${slot.label}</span>`, `<div class="space-y-2.5">${html}</div>`);
     };
@@ -1552,19 +1569,19 @@
           });
         }
       });
+      state.collapsedMeals[mealKey] = false;
       window.closeModal();
       scheduleSave('logs');
       renderHoy();
       showToast(`Pack «${pack.name}» cargado`);
     };
 
-    // Editar gramos de una fila en Hoy
     window.openEditMealItemModal = function(mealKey, idx) {
       const rec = ensureDayRecord(state.currentDate);
       const item = rec.meals[mealKey][idx];
       if (!item) return;
 
-      const quickPresets = item.foodId === 'f_claras'
+      const quickPresets = item.name.toLowerCase().includes('claras')
         ? `<div class="flex gap-2 mt-2">
              <button onclick="document.getElementById('editItemGramsInput').value=65" class="px-2.5 py-1 rounded-lg bg-white/10 text-xs font-mono text-geaYellow">65g (2 claras)</button>
              <button onclick="document.getElementById('editItemGramsInput').value=130" class="px-2.5 py-1 rounded-lg bg-white/10 text-xs font-mono text-geaYellow">130g (4 claras)</button>
@@ -1610,19 +1627,29 @@
     };
 
     // =========================================================
-    // MOTOR DE AUTOCUADRE INVERSO PERI-ENTRENO GEA
+    // 5. AUTOCUADRE INVERSO PERI-ENTRENO (USANDO ALIMENTOS BD)
     // =========================================================
 
     window.openAutocuadreModal = function() {
       const rec = ensureDayRecord(state.currentDate);
       const phase = getPhaseById(rec.phaseId);
 
-      // Calculamos lo consumido/proyectado en Desayuno + Comida + Cena (sin contar Pre ni Post actuales para recalcular limpio)
-      let fixedP = 0, fixedC = 0, fixedG = 0, fixedK = 0;
+      const fCrema = findFoodSmart('f_crema_arroz', 'crema de arroz');
+      const fBanana = findFoodSmart('f_banana', 'banana');
+      const fCacahuete = findFoodSmart('f_cacahuete', 'cacahuete');
+      const fWhey = findFoodSmart('f_whey_iso', 'whey');
+      const fDatiles = findFoodSmart('f_datiles', 'dátil') || findFoodSmart('f_datiles', 'datil');
+
+      if (!fCrema || !fWhey) {
+        showToast('Asegúrate de tener Crema de arroz y Proteína Whey en tu Despensa');
+        return;
+      }
+
+      let fixedP = 0, fixedC = 0, fixedG = 0;
       ['desayuno', 'comida', 'cena'].forEach(k => {
         (rec.meals[k] || []).forEach(it => {
           const m = calcItemMacros(it);
-          fixedP += m.p; fixedC += m.c; fixedG += m.g; fixedK += m.kcal;
+          fixedP += m.p; fixedC += m.c; fixedG += m.g;
         });
       });
 
@@ -1635,84 +1662,85 @@
       let explanation = '';
 
       if (phase.isRest) {
-        // Modo Descanso Activo: Merienda limpia de cuadre
-        const pbGrams = remG >= 8 ? Math.min(32, Math.max(0, Math.round((remG - 1) / 0.50))) : 0;
-        const pbFat = pbGrams * 0.50;
-        const pbProt = pbGrams * 0.26;
-        const pbCarb = pbGrams * 0.15;
+        const pbGrams = (fCacahuete && remG >= 8) ? Math.min(32, Math.max(0, Math.round((remG - 1) / (fCacahuete.g / 100)))) : 0;
+        const pbFat = fCacahuete ? pbGrams * (fCacahuete.g / 100) : 0;
+        const pbProt = fCacahuete ? pbGrams * (fCacahuete.p / 100) : 0;
+        const pbCarb = fCacahuete ? pbGrams * (fCacahuete.c / 100) : 0;
 
-        const neededWhey = Math.max(0, Math.min(40, Math.round((remP - pbProt - 3) / 0.85)));
-        const remCarbAfter = remC - pbCarb - (neededWhey * 0.04);
-        const riceCream = remCarbAfter > 10 ? Math.min(60, Math.max(15, Math.round(remCarbAfter / 0.80))) : 0;
+        const neededWhey = Math.max(0, Math.min(45, Math.round((remP - pbProt - 2) / (fWhey.p / 100))));
+        const remCarbAfter = remC - pbCarb - (neededWhey * (fWhey.c / 100));
+        const riceCream = remCarbAfter > 10 ? Math.min(60, Math.max(15, Math.round(remCarbAfter / (fCrema.c / 100)))) : 0;
 
-        if (riceCream > 0) postPlan.push({ foodId: 'f_crema_arroz', name: 'Crema de arroz (seco)', grams: riceCream });
-        if (neededWhey >= 8) postPlan.push({ foodId: 'f_whey_iso', name: 'Proteína Whey ISO', grams: neededWhey });
-        if (pbGrams >= 8) postPlan.push({ foodId: 'f_cacahuete', name: 'Crema de cacahuete 100%', grams: pbGrams });
+        if (riceCream > 0) postPlan.push({ food: fCrema, grams: riceCream });
+        if (neededWhey >= 8) postPlan.push({ food: fWhey, grams: neededWhey });
+        if (pbGrams >= 8 && fCacahuete) postPlan.push({ food: fCacahuete, grams: pbGrams });
 
-        explanation = 'Día de Descanso Activo: sin ventana Pre-Entreno. Se formula una Merienda exacta respetando el techo de 65g G.';
+        explanation = 'Día de Descanso: sin Pre-entreno. Se formula toma de cuadre respetando estrictamente el techo de grasas.';
       } else {
-        // Modo Carga (Fuerza o Pádel): Prioridad absoluta al techo de grasas
-        // 1. Crema de cacahuete en Pre (0-25g según grasa libre)
+        // 1. Crema de cacahuete en Pre-entreno (15-25g estándar si las grasas libres lo permiten)
         let pbGrams = 0;
-        if (remG > 4) {
-          pbGrams = Math.min(25, Math.max(0, Math.round((remG - 2.5) / 0.50)));
+        if (fCacahuete && remG > 5) {
+          pbGrams = Math.min(25, Math.max(0, Math.round((remG - 2.5) / (fCacahuete.g / 100))));
           if (pbGrams < 10 && remG < 7) pbGrams = 0;
         }
 
-        // 2. Banana fija en Pre (100g = 20g C) salvo que apenas queden carbos
-        const useBanana = remC >= 65 ? 100 : 0;
-        const bananaCarb = useBanana ? 20 : 0;
+        // 2. Banana en Pre-entreno
+        const useBanana = (fBanana && remC >= 65) ? fBanana.defGrams || 100 : 0;
+        const bananaCarb = (fBanana && useBanana) ? (fBanana.c * useBanana / 100) : 0;
+        const bananaProt = (fBanana && useBanana) ? (fBanana.p * useBanana / 100) : 0;
 
-        // 3. Crema de arroz en Pre (50-80g estándar)
+        // 3. Crema de arroz en Pre-entreno (50-80g estándar)
+        const pbCarb = fCacahuete ? pbGrams * (fCacahuete.c / 100) : 0;
+        const pbProt = fCacahuete ? pbGrams * (fCacahuete.p / 100) : 0;
+        const cAfterBanana = remC - bananaCarb - pbCarb;
+
         let preRice = 0;
-        const cAfterBanana = remC - bananaCarb - (pbGrams * 0.15);
         if (cAfterBanana >= 45) {
-          preRice = Math.min(80, Math.max(50, Math.round((cAfterBanana * 0.58) / 0.80)));
+          preRice = Math.min(80, Math.max(50, Math.round((cAfterBanana * 0.60) / (fCrema.c / 100))));
         } else if (cAfterBanana > 15) {
-          preRice = Math.max(20, Math.round(cAfterBanana / 0.80));
+          preRice = Math.max(20, Math.round(cAfterBanana / (fCrema.c / 100)));
         }
 
-        if (preRice > 0) prePlan.push({ foodId: 'f_crema_arroz', name: 'Crema de arroz (seco)', grams: preRice });
-        if (useBanana > 0) prePlan.push({ foodId: 'f_banana', name: 'Banana', grams: 100 });
-        if (pbGrams > 0) prePlan.push({ foodId: 'f_cacahuete', name: 'Crema de cacahuete 100%', grams: pbGrams });
+        if (preRice > 0) prePlan.push({ food: fCrema, grams: preRice });
+        if (useBanana > 0 && fBanana) prePlan.push({ food: fBanana, grams: useBanana });
+        if (pbGrams > 0 && fCacahuete) prePlan.push({ food: fCacahuete, grams: pbGrams });
 
-        // Macros aportados por Pre
-        const preP = (preRice * 0.075) + (useBanana ? 1.2 : 0) + (pbGrams * 0.26);
-        const preC = (preRice * 0.80) + bananaCarb + (pbGrams * 0.15);
+        const preP = (preRice * (fCrema.p / 100)) + bananaProt + pbProt;
+        const preC = (preRice * (fCrema.c / 100)) + bananaCarb + pbCarb;
 
-        // 4. Post-entreno: Whey ISO según proteína restante (0-50g)
-        const pLeftPost = remP - preP - 4;
-        let wheyIso = 0;
+        // 4. Post-entreno: Proteína con agua (30-50g estándar siempre que encaje en la proteína restante)
+        const pLeftPost = remP - preP;
+        let wheyGrams = 0;
         if (pLeftPost >= 8) {
-          wheyIso = Math.min(50, Math.round(pLeftPost / 0.85));
+          wheyGrams = Math.min(50, Math.round(pLeftPost / (fWhey.p / 100)));
         }
 
-        // 5. Recarga glucogénica Post-entreno (Crema de arroz + Dátiles)
-        const cLeftPost = remC - preC - (wheyIso * 0.04);
+        // 5. Recarga de carbohidratos Post-entreno si quedan hidratos pendientes (ej. Pádel / Fuerza alta)
+        const cLeftPost = remC - preC - (wheyGrams * (fWhey.c / 100));
         let postRice = 0;
         let postDates = 0;
-        if (cLeftPost >= 55) {
-          postDates = Math.min(55, Math.max(30, Math.round((cLeftPost * 0.45) / 0.75)));
-          const cStill = cLeftPost - (postDates * 0.75);
-          postRice = Math.min(65, Math.max(25, Math.round(cStill / 0.80)));
-        } else if (cLeftPost >= 20) {
-          postRice = Math.round(cLeftPost / 0.80);
+        if (cLeftPost >= 55 && fDatiles) {
+          postDates = Math.min(55, Math.max(30, Math.round((cLeftPost * 0.45) / (fDatiles.c / 100))));
+          const cStill = cLeftPost - (postDates * (fDatiles.c / 100));
+          postRice = Math.min(65, Math.max(20, Math.round(cStill / (fCrema.c / 100))));
+        } else if (cLeftPost >= 16) {
+          postRice = Math.round(cLeftPost / (fCrema.c / 100));
         }
 
-        if (wheyIso > 0) postPlan.push({ foodId: 'f_whey_iso', name: 'Proteína Whey ISO', grams: wheyIso });
-        if (postRice > 0) postPlan.push({ foodId: 'f_crema_arroz', name: 'Crema de arroz (seco)', grams: postRice });
-        if (postDates > 0) postPlan.push({ foodId: 'f_datiles', name: 'Dátiles deshuesados', grams: postDates });
+        if (wheyGrams > 0) postPlan.push({ food: fWhey, grams: wheyGrams });
+        if (postRice > 0) postPlan.push({ food: fCrema, grams: postRice });
+        if (postDates > 0 && fDatiles) postPlan.push({ food: fDatiles, grams: postDates });
 
         explanation = pbGrams === 0
-          ? 'Techo de grasas cubierto con tus comidas principales: Gea bloquea la crema de cacahuete (0g) y prioriza almidón limpio.'
-          : 'Balance inverso calculado sobre tu Desayuno, Comida y Cena actuales sin superar el límite de grasas.';
+          ? 'Techo de grasas cubierto en comidas principales: Gea bloquea crema de cacahuete (0g) y prioriza hidratos limpios y proteína con agua.'
+          : 'Cálculo inverso calibrado sobre Desayuno, Comida y Cena protegiendo el límite de grasas.';
       }
 
       window._pendingAutocuadre = { prePlan, postPlan };
 
       const renderPlanList = (arr) => arr.length === 0
-        ? '<p class="text-xs text-slate-400 italic">0g necesarios (cubierto con comida sólida)</p>'
-        : arr.map(x => `<div class="flex justify-between text-xs py-1 border-b border-white/5"><span class="text-white">${x.name}</span><span class="font-mono font-bold text-geaYellow">${x.grams}g</span></div>`).join('');
+        ? '<p class="text-xs text-slate-400 italic">0g necesarios (cubierto con comidas principales)</p>'
+        : arr.map(x => `<div class="flex justify-between text-xs py-1 border-b border-white/5"><span class="text-white">${x.food.name}</span><span class="font-mono font-bold text-geaYellow">${x.grams}g</span></div>`).join('');
 
       window.openModal(
         '<i class="fa-solid fa-wand-magic-sparkles text-geaYellow mr-1.5"></i> Autocuadre Peri-Entreno Gea',
@@ -1721,27 +1749,23 @@
           <div class="p-2.5 rounded-xl bg-geaYellow/10 border border-geaYellow/30 text-xs text-slate-200 leading-relaxed">
             ${explanation}
           </div>
-
-          <div class="p-3 rounded-xl bg-[#040B1A] border border-white/10 space-y-1.5">
-            <div class="text-[11px] uppercase font-bold text-slate-400">Balance libre detectado (sin Pre/Post)</div>
+          <div class="p-3 rounded-xl bg-[#040B1A] border border-white/10 space-y-1">
+            <div class="text-[11px] uppercase font-bold text-slate-400">Margen libre detectado</div>
             <div class="font-mono text-xs text-white">
               Faltan: <span class="text-geaYellow">${round1(remP)}g P</span> · <span class="text-geaYellow">${round1(remC)}g C</span> · <span class="text-geaYellow">${round1(remG)}g G</span>
             </div>
           </div>
-
           ${!phase.isRest ? `
           <div class="p-3 rounded-xl bg-[#040B1A] border border-white/10 space-y-1">
-            <h4 class="text-xs font-extrabold text-geaYellow mb-1">1. Propuesta Pre-Entreno (Sin azúcares rápidos)</h4>
+            <h4 class="text-xs font-extrabold text-geaYellow mb-1">Pre-entreno</h4>
             ${renderPlanList(prePlan)}
           </div>` : ''}
-
           <div class="p-3 rounded-xl bg-[#040B1A] border border-white/10 space-y-1">
-            <h4 class="text-xs font-extrabold text-geaYellow mb-1">${phase.isRest ? 'Propuesta Merienda de Cuadre' : '2. Propuesta Post-Entreno (Recarga)'}</h4>
+            <h4 class="text-xs font-extrabold text-geaYellow mb-1">Post-entreno</h4>
             ${renderPlanList(postPlan)}
           </div>
-
           <button onclick="window.applyAutocuadre()" class="w-full py-3 rounded-xl bg-geaYellow text-geaNavy font-extrabold text-xs sm:text-sm">
-            Aplicar Cuadre en 1 Clic (Reemplaza Pre/Post actual)
+            Aplicar en Pre-entreno y Post-entreno
           </button>
         </div>
         `
@@ -1751,31 +1775,30 @@
     window.applyAutocuadre = function() {
       if (!window._pendingAutocuadre) return;
       const rec = ensureDayRecord(state.currentDate);
-      const buildEntries = (list) => list.map(item => {
-        const fd = state.foods.find(f => f.id === item.foodId);
-        return {
-          uid: crypto.randomUUID(),
-          foodId: fd.id,
-          name: fd.name,
-          grams: item.grams,
-          p100: fd.p,
-          c100: fd.c,
-          g100: fd.g,
-          kcal100: fd.kcal
-        };
-      });
+      const buildEntries = (list) => list.map(item => ({
+        uid: crypto.randomUUID(),
+        foodId: item.food.id,
+        name: item.food.name,
+        grams: item.grams,
+        p100: item.food.p,
+        c100: item.food.c,
+        g100: item.food.g,
+        kcal100: item.food.kcal
+      }));
 
       rec.meals.pre = buildEntries(window._pendingAutocuadre.prePlan);
       rec.meals.post = buildEntries(window._pendingAutocuadre.postPlan);
+      state.collapsedMeals.pre = false;
+      state.collapsedMeals.post = false;
 
       window.closeModal();
       scheduleSave('logs');
       renderHoy();
-      showToast('Autocuadre Peri-Entreno aplicado');
+      showToast('Pre-entreno y Post-entreno actualizados');
     };
 
     // =========================================================
-    // 6. VISTA 2: DESPENSA (INVENTARIO + CREADOR DE PACKS)
+    // 6. VISTA 2: DESPENSA (ALIMENTOS + PACKS)
     // =========================================================
 
     window.switchPantrySubtab = function(sub) {
@@ -1858,7 +1881,7 @@
         <div class="space-y-3">
           <div>
             <label class="text-xs text-slate-300 block mb-1">Nombre del alimento</label>
-            <input id="fEditName" type="text" value="${f.name}" placeholder="Ej. Lomo embuchado" class="w-full px-3 py-2 rounded-xl bg-[#040B1A] border border-white/15 text-xs text-white" />
+            <input id="fEditName" type="text" value="${f.name}" placeholder="Ej. Solomillo de pavo" class="w-full px-3 py-2 rounded-xl bg-[#040B1A] border border-white/15 text-xs text-white" />
           </div>
           <div class="grid grid-cols-2 gap-2.5">
             <div>
@@ -1891,7 +1914,7 @@
             </div>
           </div>
           <button onclick="window.saveFoodFromModal('${existing ? existing.id : ''}')" class="w-full py-2.5 rounded-xl bg-geaYellow text-geaNavy font-extrabold text-xs">
-            Guardar en Despensa
+            Guardar en Supabase
           </button>
         </div>
         `
@@ -1938,7 +1961,6 @@
       showToast('Alimento eliminado');
     };
 
-    // Gestor de Packs
     function renderPantryPacks() {
       document.getElementById('pantryPacksList').innerHTML = state.packs.map(pk => {
         let p = 0, c = 0, g = 0, k = 0;
@@ -1976,17 +1998,14 @@
 
     window.openPackEditorModal = function(packId = null) {
       const existing = packId ? state.packs.find(x => x.id === packId) : null;
-      window._draftPack = existing
-        ? structuredClone(existing)
-        : { id: '', name: '', items: [] };
-
+      window._draftPack = existing ? structuredClone(existing) : { id: '', name: '', items: [] };
       renderPackEditorModalContent();
     };
 
     function renderPackEditorModalContent() {
       const pk = window._draftPack;
       const itemsHtml = pk.items.length === 0
-        ? '<p class="text-xs text-slate-400 italic py-2">Añade alimentos de tu despensa abajo.</p>'
+        ? '<p class="text-xs text-slate-400 italic py-2">Añade ingredientes desde el selector inferior.</p>'
         : pk.items.map((it, idx) => {
             const fd = state.foods.find(x => x.id === it.foodId);
             return `
@@ -2009,14 +2028,12 @@
             <label class="text-xs text-slate-300 block mb-1">Nombre del Pack</label>
             <input id="packDraftName" oninput="window._draftPack.name=this.value" type="text" value="${pk.name}" placeholder="Ej. Cena Salmón + Tallarines" class="w-full px-3 py-2 rounded-xl bg-[#040B1A] border border-white/15 text-xs text-white" />
           </div>
-
           <div class="p-3 rounded-xl bg-[#040B1A] border border-white/10 space-y-1 max-h-48 overflow-y-auto">
             <div class="text-[10px] uppercase font-bold text-slate-400">Ingredientes del Pack</div>
             ${itemsHtml}
           </div>
-
           <div class="p-2.5 rounded-xl bg-white/5 border border-white/10 space-y-2">
-            <div class="text-[11px] font-semibold text-slate-300">Añadir ingrediente al Pack</div>
+            <div class="text-[11px] font-semibold text-slate-300">Añadir ingrediente</div>
             <div class="flex gap-2">
               <select id="packAddFoodSelect" onchange="window.syncPackFoodDefaultGrams()" class="flex-1 px-2.5 py-2 rounded-xl bg-[#040B1A] border border-white/15 text-xs text-white">
                 ${foodOptions}
@@ -2025,7 +2042,6 @@
               <button onclick="window.addDraftPackIngredient()" class="px-3 py-2 rounded-xl bg-white/15 text-geaYellow font-bold text-xs">+</button>
             </div>
           </div>
-
           <button onclick="window.saveDraftPack()" class="w-full py-2.5 rounded-xl bg-geaYellow text-geaNavy font-extrabold text-xs">
             Guardar Pack
           </button>
@@ -2082,7 +2098,7 @@
     };
 
     // =========================================================
-    // 7. VISTA 3: CALENDARIO MENSUAL Y ESTADÍSTICAS DIETÉTICAS
+    // 7. VISTA 3: CALENDARIO MENSUAL
     // =========================================================
 
     window.changeCalendarMonth = function(delta) {
@@ -2110,7 +2126,6 @@
       document.getElementById('calendarMonthTitle').textContent =
         monthDate.toLocaleDateString('es-ES', { month: 'long', year: 'numeric' });
 
-      // Estadísticas últimos 7 y 30 días con registros reales (>0 kcal)
       const loggedEntries = Object.entries(state.days)
         .map(([date, rec]) => ({ date, rec, totals: calcDayTotals(rec), phase: getPhaseById(rec.phaseId) }))
         .filter(x => x.totals.kcal > 0)
@@ -2144,7 +2159,6 @@
         </div>
       `;
 
-      // Construcción de cuadrícula mensual (Lunes = 0 ... Domingo = 6)
       const firstDayWeek = (monthDate.getDay() + 6) % 7;
       const daysInMonth = new Date(state.calendarYear, state.calendarMonth + 1, 0).getDate();
 
@@ -2192,11 +2206,10 @@
 
       document.getElementById('calendarGrid').innerHTML = cellsHtml;
 
-      // Detalle inferior del día pulsado
       const selIso = state.calendarSelectedDate;
       const selRec = state.days[selIso];
       const selTotals = selRec ? calcDayTotals(selRec) : { p: 0, c: 0, g: 0, kcal: 0 };
-      const selPhase = selRec ? getPhaseById(selRec.phaseId) : state.phases[0];
+      const selPhase = selRec ? getPhaseById(selRec.phaseId) : getPhaseById(null);
 
       const detailEl = document.getElementById('calendarSelectedDayDetail');
       if (!selRec || selTotals.kcal === 0) {
@@ -2241,7 +2254,7 @@
     }
 
     // =========================================================
-    // 8. VISTA 4: PESO SEMANAL Y GRÁFICA SVG RUMBO A 77.5 KG
+    // 8. VISTA 4: PESO Y CURVA ANTROPOMÉTRICA
     // =========================================================
 
     function renderPeso() {
@@ -2249,43 +2262,58 @@
       if (!dateInput.value) dateInput.value = getLocalISODate();
 
       const sorted = [...state.weights].sort((a, b) => a.date.localeCompare(b.date));
-      const first = sorted[0] || { weight: 70.5, date: '2026-09-03' };
+      const plan = state.weightPlan || {};
+      const first = sorted[0] || {
+        weight: Number(plan.startWeight || 0),
+        date: plan.startDate || getLocalISODate()
+      };
       const latest = sorted[sorted.length - 1] || first;
 
       const gained = round1(latest.weight - first.weight);
       const daysElapsed = Math.max(1, (new Date(latest.date) - new Date(first.date)) / (1000 * 60 * 60 * 24));
-      const monthlyRate = round1((gained / daysElapsed) * 30.44);
+      const monthlyRate = sorted.length > 1 ? round1((gained / daysElapsed) * 30.44) : 0;
 
-      // Proyección lineal al 2027-04-09
-      const daysToApril = Math.max(0, (new Date('2027-04-09') - new Date(latest.date)) / (1000 * 60 * 60 * 24));
-      const projectedApril = round1(latest.weight + (monthlyRate / 30.44) * daysToApril);
+      const goalDate = plan.goalDate || latest.date;
+      const daysToGoal = Math.max(0, (new Date(goalDate) - new Date(latest.date)) / (1000 * 60 * 60 * 24));
+      const projectedGoal = round1(latest.weight + (monthlyRate / 30.44) * daysToGoal);
+      const latestWeightLabel = sorted.length ? latest.weight.toFixed(1) : '—';
+      const latestDateLabel = sorted.length ? latest.date : 'Sin registros';
+      const gainedLabel = sorted.length ? `${gained >= 0 ? '+' : ''}${gained}` : '—';
+      const goalWeightLabel = Number(plan.goalWeight) ? Number(plan.goalWeight).toFixed(1) : '—';
+      const monthlyTarget = Number(plan.monthlyTarget || 0);
+
+      const summary = document.getElementById('weightPlanSummary');
+      summary.textContent = monthlyTarget || goalWeightLabel !== '—'
+        ? `Objetivo: ${monthlyTarget >= 0 ? '+' : ''}${monthlyTarget || 0} kg/mes → ${goalWeightLabel} kg (${formatSpanishShortDate(goalDate)})`
+        : 'Sin objetivo de peso configurado.';
+      document.getElementById('weightGoalLegend').lastChild.textContent =
+        ` Senda Teórica${goalWeightLabel !== '—' ? ` (${goalWeightLabel} kg)` : ''}`;
 
       document.getElementById('weightKpisGrid').innerHTML = `
         <div class="gea-card rounded-2xl p-3">
           <div class="text-[10px] uppercase font-bold text-slate-400">Peso Actual Ayunas</div>
-          <div class="font-mono text-xl font-extrabold text-geaYellow mt-0.5">${latest.weight.toFixed(1)} <span class="text-xs font-normal text-slate-300">kg</span></div>
-          <div class="text-[10px] text-slate-400 font-mono mt-0.5">Último: ${latest.date}</div>
+          <div class="font-mono text-xl font-extrabold text-geaYellow mt-0.5">${latestWeightLabel} <span class="text-xs font-normal text-slate-300">kg</span></div>
+          <div class="text-[10px] text-slate-400 font-mono mt-0.5">Último: ${latestDateLabel}</div>
         </div>
         <div class="gea-card rounded-2xl p-3">
-          <div class="text-[10px] uppercase font-bold text-slate-400">Ganancia Fase 2</div>
-          <div class="font-mono text-xl font-extrabold text-geaGreen mt-0.5">${gained >= 0 ? '+' : ''}${gained} <span class="text-xs font-normal text-slate-300">kg</span></div>
-          <div class="text-[10px] text-slate-400 font-mono mt-0.5">Desde ${first.weight} kg (Sep)</div>
+          <div class="text-[10px] uppercase font-bold text-slate-400">Ganancia del periodo</div>
+          <div class="font-mono text-xl font-extrabold text-geaGreen mt-0.5">${gainedLabel} <span class="text-xs font-normal text-slate-300">kg</span></div>
+          <div class="text-[10px] text-slate-400 font-mono mt-0.5">${sorted.length ? `Desde ${first.weight} kg` : 'Sin base disponible'}</div>
         </div>
         <div class="gea-card rounded-2xl p-3">
           <div class="text-[10px] uppercase font-bold text-slate-400">Ritmo Mensual Real</div>
           <div class="font-mono text-base font-extrabold text-white mt-0.5">${monthlyRate >= 0 ? '+' : ''}${monthlyRate} <span class="text-xs text-slate-400">kg/mes</span></div>
-          <div class="text-[10px] text-geaYellow font-mono mt-0.5">Target Gea: +0.90 kg/mes</div>
+          <div class="text-[10px] text-geaYellow font-mono mt-0.5">Target Gea: ${monthlyTarget >= 0 ? '+' : ''}${monthlyTarget || 0} kg/mes</div>
         </div>
         <div class="gea-card rounded-2xl p-3">
-          <div class="text-[10px] uppercase font-bold text-slate-400">Proyección Abr 2027</div>
-          <div class="font-mono text-base font-extrabold text-sky-400 mt-0.5">${projectedApril} <span class="text-xs text-slate-400">kg</span></div>
-          <div class="text-[10px] text-slate-400 font-mono mt-0.5">Techo meta: 77.5 kg</div>
+          <div class="text-[10px] uppercase font-bold text-slate-400">Proyección ${formatSpanishShortDate(goalDate)}</div>
+          <div class="font-mono text-base font-extrabold text-sky-400 mt-0.5">${sorted.length ? projectedGoal : '—'} <span class="text-xs text-slate-400">kg</span></div>
+          <div class="text-[10px] text-slate-400 font-mono mt-0.5">Objetivo: ${goalWeightLabel} kg</div>
         </div>
       `;
 
       renderWeightSvgChart(sorted);
 
-      // Listado histórico invertido
       document.getElementById('weightEntriesCount').textContent = `${sorted.length} registros`;
       document.getElementById('weightHistoryList').innerHTML = [...sorted].reverse().map((w, idx, arr) => {
         const prev = arr[idx + 1];
@@ -2312,19 +2340,25 @@
     function renderWeightSvgChart(sorted) {
       const container = document.getElementById('weightChartContainer');
       if (!sorted.length) {
-        container.innerHTML = '<p class="text-xs text-slate-400 p-4 text-center">Sin pesajes registrados.</p>';
+        container.innerHTML = '<p class="text-xs text-slate-400 p-4 text-center">Sin pesajes registrados en Supabase.</p>';
         return;
       }
+      const plan = state.weightPlan || {};
+      const startDate = plan.startDate || sorted[0].date;
+      const endDate = plan.endDate || sorted[sorted.length - 1].date;
+      const goalDate = plan.goalDate || endDate;
+      const startWeight = Number(plan.startWeight ?? sorted[0].weight);
+      const goalWeight = Number(plan.goalWeight ?? sorted[sorted.length - 1].weight);
 
       const W = 520, H = 210;
       const padL = 38, padR = 18, padT = 18, padB = 28;
       const plotW = W - padL - padR;
       const plotH = H - padT - padB;
 
-      const tStart = new Date('2026-09-03').getTime();
-      const tEnd = new Date('2027-04-16').getTime();
-      const minW = Math.min(69.5, ...sorted.map(s => s.weight));
-      const maxW = Math.max(78.0, ...sorted.map(s => s.weight));
+      const tStart = new Date(startDate).getTime();
+      const tEnd = Math.max(tStart + 86400000, new Date(endDate).getTime());
+      const minW = Math.floor(Math.min(startWeight, ...sorted.map(s => s.weight)) - 0.5);
+      const maxW = Math.ceil(Math.max(goalWeight, ...sorted.map(s => s.weight)) + 0.5);
 
       const xScale = (dateStr) => {
         const t = new Date(dateStr).getTime();
@@ -2333,8 +2367,9 @@
       };
       const yScale = (val) => padT + plotH - ((val - minW) / (maxW - minW)) * plotH;
 
-      // Guías horizontales
-      const yTicks = [70, 72, 74, 76, 77.5];
+      const yTicks = Array.from({ length: 5 }, (_, index) =>
+        round1(minW + ((maxW - minW) / 4) * index)
+      );
       const gridLines = yTicks.map(v => {
         const y = yScale(v);
         return `
@@ -2343,11 +2378,9 @@
         `;
       }).join('');
 
-      // Senda teórica: 70.5kg (2026-09-03) -> 77.5kg (2027-04-09)
-      const xGoal1 = xScale('2026-09-03'), yGoal1 = yScale(70.5);
-      const xGoal2 = xScale('2027-04-09'), yGoal2 = yScale(77.5);
+      const xGoal1 = xScale(startDate), yGoal1 = yScale(startWeight);
+      const xGoal2 = xScale(goalDate), yGoal2 = yScale(goalWeight);
 
-      // Polilínea real
       const pts = sorted.map(s => `${xScale(s.date).toFixed(1)},${yScale(s.weight).toFixed(1)}`).join(' ');
       const dots = sorted.map(s => `
         <circle cx="${xScale(s.date).toFixed(1)}" cy="${yScale(s.weight).toFixed(1)}" r="3.5" fill="#ffd100" stroke="#001842" stroke-width="1.5">
@@ -2362,9 +2395,8 @@
           <circle cx="${xGoal2}" cy="${yGoal2}" r="4" fill="#38BDF8" />
           <polyline fill="none" stroke="#ffd100" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" points="${pts}" />
           ${dots}
-          <text x="${padL}" y="${H - 8}" fill="#94A3B8" font-size="9" font-family="Inter">Sep 26</text>
-          <text x="${padL + plotW * 0.45}" y="${H - 8}" fill="#94A3B8" font-size="9" font-family="Inter">Dic 26</text>
-          <text x="${W - padR}" y="${H - 8}" text-anchor="end" fill="#38BDF8" font-size="9" font-family="Inter">Abr 27 (77.5kg)</text>
+          <text x="${padL}" y="${H - 8}" fill="#94A3B8" font-size="9" font-family="Inter">${formatSpanishShortDate(startDate)}</text>
+          <text x="${W - padR}" y="${H - 8}" text-anchor="end" fill="#38BDF8" font-size="9" font-family="Inter">${formatSpanishShortDate(goalDate)} (${goalWeight}kg)</text>
         </svg>
       `;
     }
@@ -2391,7 +2423,7 @@
       document.getElementById('weightNoteInput').value = '';
       scheduleSave('config');
       renderPeso();
-      showToast(`Pesaje ${weight.toFixed(1)} kg registrado`);
+      showToast(`Pesaje ${weight.toFixed(1)} kg guardado`);
     };
 
     window.deleteWeightEntry = function(id) {
@@ -2402,10 +2434,364 @@
     };
 
     // =========================================================
-    // 9. VISTA 5: CONFIGURACIÓN DE FASES Y TIPOS DE DÍA
+    // 9. VISTA 5: PERFIL (ENTRENAMIENTO FQ2 | FASES | HOJA RUTA)
     // =========================================================
 
-    function renderFases() {
+    window.switchProfileSection = function(sec) {
+      state.profileSection = sec;
+      const sections = [
+        { key: 'entrenamiento', el: 'profileSectionEntrenamiento', btn: 'profBtnEntrenamiento' },
+        { key: 'fases', el: 'profileSectionFases', btn: 'profBtnFases' },
+        { key: 'ruta', el: 'profileSectionRuta', btn: 'profBtnRuta' }
+      ];
+      sections.forEach(s => {
+        document.getElementById(s.el).classList.toggle('hidden', s.key !== sec);
+        document.getElementById(s.btn).className = s.key === sec
+          ? 'py-2.5 px-2 rounded-xl font-bold text-xs transition bg-geaYellow text-geaNavy flex items-center justify-center gap-1.5'
+          : 'py-2.5 px-2 rounded-xl font-bold text-xs transition text-slate-300 hover:bg-white/5 flex items-center justify-center gap-1.5';
+      });
+      renderPerfil();
+    };
+
+    window.setExerciseBlockFilter = function(block) {
+      state.exerciseBlockFilter = block;
+      ['empuje', 'traccion', 'todos'].forEach(b => {
+        const btn = document.getElementById(`exFilter_${b}`);
+        if (!btn) return;
+        btn.className = b === block
+          ? 'px-3 py-1.5 rounded-xl text-xs font-bold bg-geaYellow text-geaNavy'
+          : 'px-3 py-1.5 rounded-xl text-xs font-bold bg-[#001842] text-slate-300 border border-white/10';
+      });
+      renderExercisesList();
+    };
+
+    window.toggleExerciseHistory = function(exId) {
+      state.expandedExerciseLogs[exId] = !state.expandedExerciseLogs[exId];
+      renderExercisesList();
+    };
+
+    function renderPerfil() {
+      document.getElementById('profileDisplayName').textContent = state.profileName || 'Perfil';
+      document.getElementById('profileEmailLabel').textContent = currentUser?.email || 'Sesión activa';
+      renderExercisesList();
+      renderFasesAndSupplements();
+      renderRoadmap();
+    }
+
+    function renderRoadmap() {
+      const container = document.getElementById('roadmapList');
+      if (!container) return;
+      const toneStyles = {
+        yellow: 'border-geaYellow text-geaYellow',
+        red: 'border-geaRed text-red-300',
+        green: 'border-geaGreen text-geaGreen'
+      };
+
+      if (!state.roadmap.length) {
+        container.innerHTML = '<p class="text-[11px] text-slate-400">Sin hoja de ruta configurada en el perfil.</p>';
+        return;
+      }
+
+      container.innerHTML = state.roadmap.map((item, index) => {
+        const style = toneStyles[item.tone] || toneStyles.yellow;
+        return `
+          <div class="p-3 rounded-xl bg-[#040B1A]/75 border-l-4 ${style}">
+            <div class="flex items-start justify-between gap-2">
+              <div>
+                <div class="font-bold text-white">${item.title || `Etapa ${index + 1}`}</div>
+                ${item.badge ? `<span class="inline-flex mt-1 text-[9px] font-mono px-1.5 py-0.5 rounded bg-geaGreen/20 text-geaGreen font-bold">${item.badge}</span>` : ''}
+              </div>
+              <span class="font-mono text-right text-[10px] ${style.split(' ').at(-1)}">${item.period || ''}</span>
+            </div>
+            <p class="text-slate-300 mt-1.5 text-[11px] leading-relaxed">${item.description || ''}</p>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renderExercisesList() {
+      const container = document.getElementById('exercisesListContainer');
+      if (!container) return;
+
+      const filtered = state.exercises.filter(ex =>
+        state.exerciseBlockFilter === 'todos' || ex.blockCode === state.exerciseBlockFilter
+      );
+
+      if (filtered.length === 0) {
+        container.innerHTML = `
+          <div class="gea-card rounded-2xl p-4 text-center space-y-2">
+            <p class="text-xs text-slate-300 font-semibold">No hay ejercicios cargados todavía.</p>
+            <p class="text-[11px] text-slate-400">Ejecuta el script <code class="text-geaYellow font-mono">gea-supabase-v2.sql</code> en Supabase para importar toda tu rutina FQ2 e historial de cargas.</p>
+          </div>
+        `;
+        return;
+      }
+
+      container.innerHTML = filtered.map(ex => {
+        const logs = state.exerciseLogs
+          .filter(l => l.exerciseId === ex.id)
+          .sort((a, b) => b.date.localeCompare(a.date));
+        const isOpen = !!state.expandedExerciseLogs[ex.id];
+        const latestDateLabel = ex.lastUpDate || (logs[0]?.date || '');
+
+        return `
+          <div class="gea-card rounded-2xl p-3.5 space-y-2.5">
+            <div class="flex items-start justify-between gap-2">
+              <div class="flex items-start gap-2.5 min-w-0">
+                <span class="px-2 py-1 rounded-lg bg-geaYellow/15 border border-geaYellow/40 text-geaYellow font-mono font-extrabold text-xs shrink-0">
+                  ${ex.order || '#'}
+                </span>
+                <div class="min-w-0">
+                  <h4 class="font-extrabold text-xs sm:text-sm text-white leading-snug">${ex.name}</h4>
+                  <div class="flex flex-wrap items-center gap-2 mt-1 text-[11px] font-mono text-slate-300">
+                    <span>${ex.sets} series × ${ex.reps}</span>
+                    ${ex.rest && ex.rest !== '-' ? `<span class="text-slate-400">· ${ex.rest}</span>` : ''}
+                  </div>
+                </div>
+              </div>
+
+              <div class="text-right shrink-0">
+                <div class="px-2.5 py-1 rounded-xl bg-[#040B1A] border border-geaYellow/40 font-mono font-extrabold text-xs text-geaYellow">
+                  ${ex.currentWeight || '—'}
+                </div>
+                ${latestDateLabel ? `<div class="text-[10px] font-mono text-slate-400 mt-1">Subida: ${latestDateLabel}</div>` : ''}
+              </div>
+            </div>
+
+            ${ex.notes ? `<p class="text-[11px] text-slate-400 leading-relaxed">${ex.notes}</p>` : ''}
+
+            <div class="flex items-center justify-between pt-1.5 border-t border-white/10">
+              <div class="flex items-center gap-2">
+                <button onclick="window.toggleExerciseHistory('${ex.id}')" class="text-[11px] font-semibold text-slate-300 hover:text-white flex items-center gap-1">
+                  <i class="fa-solid fa-clock-rotate-left text-geaYellow text-[10px]"></i>
+                  <span>Historial (${logs.length})</span>
+                  <i class="fa-solid fa-chevron-down text-[9px] transition-transform ${isOpen ? 'rotate-180' : ''}"></i>
+                </button>
+                <button onclick="window.openExerciseEditorModal('${ex.id}')" class="text-[11px] text-slate-400 hover:text-geaYellow px-1.5">
+                  <i class="fa-solid fa-pen text-[10px]"></i>
+                </button>
+              </div>
+
+              <button onclick="window.openLogWeightUpModal('${ex.id}')" class="px-3 py-1.5 rounded-xl bg-geaYellow text-geaNavy font-extrabold text-[11px] flex items-center gap-1 active:scale-95">
+                <i class="fa-solid fa-arrow-trend-up"></i>
+                <span>Registrar Subida</span>
+              </button>
+            </div>
+
+            ${isOpen ? `
+              <div class="rounded-xl bg-[#040B1A]/90 border border-white/10 p-2.5 space-y-1.5">
+                ${logs.length === 0
+                  ? '<p class="text-[11px] text-slate-500 italic text-center py-1">Sin subidas registradas aún.</p>'
+                  : logs.map(lg => `
+                    <div class="flex items-center justify-between text-xs py-1 border-b border-white/5 last:border-0">
+                      <div class="flex items-center gap-2">
+                        <span class="font-mono text-[11px] text-slate-400">${lg.date}</span>
+                        <span class="font-mono font-bold text-geaYellow">${lg.weightText}</span>
+                        ${lg.note ? `<span class="text-[10px] text-slate-400">· ${lg.note}</span>` : ''}
+                      </div>
+                      <button onclick="window.deleteExerciseLog('${lg.id}')" class="text-geaRed/80 hover:text-geaRed px-1">
+                        <i class="fa-solid fa-trash-can text-[10px]"></i>
+                      </button>
+                    </div>
+                  `).join('')}
+              </div>
+            ` : ''}
+          </div>
+        `;
+      }).join('');
+    }
+
+    // Modal rápido para apuntar subida de peso y fecha
+    window.openLogWeightUpModal = function(exId) {
+      const ex = state.exercises.find(x => x.id === exId);
+      if (!ex) return;
+
+      window.openModal(
+        `Subida de Carga · <span class="text-geaYellow">${ex.name}</span>`,
+        `
+        <div class="space-y-3">
+          <div class="p-2.5 rounded-xl bg-[#040B1A] border border-white/10 text-xs flex justify-between">
+            <span class="text-slate-400">Marca actual registrada:</span>
+            <span class="font-mono font-bold text-white">${ex.currentWeight}</span>
+          </div>
+          <div class="grid grid-cols-2 gap-2.5">
+            <div>
+              <label class="text-xs text-slate-300 block mb-1">Nuevo Peso / Marca</label>
+              <input id="upWeightInput" type="text" value="${ex.currentWeight}" placeholder="Ej. 24 kg (c. m.)" class="w-full px-3 py-2.5 rounded-xl bg-[#040B1A] border border-geaYellow text-xs font-mono text-white" />
+            </div>
+            <div>
+              <label class="text-xs text-slate-300 block mb-1">Fecha de subida</label>
+              <input id="upDateInput" type="date" value="${getLocalISODate()}" class="w-full px-3 py-2.5 rounded-xl bg-[#040B1A] border border-white/15 text-xs font-mono text-white" />
+            </div>
+          </div>
+          <div>
+            <label class="text-xs text-slate-300 block mb-1">Nota breve (opcional)</label>
+            <input id="upNoteInput" type="text" placeholder="Ej. 3x10 limpias sin ayuda" class="w-full px-3 py-2 rounded-xl bg-[#040B1A] border border-white/15 text-xs text-white" />
+          </div>
+          <button onclick="window.saveWeightUp('${ex.id}')" class="w-full py-2.5 rounded-xl bg-geaYellow text-geaNavy font-extrabold text-xs">
+            Guardar Subida y Actualizar Peso Actual
+          </button>
+        </div>
+        `
+      );
+    };
+
+    window.saveWeightUp = function(exId) {
+      const ex = state.exercises.find(x => x.id === exId);
+      if (!ex) return;
+      const weightText = (document.getElementById('upWeightInput')?.value || '').trim();
+      const date = document.getElementById('upDateInput')?.value || getLocalISODate();
+      const note = (document.getElementById('upNoteInput')?.value || '').trim();
+      if (!weightText) return;
+
+      ex.currentWeight = weightText;
+      ex.lastUpDate = date;
+      state.exerciseLogs.unshift({
+        id: 'el_' + Date.now(),
+        exerciseId: ex.id,
+        date,
+        weightText,
+        note
+      });
+      state.expandedExerciseLogs[ex.id] = true;
+
+      window.closeModal();
+      scheduleSave('training');
+      renderExercisesList();
+      showToast(`¡Subida en ${ex.name} (${weightText}) guardada!`);
+    };
+
+    window.deleteExerciseLog = function(logId) {
+      const lg = state.exerciseLogs.find(x => x.id === logId);
+      state.exerciseLogs = state.exerciseLogs.filter(x => x.id !== logId);
+      if (lg) {
+        const remaining = state.exerciseLogs
+          .filter(x => x.exerciseId === lg.exerciseId)
+          .sort((a, b) => b.date.localeCompare(a.date));
+        const ex = state.exercises.find(x => x.id === lg.exerciseId);
+        if (ex && remaining[0]) {
+          ex.currentWeight = remaining[0].weightText;
+          ex.lastUpDate = remaining[0].date;
+        }
+      }
+      scheduleSave('training');
+      renderExercisesList();
+      showToast('Registro de subida eliminado');
+    };
+
+    // Crear / Editar Ejercicio FQ2
+    window.openExerciseEditorModal = function(exId = null) {
+      const existing = exId ? state.exercises.find(x => x.id === exId) : null;
+      const ex = existing || {
+        id: '',
+        blockCode: state.exerciseBlockFilter === 'traccion' ? 'traccion' : 'empuje',
+        order: String(state.exercises.length + 1),
+        name: '',
+        currentWeight: '20 kg',
+        sets: 3,
+        reps: '8-12',
+        rest: '90s',
+        notes: ''
+      };
+
+      window.openModal(
+        existing ? `Editar · ${ex.name}` : 'Nuevo Ejercicio',
+        `
+        <div class="space-y-3">
+          <div class="grid grid-cols-3 gap-2">
+            <div class="col-span-2">
+              <label class="text-xs text-slate-300 block mb-1">Bloque</label>
+              <select id="exEditBlock" class="w-full px-3 py-2 rounded-xl bg-[#040B1A] border border-white/15 text-xs text-white">
+                <option value="empuje" ${ex.blockCode === 'empuje' ? 'selected' : ''}>Bloque 1: Empuje Integrado</option>
+                <option value="traccion" ${ex.blockCode === 'traccion' ? 'selected' : ''}>Bloque 2: Tracción Integrada</option>
+              </select>
+            </div>
+            <div>
+              <label class="text-xs text-slate-300 block mb-1">Orden</label>
+              <input id="exEditOrder" type="text" value="${ex.order}" placeholder="1, 6A..." class="w-full px-3 py-2 rounded-xl bg-[#040B1A] border border-white/15 text-xs font-mono text-geaYellow" />
+            </div>
+          </div>
+          <div>
+            <label class="text-xs text-slate-300 block mb-1">Nombre del Ejercicio</label>
+            <input id="exEditName" type="text" value="${ex.name}" placeholder="Ej. Press Inclinado Mancuernas" class="w-full px-3 py-2 rounded-xl bg-[#040B1A] border border-white/15 text-xs text-white" />
+          </div>
+          <div class="grid grid-cols-4 gap-2">
+            <div class="col-span-2">
+              <label class="text-xs text-slate-300 block mb-1">Peso Actual</label>
+              <input id="exEditWeight" type="text" value="${ex.currentWeight}" class="w-full px-3 py-2 rounded-xl bg-[#040B1A] border border-geaYellow/40 text-xs font-mono text-geaYellow" />
+            </div>
+            <div>
+              <label class="text-xs text-slate-300 block mb-1">Series</label>
+              <input id="exEditSets" type="number" value="${ex.sets}" class="w-full px-2.5 py-2 rounded-xl bg-[#040B1A] border border-white/15 text-xs font-mono text-white" />
+            </div>
+            <div>
+              <label class="text-xs text-slate-300 block mb-1">Descanso</label>
+              <input id="exEditRest" type="text" value="${ex.rest}" class="w-full px-2.5 py-2 rounded-xl bg-[#040B1A] border border-white/15 text-xs font-mono text-white" />
+            </div>
+          </div>
+          <div>
+            <label class="text-xs text-slate-300 block mb-1">Repeticiones objetivo</label>
+            <input id="exEditReps" type="text" value="${ex.reps}" placeholder="8-12 / Al fallo" class="w-full px-3 py-2 rounded-xl bg-[#040B1A] border border-white/15 text-xs font-mono text-white" />
+          </div>
+          <div>
+            <label class="text-xs text-slate-300 block mb-1">Notas técnicas</label>
+            <input id="exEditNotes" type="text" value="${ex.notes}" class="w-full px-3 py-2 rounded-xl bg-[#040B1A] border border-white/15 text-xs text-white" />
+          </div>
+          <div class="flex gap-2">
+            <button onclick="window.saveExerciseFromModal('${existing ? existing.id : ''}')" class="flex-1 py-2.5 rounded-xl bg-geaYellow text-geaNavy font-extrabold text-xs">
+              Guardar Ejercicio
+            </button>
+            ${existing ? `<button onclick="window.deleteExercise('${existing.id}'); window.closeModal();" class="px-4 py-2.5 rounded-xl bg-geaRed/20 text-geaRed font-bold text-xs">Borrar</button>` : ''}
+          </div>
+        </div>
+        `
+      );
+    };
+
+    window.saveExerciseFromModal = function(existingId) {
+      const name = (document.getElementById('exEditName')?.value || '').trim();
+      if (!name) return;
+      const blockCode = document.getElementById('exEditBlock').value;
+      const blockName = blockCode === 'traccion' ? 'Bloque 2: Tracción Integrada' : 'Bloque 1: Empuje Integrado';
+      const obj = {
+        id: existingId || ('ex_' + Date.now()),
+        blockCode,
+        blockName,
+        position: existingId
+          ? (state.exercises.find(x => x.id === existingId)?.position || state.exercises.length + 1)
+          : state.exercises.length + 1,
+        order: (document.getElementById('exEditOrder')?.value || '').trim(),
+        name,
+        currentWeight: (document.getElementById('exEditWeight')?.value || '').trim(),
+        sets: Number(document.getElementById('exEditSets')?.value || 3),
+        reps: (document.getElementById('exEditReps')?.value || '').trim(),
+        rest: (document.getElementById('exEditRest')?.value || '').trim(),
+        notes: (document.getElementById('exEditNotes')?.value || '').trim(),
+        lastUpDate: existingId ? (state.exercises.find(x => x.id === existingId)?.lastUpDate || '') : getLocalISODate()
+      };
+
+      if (existingId) {
+        const idx = state.exercises.findIndex(x => x.id === existingId);
+        if (idx >= 0) state.exercises[idx] = obj;
+      } else {
+        state.exercises.push(obj);
+      }
+      window.closeModal();
+      scheduleSave('training');
+      renderExercisesList();
+      showToast('Ejercicio guardado');
+    };
+
+    window.deleteExercise = function(exId) {
+      state.exercises = state.exercises.filter(x => x.id !== exId);
+      state.exerciseLogs = state.exerciseLogs.filter(x => x.exerciseId !== exId);
+      scheduleSave('training');
+      renderExercisesList();
+      showToast('Ejercicio eliminado');
+    };
+
+    // Fases y Suplementos dentro de Perfil
+    function renderFasesAndSupplements() {
       document.getElementById('phasesConfigList').innerHTML = state.phases.map(ph => `
         <div class="gea-card rounded-2xl p-3.5 space-y-2.5">
           <div class="flex items-center justify-between">
@@ -2413,7 +2799,7 @@
               <span class="w-7 h-7 rounded-lg bg-geaYellow text-geaNavy font-mono font-extrabold text-xs flex items-center justify-center">${ph.code || ph.name[0]}</span>
               <div>
                 <h4 class="font-extrabold text-sm text-white">${ph.name}</h4>
-                <span class="text-[10px] text-slate-400">${ph.isRest ? 'Modo Descanso (Oculta Pre-entreno)' : 'Modo Carga (Activa Pre y Post-entreno)'}</span>
+                <span class="text-[10px] text-slate-400">${ph.isRest ? 'Modo Descanso' : 'Modo Carga (Activa Pre y Post)'}</span>
               </div>
             </div>
             <div class="flex items-center gap-1.5">
@@ -2426,12 +2812,28 @@
               </button>` : ''}
             </div>
           </div>
-
           <div class="grid grid-cols-4 gap-2 text-center font-mono text-xs bg-[#040B1A] p-2.5 rounded-xl border border-white/10">
             <div><div class="text-[10px] text-slate-400">Proteína</div><div class="font-bold text-white">${ph.p}g</div></div>
             <div><div class="text-[10px] text-slate-400">Carbos</div><div class="font-bold text-white">${ph.c}g</div></div>
             <div><div class="text-[10px] text-slate-400">Grasas</div><div class="font-bold text-white">${ph.g}g</div></div>
             <div><div class="text-[10px] text-slate-400">Objetivo</div><div class="font-bold text-geaYellow">${ph.kcal} kcal</div></div>
+          </div>
+        </div>
+      `).join('');
+
+      document.getElementById('supplementsConfigList').innerHTML = state.supplements.map(s => `
+        <div class="gea-card rounded-2xl p-3 flex items-center justify-between gap-2">
+          <div>
+            <div class="font-bold text-xs text-white">${s.name}</div>
+            <div class="text-[10px] font-mono text-geaYellow">${s.timing}</div>
+          </div>
+          <div class="flex items-center gap-1.5 shrink-0">
+            <button onclick="window.openSupplementEditorModal('${s.id}')" class="w-8 h-8 rounded-xl bg-white/10 text-geaYellow flex items-center justify-center">
+              <i class="fa-solid fa-pen text-xs"></i>
+            </button>
+            <button onclick="window.deleteSupplement('${s.id}')" class="w-8 h-8 rounded-xl bg-geaRed/15 text-geaRed flex items-center justify-center">
+              <i class="fa-solid fa-trash text-xs"></i>
+            </button>
           </div>
         </div>
       `).join('');
@@ -2442,12 +2844,12 @@
       const ph = existing || { id: '', code: 'X', name: '', p: 175, c: 240, g: 50, kcal: 2110, isRest: false };
 
       window.openModal(
-        existing ? `Editar Escalón · ${ph.name}` : 'Crear Nuevo Tipo de Día / Fase',
+        existing ? `Editar Fase · ${ph.name}` : 'Nueva Fase de Macros',
         `
         <div class="space-y-3">
           <div class="grid grid-cols-4 gap-2">
             <div class="col-span-3">
-              <label class="text-xs text-slate-300 block mb-1">Nombre del Tipo de Día</label>
+              <label class="text-xs text-slate-300 block mb-1">Nombre</label>
               <input id="phEditName" type="text" value="${ph.name}" placeholder="Ej. Déficit Fuerza Mayo" class="w-full px-3 py-2 rounded-xl bg-[#040B1A] border border-white/15 text-xs text-white" />
             </div>
             <div>
@@ -2455,7 +2857,6 @@
               <input id="phEditCode" maxlength="2" type="text" value="${ph.code || 'F'}" class="w-full px-3 py-2 rounded-xl bg-[#040B1A] border border-white/15 text-xs font-mono text-center text-geaYellow uppercase" />
             </div>
           </div>
-
           <div class="grid grid-cols-3 gap-2">
             <div>
               <label class="text-xs text-slate-300 block mb-1">Proteína (g)</label>
@@ -2470,19 +2871,16 @@
               <input id="phEditG" oninput="window.autoCalcPhaseKcal()" type="number" value="${ph.g}" class="w-full px-3 py-2 rounded-xl bg-[#040B1A] border border-white/15 text-xs font-mono text-white" />
             </div>
           </div>
-
           <div>
-            <label class="text-xs text-geaYellow block mb-1">Kcal Totales (Automático 4P+4C+9G o ajuste manual)</label>
+            <label class="text-xs text-geaYellow block mb-1">Kcal Totales</label>
             <input id="phEditKcal" type="number" value="${ph.kcal}" class="w-full px-3 py-2 rounded-xl bg-[#040B1A] border border-geaYellow/40 text-sm font-mono font-bold text-geaYellow" />
           </div>
-
           <label class="flex items-center gap-2.5 p-2.5 rounded-xl bg-[#040B1A] border border-white/10 cursor-pointer">
             <input id="phEditRest" type="checkbox" ${ph.isRest ? 'checked' : ''} class="w-4 h-4 accent-yellow-400" />
-            <span class="text-xs text-slate-200">Es día de Descanso (marca Pre-Entreno como opcional)</span>
+            <span class="text-xs text-slate-200">Es día de Descanso</span>
           </label>
-
           <button onclick="window.savePhaseFromModal('${existing ? existing.id : ''}')" class="w-full py-2.5 rounded-xl bg-geaYellow text-geaNavy font-extrabold text-xs">
-            Guardar Configuración de Fase
+            Guardar Fase
           </button>
         </div>
         `
@@ -2519,7 +2917,7 @@
       window.closeModal();
       scheduleSave('config');
       renderAll();
-      showToast('Fase actualizada');
+      showToast('Fase guardada');
     };
 
     window.deletePhaseConfig = function(id) {
@@ -2530,8 +2928,55 @@
       showToast('Fase eliminada');
     };
 
+    window.openSupplementEditorModal = function(suppId = null) {
+      const existing = suppId ? state.supplements.find(x => x.id === suppId) : null;
+      const s = existing || { id: '', name: '', timing: 'Desayuno' };
+
+      window.openModal(
+        existing ? 'Editar Suplemento' : 'Nuevo Suplemento',
+        `
+        <div class="space-y-3">
+          <div>
+            <label class="text-xs text-slate-300 block mb-1">Suplemento y Dosis</label>
+            <input id="supEditName" type="text" value="${s.name}" placeholder="Ej. Creatina Monohidrato (5g)" class="w-full px-3 py-2 rounded-xl bg-[#040B1A] border border-white/15 text-xs text-white" />
+          </div>
+          <div>
+            <label class="text-xs text-slate-300 block mb-1">Momento de toma</label>
+            <input id="supEditTiming" type="text" value="${s.timing}" placeholder="Ej. Post-Cena" class="w-full px-3 py-2 rounded-xl bg-[#040B1A] border border-white/15 text-xs text-white" />
+          </div>
+          <button onclick="window.saveSupplementFromModal('${existing ? existing.id : ''}')" class="w-full py-2.5 rounded-xl bg-geaYellow text-geaNavy font-extrabold text-xs">
+            Guardar Suplemento
+          </button>
+        </div>
+        `
+      );
+    };
+
+    window.saveSupplementFromModal = function(existingId) {
+      const name = (document.getElementById('supEditName')?.value || '').trim();
+      const timing = (document.getElementById('supEditTiming')?.value || '').trim();
+      if (!name) return;
+      if (existingId) {
+        const idx = state.supplements.findIndex(x => x.id === existingId);
+        if (idx >= 0) state.supplements[idx] = { ...state.supplements[idx], name, timing };
+      } else {
+        state.supplements.push({ id: 'sup_' + Date.now(), position: state.supplements.length + 1, name, timing });
+      }
+      window.closeModal();
+      scheduleSave('config');
+      renderAll();
+      showToast('Suplemento actualizado');
+    };
+
+    window.deleteSupplement = function(id) {
+      state.supplements = state.supplements.filter(x => x.id !== id);
+      scheduleSave('config');
+      renderAll();
+      showToast('Suplemento eliminado');
+    };
+
     // =========================================================
-    // 10. ARRANQUE INICIAL DE LA PWA
+    // 10. ARRANQUE INICIAL
     // =========================================================
 
     function renderAll() {
@@ -2539,11 +2984,10 @@
       renderDespensa();
       renderCalendario();
       renderPeso();
-      renderFases();
+      renderPerfil();
     }
 
     window.addEventListener('DOMContentLoaded', () => {
-      renderAll();
       initCloudPersistence();
     });
   </script>
