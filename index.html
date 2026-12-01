@@ -12,7 +12,6 @@
   <link rel="icon" type="image/png" sizes="512x512" href="./icon-512.png" />
   <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png" />
   <link rel="manifest" href="./manifest.json" />
-  <link rel="manifest" href="./manifest.json" />
 
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -75,6 +74,22 @@
     }
     .no-scrollbar::-webkit-scrollbar { display: none; }
     .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+    /* Normalización estricta de campos date en iOS Safari para evitar desbordes y alturas desiguales */
+    input[type="date"].gea-date-input {
+      -webkit-appearance: none;
+      appearance: none;
+      display: block;
+      width: 100%;
+      max-width: 100%;
+      min-width: 0;
+      height: 2.5rem;
+      line-height: 1.25rem;
+    }
+    input[type="date"].gea-date-input::-webkit-date-and-time-value {
+      text-align: left;
+      margin: 0;
+    }
 
     @keyframes fadeSlide {
       from { opacity: 0; transform: translateY(6px); }
@@ -154,21 +169,22 @@
     </div>
   </section>
 
-  <!-- SHELL PRINCIPAL (SIN HEADER SUPERIOR) -->
+  <!-- INDICADOR PULL TO REFRESH -->
   <div id="pullRefreshIndicator" class="fixed left-1/2 z-50 pointer-events-none opacity-0 -translate-x-1/2 -translate-y-12 flex items-center gap-2 rounded-full bg-[#001842] border border-geaYellow/40 px-3 py-2 text-[11px] font-bold text-geaYellow shadow-lg shadow-black/30">
     <i id="pullRefreshIcon" class="fa-solid fa-arrow-down"></i>
     <span id="pullRefreshText">Desliza para actualizar</span>
   </div>
 
+  <!-- SHELL PRINCIPAL -->
   <div id="appShell" class="hidden">
     <main class="max-w-xl mx-auto px-3.5 pt-2 pb-8">
 
-      <!-- Aviso si falta ejecutar SQL v2 -->
+      <!-- Aviso si falta ejecutar SQL en Supabase -->
       <div id="sqlMigrationNotice" class="hidden mb-3 rounded-2xl p-3 bg-geaAmber/15 border border-geaAmber/40 text-xs text-amber-100 flex items-start gap-2.5">
         <i class="fa-solid fa-database text-geaYellow mt-0.5"></i>
         <div>
-          <p class="font-bold text-white">Nuevas tablas pendientes en Supabase</p>
-          <p class="text-amber-200/90 mt-0.5">Ejecuta el script <code class="font-mono text-geaYellow">gea-supabase-v2.sql</code> en el SQL Editor de Supabase para activar Entrenamiento FQ2 y Suplementos en nube.</p>
+          <p class="font-bold text-white">Actualización de base de datos pendiente</p>
+          <p id="sqlMigrationText" class="text-amber-200/90 mt-0.5">Ejecuta el script <code class="font-mono text-geaYellow">gea-upgrade-v3.sql</code> en el SQL Editor de Supabase para habilitar la Hoja de Ruta editable en base de datos.</p>
         </div>
       </div>
 
@@ -285,7 +301,7 @@
             <i class="fa-solid fa-drumstick-bite mr-1"></i> Alimentos (<span id="foodsCountLabel">0</span>)
           </button>
           <button id="subtabBtnPacks" onclick="window.switchPantrySubtab('packs')" class="py-2.5 rounded-xl font-bold text-xs transition text-slate-300 hover:bg-white/5">
-            <i class="fa-solid fa-boxes-stacked mr-1"></i> Packs / Combos (<span id="packsCountLabel">0</span>)
+            <i class="fa-solid fa-boxes-stacked mr-1"></i> Packs (<span id="packsCountLabel">0</span>)
           </button>
         </div>
 
@@ -310,7 +326,7 @@
         <div id="pantryPacksView" class="hidden space-y-3">
           <div class="gea-card rounded-2xl p-3.5 flex items-center justify-between gap-3">
             <div>
-              <h3 class="text-sm font-bold text-white">Packs y Combos en Nube</h3>
+              <h3 class="text-sm font-bold text-white">Packs en Nube</h3>
               <p class="text-[11px] text-slate-400">Al cargar un Pack en «Hoy», se desglosan sus ingredientes para ajustar gramos en 1 toque.</p>
             </div>
             <button onclick="window.openPackEditorModal()" class="px-3.5 py-2.5 rounded-xl bg-geaYellow text-geaNavy font-extrabold text-xs shrink-0 active:scale-95">
@@ -364,12 +380,12 @@
         <div id="weightKpisGrid" class="grid grid-cols-2 gap-2.5"></div>
 
         <div class="gea-card rounded-2xl p-3.5 space-y-2.5">
-          <div class="flex items-center justify-between">
-            <div>
-              <h3 class="text-xs sm:text-sm font-extrabold text-white">Curva Real vs Proyección RepEat</h3>
-              <p id="weightPlanSummary" class="text-[11px] text-slate-400">Objetivo cargado desde tu perfil.</p>
+          <div class="flex items-center justify-between gap-2">
+            <div class="min-w-0">
+              <h3 class="text-xs sm:text-sm font-extrabold text-white">Curva Real vs Proyección</h3>
+              <p id="weightPlanSummary" class="text-[11px] text-slate-400 truncate">Objetivo vinculado a tu Hoja de Ruta.</p>
             </div>
-            <span class="text-[10px] font-mono px-2 py-1 rounded-lg bg-geaYellow/15 text-geaYellow border border-geaYellow/30">Viernes Ayunas</span>
+            <span class="text-[10px] font-mono px-2 py-1 rounded-lg bg-geaYellow/15 text-geaYellow border border-geaYellow/30 shrink-0">Viernes Ayunas</span>
           </div>
 
           <div id="weightChartContainer" class="w-full overflow-hidden rounded-xl bg-[#040B1A] border border-white/10 p-2"></div>
@@ -380,31 +396,33 @@
           </div>
         </div>
 
+        <!-- Formulario Registrar Pesaje en Ayunas (campos alineados sin desborde en iOS) -->
         <div class="gea-card rounded-2xl p-3.5 space-y-3">
           <h3 class="text-xs uppercase tracking-wider font-bold text-geaYellow flex items-center gap-1.5">
             <i class="fa-solid fa-weight-scale"></i> Registrar Pesaje en Ayunas
           </h3>
           <div class="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
-            <div>
+            <div class="min-w-0 overflow-hidden">
               <label class="text-[11px] text-slate-300 block mb-1">Fecha</label>
-              <input type="date" id="weightDateInput" class="w-full px-3 py-2 rounded-xl bg-[#040B1A] border border-white/15 text-xs font-mono text-white focus:border-geaYellow focus:outline-none" />
+              <input type="date" id="weightDateInput" class="gea-date-input px-2.5 rounded-xl bg-[#040B1A] border border-white/15 text-xs font-mono text-white focus:border-geaYellow focus:outline-none" />
             </div>
-            <div>
+            <div class="min-w-0 overflow-hidden">
               <label class="text-[11px] text-slate-300 block mb-1">Peso (kg)</label>
-              <input type="number" step="0.1" id="weightValueInput" placeholder="73.2" class="w-full px-3 py-2 rounded-xl bg-[#040B1A] border border-white/15 text-xs font-mono text-white focus:border-geaYellow focus:outline-none" />
+              <input type="number" step="0.1" id="weightValueInput" placeholder="73.2" class="w-full min-w-0 max-w-full h-10 px-3 rounded-xl bg-[#040B1A] border border-white/15 text-xs font-mono text-white focus:border-geaYellow focus:outline-none" />
             </div>
-            <div class="col-span-2 sm:col-span-1">
+            <div class="col-span-2 sm:col-span-1 min-w-0 overflow-hidden">
               <label class="text-[11px] text-slate-300 block mb-1">Fase</label>
-              <select id="weightPhaseInput" class="w-full px-3 py-2 rounded-xl bg-[#040B1A] border border-white/15 text-xs text-white focus:border-geaYellow focus:outline-none">
-                <option value="Volumen">Volumen Magro</option>
-                <option value="Déficit">Déficit Pre-Playa</option>
+              <select id="weightPhaseInput" class="w-full min-w-0 max-w-full h-10 px-3 rounded-xl bg-[#040B1A] border border-white/15 text-xs text-white focus:border-geaYellow focus:outline-none">
+                <option value="Volumen">Volumen</option>
+                <option value="Definición">Definición</option>
                 <option value="Mini-cut">Mini-cut</option>
+                <option value="Mantenimiento">Mantenimiento</option>
               </select>
             </div>
           </div>
           <div>
             <label class="text-[11px] text-slate-300 block mb-1">Notas de Fuerza / Sensaciones (Opcional)</label>
-            <input type="text" id="weightNoteInput" placeholder="Ej. Subida en Floor Press / buena congestión..." class="w-full px-3 py-2 rounded-xl bg-[#040B1A] border border-white/15 text-xs text-white focus:border-geaYellow focus:outline-none" />
+            <input type="text" id="weightNoteInput" placeholder="Ej. Subida en Floor Press / buena congestión..." class="w-full h-10 px-3 rounded-xl bg-[#040B1A] border border-white/15 text-xs text-white focus:border-geaYellow focus:outline-none" />
           </div>
           <button onclick="window.saveWeightEntry()" class="w-full py-2.5 rounded-xl bg-geaYellow text-geaNavy font-extrabold text-xs sm:text-sm active:scale-[0.99] transition">
             <i class="fa-solid fa-floppy-disk mr-1"></i> Guardar Pesaje
@@ -427,7 +445,7 @@
         <!-- Tarjeta Superior de Usuario + Estado Cloud + Logout -->
         <div class="gea-card rounded-2xl p-3.5 flex items-center justify-between gap-3">
           <div class="flex items-center gap-3 min-w-0">
-                <img src="./icon-192.png" alt="RepEat" class="w-11 h-11 rounded-xl shrink-0 shadow-md shadow-geaYellow/20" />
+            <img src="./icon-192.png" alt="RepEat" class="w-11 h-11 rounded-xl shrink-0 shadow-md shadow-geaYellow/20" />
             <div class="min-w-0">
               <div class="flex items-center gap-2">
                 <h2 id="profileDisplayName" class="font-extrabold text-sm sm:text-base text-white truncate">Perfil</h2>
@@ -448,7 +466,7 @@
           </div>
         </div>
 
-        <!-- Selector de Sección dentro de Perfil: Hoja de ruta | Fases | Entrenamiento -->
+        <!-- Selector de Sección dentro de Perfil -->
         <div class="gea-card rounded-2xl p-1.5 grid grid-cols-3 gap-1.5">
           <button id="profBtnEntrenamiento" onclick="window.switchProfileSection('entrenamiento')" class="py-2.5 px-2 rounded-xl font-bold text-xs transition bg-geaYellow text-geaNavy flex items-center justify-center gap-1.5">
             <i class="fa-solid fa-dumbbell"></i>
@@ -514,22 +532,27 @@
           </div>
         </div>
 
-        <!-- SUBVISTA PERFIL 3: HOJA DE RUTA TEMPORADA 2026/2027 -->
+        <!-- SUBVISTA PERFIL 3: HOJA DE RUTA EDITABLE EN BASE DE DATOS -->
         <div id="profileSectionRuta" class="hidden space-y-3">
-          <div class="gea-card rounded-2xl p-4 space-y-3">
-            <div class="flex items-center justify-between">
+          <div class="flex items-center justify-between px-1">
+            <div>
               <h2 class="text-sm font-extrabold text-white flex items-center gap-2">
-                <i class="fa-solid fa-flag-checkered text-geaYellow"></i> Hoja de Ruta 2026/2027
+                <i class="fa-solid fa-flag-checkered text-geaYellow"></i> Hoja de Ruta
               </h2>
+              <p class="text-[11px] text-slate-400">La etapa activa alimenta automáticamente la proyección en Peso.</p>
             </div>
-            <div id="roadmapList" class="space-y-2.5 text-xs"></div>
+            <button onclick="window.openRoadmapEditorModal()" class="px-3 py-2 rounded-xl bg-geaYellow text-geaNavy font-extrabold text-xs shrink-0 active:scale-95">
+              <i class="fa-solid fa-plus mr-1"></i> Nueva Etapa
+            </button>
           </div>
+
+          <div id="roadmapList" class="space-y-2.5 text-xs"></div>
         </div>
       </section>
 
     </main>
 
-    <!-- BARRA DE NAVEGACIÓN INFERIOR (5 PESTAÑAS: Hoy, Despensa, Calendario, Peso, Perfil) -->
+    <!-- BARRA DE NAVEGACIÓN INFERIOR -->
     <nav class="bottom-nav fixed bottom-0 left-0 right-0 z-40">
       <div class="max-w-xl mx-auto grid grid-cols-5 px-1 pt-1.5">
         <button onclick="window.switchTab('hoy')" id="nav-hoy" class="nav-btn flex flex-col items-center justify-center py-1.5 rounded-xl text-geaYellow bg-geaYellow/10">
@@ -556,8 +579,8 @@
     </nav>
 
     <!-- MODAL GENÉRICO -->
-    <div id="modalOverlay" class="fixed z-50 hidden bg-black/75 backdrop-blur-sm flex justify-center px-0 sm:px-4 sm:items-center sm:pt-2">
-      <div id="modalContent" class="w-full max-w-lg bg-[#001842] border sm:border border-geaYellow/30 rounded-3xl flex flex-col overflow-hidden shadow-2xl">
+    <div id="modalOverlay" class="fixed z-50 hidden bg-black/75 backdrop-blur-sm flex justify-center px-2 sm:px-4 sm:items-center sm:pt-2">
+      <div id="modalContent" class="w-full max-w-lg bg-[#001842] border border-geaYellow/30 rounded-3xl flex flex-col overflow-hidden shadow-2xl">
         <div class="px-4 py-3.5 border-b border-white/10 flex items-center justify-between shrink-0">
           <h3 id="modalTitle" class="font-extrabold text-sm sm:text-base text-white"></h3>
           <button onclick="window.closeModal()" class="w-8 h-8 rounded-full bg-white/10 text-slate-300 hover:text-white flex items-center justify-center">
@@ -568,19 +591,42 @@
       </div>
     </div>
 
+    <!-- MODAL DE CONFIRMACIÓN DE BORRADO (SOBRE CUALQUIER VISTA O MODAL) -->
+    <div id="confirmOverlay" class="fixed inset-0 z-[60] hidden bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+      <div class="w-full max-w-xs gea-card rounded-3xl p-4 border border-geaRed/40 space-y-3.5 shadow-2xl">
+        <div class="flex items-start gap-3">
+          <div class="w-9 h-9 rounded-xl bg-geaRed/20 border border-geaRed/40 text-geaRed flex items-center justify-center shrink-0">
+            <i class="fa-solid fa-triangle-exclamation text-sm"></i>
+          </div>
+          <div class="min-w-0">
+            <h4 id="confirmTitle" class="font-extrabold text-sm text-white">Confirmar eliminación</h4>
+            <p id="confirmMessage" class="text-xs text-slate-300 mt-1 leading-relaxed"></p>
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-2 pt-1">
+          <button type="button" onclick="window.closeConfirmModal()" class="py-2.5 rounded-xl bg-white/10 hover:bg-white/15 text-slate-200 font-bold text-xs active:scale-95">
+            Cancelar
+          </button>
+          <button type="button" id="confirmAcceptBtn" class="py-2.5 rounded-xl bg-geaRed text-white font-extrabold text-xs active:scale-95">
+            Eliminar
+          </button>
+        </div>
+      </div>
+    </div>
+
     <!-- TOAST -->
-    <div id="toastBanner" class="fixed left-1/2 -translate-x-1/2 z-50 hidden px-4 py-2.5 rounded-2xl bg-geaYellow text-geaNavy font-extrabold text-xs shadow-xl flex items-center gap-2" style="top: calc(var(--safe-top) + 28px)">
+    <div id="toastBanner" class="fixed left-1/2 -translate-x-1/2 z-[70] hidden px-4 py-2.5 rounded-2xl bg-geaYellow text-geaNavy font-extrabold text-xs shadow-xl flex items-center gap-2" style="top: calc(var(--safe-top) + 28px)">
       <i class="fa-solid fa-circle-check"></i>
       <span id="toastText">Guardado</span>
     </div>
   </div>
 
-  <!-- LÓGICA DE APLICACIÓN 100% CONECTADA A SUPABASE (CERO DATOS HARDCODEADOS) -->
+  <!-- LÓGICA DE APLICACIÓN 100% CONECTADA A SUPABASE -->
   <script type="module">
     import { createClient } from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm";
 
     // =========================================================
-    // 1. DEFINICIÓN DE VENTANAS DE COMIDA (NOMBRES EXACTOS)
+    // 1. CONSTANTES Y UTILIDADES GENERALES
     // =========================================================
 
     const MEAL_SLOTS = [
@@ -591,11 +637,77 @@
       { key: 'cena', label: 'Cena', icon: 'fa-moon' }
     ];
 
+    const WEIGHT_PHASES = ['Volumen', 'Definición', 'Mini-cut', 'Mantenimiento'];
+
     function getLocalISODate(d = new Date()) {
       const yr = d.getFullYear();
       const mo = String(d.getMonth() + 1).padStart(2, '0');
       const da = String(d.getDate()).padStart(2, '0');
       return `${yr}-${mo}-${da}`;
+    }
+
+    // Formato estricto dd/mm/aaaa
+    function formatDateDDMMYYYY(isoDate) {
+      if (!isoDate || typeof isoDate !== 'string') return '—';
+      const clean = isoDate.slice(0, 10);
+      const parts = clean.split('-');
+      if (parts.length !== 3) return isoDate;
+      return `${parts[2]}/${parts[1]}/${parts[0]}`;
+    }
+
+    function formatSpanishDateLabel(isoDate) {
+      const [y, m, d] = isoDate.split('-').map(Number);
+      const dt = new Date(y, m - 1, d);
+      const prefix = isoDate === getLocalISODate() ? 'Hoy · ' : '';
+      return prefix + dt.toLocaleDateString('es-ES', { weekday: 'short', day: 'numeric', month: 'short' });
+    }
+
+    function formatSpanishShortDate(isoDate) {
+      if (!isoDate) return 'Sin fecha';
+      const [y, m, d] = isoDate.split('-').map(Number);
+      const dt = new Date(y, m - 1, d || 1);
+      if (Number.isNaN(dt.getTime())) return 'Sin fecha';
+      return dt.toLocaleDateString('es-ES', { month: 'short', year: '2-digit' });
+    }
+
+    // Orden alfabético español insensible a mayúsculas/acentos
+    function sortByNameES(list) {
+      return [...(list || [])].sort((a, b) =>
+        String(a?.name || '').localeCompare(String(b?.name || ''), 'es', { sensitivity: 'base' })
+      );
+    }
+
+    function normalizeWeightPhase(phase) {
+      if (!phase) return 'Volumen';
+      if (phase === 'Déficit') return 'Definición';
+      return phase;
+    }
+
+    function getWeightPhaseBadgeClass(phase) {
+      const norm = normalizeWeightPhase(phase);
+      if (norm === 'Volumen') return 'bg-geaGreen/15 text-geaGreen border border-geaGreen/30';
+      if (norm === 'Definición') return 'bg-geaRed/15 text-red-300 border border-geaRed/30';
+      if (norm === 'Mini-cut') return 'bg-geaAmber/15 text-amber-300 border border-geaAmber/30';
+      if (norm === 'Mantenimiento') return 'bg-sky-500/15 text-sky-300 border border-sky-400/30';
+      return 'bg-white/10 text-slate-300 border border-white/15';
+    }
+
+    // Limpia notas redundantes de fechas en historial de ejercicios (ej. "Subida 05/26")
+    function cleanExerciseLogNote(note) {
+      if (!note) return '';
+      let txt = String(note).trim();
+      if (/^Subida\s+\d{1,2}\/\d{2,4}\.?$/i.test(txt)) return '';
+      txt = txt.replace(/\s*\(\d{1,2}\/\d{2,4}\)\s*$/, '').trim();
+      return txt;
+    }
+
+    function escapeHtml(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
     }
 
     const state = {
@@ -618,7 +730,6 @@
         cena: true
       },
 
-      // Todo se carga dinámicamente desde Supabase tras login
       profileName: '',
       weightPlan: null,
       roadmap: [],
@@ -664,10 +775,11 @@
 
     function round1(n) { return Math.round((Number(n) || 0) * 10) / 10; }
     function round0(n) { return Math.round(Number(n) || 0); }
+
     function normalizeSearchText(value) {
       return String(value || '')
         .normalize('NFD')
-        .replace(/[\u0300-\u036f]/g, '')
+        .replace(/[̀-ͯ]/g, '')
         .toLocaleLowerCase('es')
         .trim();
     }
@@ -723,6 +835,31 @@
       window._toastTimer = setTimeout(() => el.classList.add('hidden'), 2200);
     }
 
+    // Modal global de confirmación para todos los borrados
+    let pendingConfirmAction = null;
+
+    window.askConfirm = function(title, message, onConfirm) {
+      pendingConfirmAction = onConfirm;
+      document.getElementById('confirmTitle').textContent = title || 'Confirmar eliminación';
+      document.getElementById('confirmMessage').textContent = message || '¿Seguro que deseas eliminar este registro?';
+      document.getElementById('confirmOverlay').classList.remove('hidden');
+    };
+
+    window.closeConfirmModal = function() {
+      pendingConfirmAction = null;
+      document.getElementById('confirmOverlay').classList.add('hidden');
+    };
+
+    document.getElementById('confirmAcceptBtn').addEventListener('click', () => {
+      const fn = pendingConfirmAction;
+      window.closeConfirmModal();
+      if (typeof fn === 'function') fn();
+    });
+
+    document.getElementById('confirmOverlay').addEventListener('click', (e) => {
+      if (e.target.id === 'confirmOverlay') window.closeConfirmModal();
+    });
+
     document.addEventListener('focusin', (event) => {
       const input = event.target;
       if (input instanceof HTMLInputElement && input.type === 'number') {
@@ -750,12 +887,21 @@
       }
     });
 
-    // Buscar alimento en BD por ID clásico o coincidencia de nombre
     function findFoodSmart(idCandidate, keyword) {
       const normalizedKeyword = normalizeSearchText(keyword);
       return state.foods.find(f => f.id === idCandidate)
         || state.foods.find(f => normalizeSearchText(f.name).includes(normalizedKeyword))
         || null;
+    }
+
+    // Obtiene la etapa activa de Hoja de Ruta según la fecha actual
+    function getActiveRoadmapStage(refDate = getLocalISODate()) {
+      if (!state.roadmap || !state.roadmap.length) return null;
+      const sorted = [...state.roadmap].sort((a, b) => a.startDate.localeCompare(b.startDate));
+      const current = sorted.find(s => s.startDate <= refDate && s.endDate >= refDate);
+      if (current) return current;
+      const upcoming = sorted.find(s => s.startDate > refDate);
+      return upcoming || sorted[sorted.length - 1];
     }
 
     // =========================================================
@@ -778,6 +924,7 @@
     let saveQueue = Promise.resolve();
     let authHandling = false;
     let hasNewTables = true;
+    let hasRoadmapTable = true;
     let pullRefreshRunning = false;
     const pendingSaveTypes = new Set();
 
@@ -846,6 +993,14 @@
       return result.data;
     }
 
+    function isMissingTableError(error) {
+      return !!error && (
+        error.code === '42P01' ||
+        error.code === 'PGRST205' ||
+        /does not exist|schema cache/i.test(error.message || '')
+      );
+    }
+
     async function selectAll(table, columns = '*') {
       return throwCloudError(
         await supabase.from(table).select(columns).eq('user_id', currentUser.id),
@@ -867,7 +1022,7 @@
           weights,
           dailyLogs
         ] = await Promise.all([
-          supabase.from('gea_profiles').select('display_name,weight_plan,roadmap').eq('user_id', currentUser.id).maybeSingle(),
+          supabase.from('gea_profiles').select('*').eq('user_id', currentUser.id).maybeSingle(),
           selectAll('gea_phases', 'id,code,name,p,c,g,kcal,is_rest'),
           selectAll('gea_foods', 'id,name,category,p,c,g,kcal,default_grams'),
           selectAll('gea_packs', 'id,name'),
@@ -876,46 +1031,33 @@
           selectAll('gea_daily_logs', 'log_date,phase_id,meals,supplements')
         ]);
 
-        if (!profileRes.error && profileRes.data?.display_name) {
-          state.profileName = profileRes.data.display_name;
-          state.weightPlan = profileRes.data.weight_plan;
-          state.roadmap = Array.isArray(profileRes.data.roadmap) ? profileRes.data.roadmap : [];
-        } else if (profileRes.error) {
+        if (profileRes.error) {
           throwCloudError(profileRes, 'No se pudo leer el perfil');
         }
+        if (profileRes.data) {
+          state.profileName = profileRes.data.display_name || '';
+          state.weightPlan = profileRes.data.weight_plan || null;
+        }
 
-        // Cargar nuevas tablas v2 (Suplementos + Ejercicios FQ2 + Subidas) de forma tolerante
-        const [suppRes, exRes, exLogsRes] = await Promise.all([
+        const [suppRes, exRes, exLogsRes, roadmapRes] = await Promise.all([
           supabase.from('gea_supplements').select('id,position,name,timing').eq('user_id', currentUser.id),
           supabase.from('gea_exercises').select('id,block_code,block_name,position,exercise_order,name,current_weight,sets,reps,rest,notes,last_up_date').eq('user_id', currentUser.id),
-          supabase.from('gea_exercise_logs').select('id,exercise_id,log_date,weight_text,note').eq('user_id', currentUser.id)
+          supabase.from('gea_exercise_logs').select('id,exercise_id,log_date,weight_text,note').eq('user_id', currentUser.id),
+          supabase.from('gea_roadmap').select('id,phase_type,title,start_date,end_date,start_weight,target_weight,monthly_rate,description').eq('user_id', currentUser.id)
         ]);
 
-        const newTableResults = [suppRes, exRes, exLogsRes];
-        const missingNewTable = newTableResults.some(result =>
-          result.error && (
-            result.error.code === '42P01' ||
-            result.error.code === 'PGRST205' ||
-            /does not exist/i.test(result.error.message || '')
-          )
-        );
-        const newTableError = newTableResults.find(result => result.error && !(
-          result.error.code === '42P01' ||
-          result.error.code === 'PGRST205' ||
-          /does not exist/i.test(result.error.message || '')
-        ));
+        const v2Results = [suppRes, exRes, exLogsRes];
+        const missingV2 = v2Results.some(r => isMissingTableError(r.error));
+        const fatalV2 = v2Results.find(r => r.error && !isMissingTableError(r.error));
+        if (fatalV2) throwCloudError(fatalV2, 'No se pudo leer entrenamiento');
 
-        if (newTableError) {
-          throwCloudError(newTableError, 'No se pudo leer el entrenamiento');
-        } else if (missingNewTable) {
+        if (missingV2) {
           hasNewTables = false;
-          document.getElementById('sqlMigrationNotice').classList.remove('hidden');
           state.supplements = [];
           state.exercises = [];
           state.exerciseLogs = [];
         } else {
           hasNewTables = true;
-          document.getElementById('sqlMigrationNotice').classList.add('hidden');
           state.supplements = (suppRes.data || [])
             .sort((a, b) => (a.position || 0) - (b.position || 0))
             .map(r => ({ id: r.id, position: Number(r.position || 0), name: r.name, timing: r.timing || '' }));
@@ -944,8 +1086,52 @@
               exerciseId: r.exercise_id,
               date: r.log_date,
               weightText: r.weight_text,
-              note: r.note || ''
+              note: cleanExerciseLogNote(r.note)
             }));
+        }
+
+        // Cargar Hoja de Ruta desde public.gea_roadmap
+        if (roadmapRes.error) {
+          if (isMissingTableError(roadmapRes.error)) {
+            hasRoadmapTable = false;
+            // Fallback temporal si aún no se ejecutó gea-upgrade-v3.sql
+            const wp = profileRes.data?.weight_plan;
+            state.roadmap = wp?.startDate && wp?.goalDate ? [{
+              id: 'rm_legacy',
+              phaseType: 'Volumen',
+              title: 'Fase 2 · Volumen Magro',
+              startDate: wp.startDate,
+              endDate: wp.goalDate,
+              startWeight: Number(wp.startWeight || 70.5),
+              targetWeight: Number(wp.goalWeight || 77.5),
+              monthlyRate: Number(wp.monthlyTarget || 0.9),
+              description: 'Ejecuta gea-upgrade-v3.sql para editar y guardar etapas en Supabase.'
+            }] : [];
+          } else {
+            throwCloudError(roadmapRes, 'No se pudo leer la Hoja de Ruta');
+          }
+        } else {
+          hasRoadmapTable = true;
+          state.roadmap = (roadmapRes.data || [])
+            .sort((a, b) => a.start_date.localeCompare(b.start_date))
+            .map(r => ({
+              id: r.id,
+              phaseType: normalizeWeightPhase(r.phase_type || 'Volumen'),
+              title: r.title,
+              startDate: r.start_date,
+              endDate: r.end_date,
+              startWeight: r.start_weight !== null ? Number(r.start_weight) : null,
+              targetWeight: r.target_weight !== null ? Number(r.target_weight) : null,
+              monthlyRate: r.monthly_rate !== null ? Number(r.monthly_rate) : null,
+              description: r.description || ''
+            }));
+        }
+
+        const noticeEl = document.getElementById('sqlMigrationNotice');
+        if (!hasNewTables || !hasRoadmapTable) {
+          noticeEl.classList.remove('hidden');
+        } else {
+          noticeEl.classList.add('hidden');
         }
 
         state.phases = phases.map(row => ({
@@ -959,7 +1145,7 @@
           isRest: row.is_rest
         }));
 
-        state.foods = foods.map(row => ({
+        state.foods = sortByNameES(foods.map(row => ({
           id: row.id,
           name: row.name,
           cat: row.category,
@@ -968,24 +1154,31 @@
           g: Number(row.g),
           kcal: Number(row.kcal),
           defGrams: Number(row.default_grams)
-        }));
+        })));
 
-        state.packs = packs.map(pack => ({
+        state.packs = sortByNameES(packs.map(pack => ({
           id: pack.id,
           name: pack.name,
           items: packItems
             .filter(item => item.pack_id === pack.id)
             .sort((a, b) => a.position - b.position)
             .map(item => ({ foodId: item.food_id, grams: Number(item.grams) }))
-        }));
+        })));
 
         state.weights = weights.map(row => ({
           id: row.id,
           date: row.weight_date,
           weight: Number(row.weight),
-          phase: row.phase,
+          phase: normalizeWeightPhase(row.phase),
           note: row.note || ''
         }));
+
+        // Preseleccionar la fase activa de la Hoja de Ruta en el selector de Peso
+        const activeStage = getActiveRoadmapStage();
+        const phaseSelect = document.getElementById('weightPhaseInput');
+        if (phaseSelect && activeStage && WEIGHT_PHASES.includes(activeStage.phaseType)) {
+          phaseSelect.value = activeStage.phaseType;
+        }
 
         state.days = Object.fromEntries(dailyLogs.map(row => [row.log_date, {
           phaseId: row.phase_id,
@@ -1079,6 +1272,43 @@
       setSyncIndicator('ok', 'Cloud OK');
     }
 
+    async function persistRoadmapCloud() {
+      if (!currentUser || !hasRoadmapTable) return;
+      const userId = currentUser.id;
+      setSyncIndicator('saving', 'Guardando...');
+      const nowIso = new Date().toISOString();
+
+      const existing = await selectAll('gea_roadmap', 'id');
+      const rows = state.roadmap.map(r => ({
+        user_id: userId,
+        id: r.id,
+        phase_type: r.phaseType,
+        title: r.title,
+        start_date: r.startDate,
+        end_date: r.endDate,
+        start_weight: r.startWeight ?? null,
+        target_weight: r.targetWeight ?? null,
+        monthly_rate: r.monthlyRate ?? null,
+        description: r.description || '',
+        updated_at: nowIso
+      }));
+
+      if (rows.length) {
+        throwCloudError(await supabase.from('gea_roadmap').upsert(rows), 'Error guardando Hoja de Ruta');
+      }
+
+      const currentIds = new Set(state.roadmap.map(r => r.id));
+      const staleIds = existing.map(r => r.id).filter(id => !currentIds.has(id));
+      if (staleIds.length) {
+        throwCloudError(
+          await supabase.from('gea_roadmap').delete().eq('user_id', userId).in('id', staleIds),
+          'Error eliminando etapa de Hoja de Ruta'
+        );
+      }
+
+      setSyncIndicator('ok', 'Cloud OK');
+    }
+
     async function persistTrainingCloud() {
       if (!currentUser || !hasNewTables) return;
       const userId = currentUser.id;
@@ -1113,7 +1343,7 @@
         exercise_id: lg.exerciseId,
         log_date: lg.date,
         weight_text: lg.weightText,
-        note: lg.note || '',
+        note: cleanExerciseLogNote(lg.note),
         updated_at: nowIso
       }));
 
@@ -1161,6 +1391,7 @@
         pendingSaveTypes.clear();
         saveQueue = saveQueue.then(async () => {
           if (pending.has('config')) await persistConfigCloud();
+          if (pending.has('roadmap')) await persistRoadmapCloud();
           if (pending.has('training')) await persistTrainingCloud();
           if (pending.has('logs')) await persistLogsCloud();
         }).catch(error => {
@@ -1244,6 +1475,7 @@
         pullRefreshRunning ||
         window.scrollY > 0 ||
         !document.getElementById('modalOverlay').classList.contains('hidden') ||
+        !document.getElementById('confirmOverlay').classList.contains('hidden') ||
         ['INPUT', 'TEXTAREA', 'SELECT', 'BUTTON'].includes(event.target.tagName)
       ) return;
       pullStartY = event.touches[0].clientY;
@@ -1388,21 +1620,6 @@
       renderHoy();
     };
 
-    function formatSpanishDateLabel(isoDate) {
-      const [y, m, d] = isoDate.split('-').map(Number);
-      const dt = new Date(y, m - 1, d);
-      const prefix = isoDate === getLocalISODate() ? 'Hoy · ' : '';
-      return prefix + dt.toLocaleDateString('es-ES', { weekday: 'short', day: 'numeric', month: 'short' });
-    }
-
-    function formatSpanishShortDate(isoDate) {
-      if (!isoDate) return 'Sin fecha';
-      const [y, m, d] = isoDate.split('-').map(Number);
-      const dt = new Date(y, m - 1, d || 1);
-      if (Number.isNaN(dt.getTime())) return 'Sin fecha';
-      return dt.toLocaleDateString('es-ES', { month: 'short', year: '2-digit' });
-    }
-
     function renderHoy() {
       const rec = ensureDayRecord(state.currentDate);
       const phase = getPhaseById(rec.phaseId);
@@ -1424,7 +1641,7 @@
               ? 'bg-geaYellow text-geaNavy border-geaYellow font-extrabold shadow-md shadow-geaYellow/20'
               : 'bg-[#040B1A]/70 text-slate-300 border-white/10 hover:border-geaYellow/40 font-semibold'
           }">
-            <div class="text-xs truncate">${ph.name.replace('Día de ', '')}</div>
+            <div class="text-xs truncate">${escapeHtml(ph.name.replace('Día de ', ''))}</div>
             <div class="text-[10px] font-mono ${active ? 'text-geaNavy/80' : 'text-slate-400'}">${ph.kcal} kcal</div>
           </button>
         `;
@@ -1497,7 +1714,6 @@
         </div>
       `;
 
-      // Suplementos desde Supabase
       const totalSupps = state.supplements.length;
       const doneCount = state.supplements.filter(s => rec.supplements[s.id]).length;
       document.getElementById('suppBadgeCount').textContent = `${doneCount}/${totalSupps}`;
@@ -1512,7 +1728,7 @@
       const suppBody = document.getElementById('supplementsBody');
       suppBody.classList.toggle('hidden', !state.supplementsOpen);
       suppBody.innerHTML = totalSupps === 0
-        ? `<p class="text-xs text-slate-400 italic py-2">Ejecuta el SQL v2 o añade suplementos desde Perfil → Fases.</p>`
+        ? `<p class="text-xs text-slate-400 italic py-2">Añade tus suplementos desde Perfil → Fases.</p>`
         : state.supplements.map(s => {
             const checked = !!rec.supplements[s.id];
             return `
@@ -1524,19 +1740,17 @@
                     ${checked ? '<i class="fa-solid fa-check text-xs"></i>' : ''}
                   </div>
                   <div>
-                    <div class="text-xs font-semibold ${checked ? 'line-through text-slate-300' : 'text-white'}">${s.name}</div>
-                    <div class="text-[10px] text-geaYellow font-mono">${s.timing}</div>
+                    <div class="text-xs font-semibold ${checked ? 'line-through text-slate-300' : 'text-white'}">${escapeHtml(s.name)}</div>
+                    <div class="text-[10px] text-geaYellow font-mono">${escapeHtml(s.timing)}</div>
                   </div>
                 </div>
               </button>
             `;
           }).join('');
 
-      // Botón global expandir/colapsar comidas
       const anyExpanded = MEAL_SLOTS.some(s => !state.collapsedMeals[s.key]);
       document.getElementById('toggleAllMealsBtn').textContent = anyExpanded ? 'Colapsar todas' : 'Expandir todas';
 
-      // Ventanas de comidas colapsables: Desayuno, Comida, Pre-entreno, Post-entreno, Cena
       document.getElementById('mealsContainer').innerHTML = MEAL_SLOTS.map(slot => {
         const items = rec.meals[slot.key] || [];
         const isCollapsed = !!state.collapsedMeals[slot.key];
@@ -1563,8 +1777,8 @@
                   const m = calcItemMacros(it);
                   return `
                     <div class="grid grid-cols-12 px-2.5 py-2 items-center text-xs hover:bg-white/5">
-                      <button onclick="window.openEditMealItemModal('${slot.key}', ${idx})" class="col-span-5 text-left pr-1">
-                        <div class="font-semibold text-white leading-tight truncate">${it.name}</div>
+                      <button onclick="window.openEditMealItemModal('${slot.key}', ${idx})" class="col-span-5 text-left pr-1 min-w-0">
+                        <div class="font-semibold text-white leading-tight truncate">${escapeHtml(it.name)}</div>
                         <div class="text-[10px] font-mono text-geaYellow">${it.grams}g <i class="fa-solid fa-pen text-[8px] ml-0.5 opacity-70"></i></div>
                       </button>
                       <div onclick="window.openEditMealItemModal('${slot.key}', ${idx})" class="col-span-5 grid grid-cols-4 text-right font-mono text-[11px] text-slate-200 cursor-pointer">
@@ -1627,7 +1841,6 @@
       }).join('');
     }
 
-    // Añadir alimento individual a una comida
     window.openAddFoodToMealModal = function(mealKey) {
       const slot = MEAL_SLOTS.find(s => s.key === mealKey);
       window.openModal(
@@ -1649,7 +1862,7 @@
 
     window.filterModalFoodList = function(mealKey) {
       const q = normalizeSearchText(document.getElementById('modalFoodSearch')?.value);
-      const filtered = state.foods.filter(f =>
+      const filtered = sortByNameES(state.foods).filter(f =>
         normalizeSearchText(f.name).includes(q) || normalizeSearchText(f.cat).includes(q)
       );
       const container = document.getElementById('modalFoodResults');
@@ -1660,7 +1873,7 @@
         : filtered.map(f => `
           <div class="p-2.5 rounded-xl bg-[#040B1A] border border-white/10 flex items-center justify-between gap-2">
             <div class="min-w-0 flex-1">
-              <div class="font-bold text-xs text-white truncate">${f.name}</div>
+              <div class="font-bold text-xs text-white truncate">${escapeHtml(f.name)}</div>
               <div class="text-[10px] font-mono text-slate-400">100g: ${f.p}P · ${f.c}C · ${f.g}G · ${f.kcal}kcal</div>
             </div>
             <div class="flex items-center gap-1.5 shrink-0">
@@ -1705,9 +1918,10 @@
 
     window.openAddPackToMealModal = function(mealKey) {
       const slot = MEAL_SLOTS.find(s => s.key === mealKey);
-      const html = state.packs.length === 0
+      const sortedPacks = sortByNameES(state.packs);
+      const html = sortedPacks.length === 0
         ? '<p class="text-xs text-slate-400 italic py-4 text-center">No hay packs configurados en Despensa.</p>'
-        : state.packs.map(pk => {
+        : sortedPacks.map(pk => {
             let p = 0, c = 0, g = 0, k = 0;
             pk.items.forEach(pi => {
               const fd = state.foods.find(x => x.id === pi.foodId);
@@ -1718,8 +1932,8 @@
             });
             return `
               <div class="p-3 rounded-xl bg-[#040B1A] border border-white/10 flex items-center justify-between gap-2">
-                <div>
-                  <div class="font-bold text-xs text-white">${pk.name}</div>
+                <div class="min-w-0">
+                  <div class="font-bold text-xs text-white truncate">${escapeHtml(pk.name)}</div>
                   <div class="text-[10px] font-mono text-geaYellow mt-0.5">${round1(p)}P · ${round1(c)}C · ${round1(g)}G · ${round0(k)} kcal</div>
                   <div class="text-[10px] text-slate-400 mt-0.5">${pk.items.length} ingredientes desglosables</div>
                 </div>
@@ -1766,13 +1980,13 @@
 
       const quickPresets = item.name.toLowerCase().includes('claras')
         ? `<div class="flex gap-2 mt-2">
-             <button onclick="document.getElementById('editItemGramsInput').value=65" class="px-2.5 py-1 rounded-lg bg-white/10 text-xs font-mono text-geaYellow">65g (2 claras)</button>
-             <button onclick="document.getElementById('editItemGramsInput').value=130" class="px-2.5 py-1 rounded-lg bg-white/10 text-xs font-mono text-geaYellow">130g (4 claras)</button>
+             <button type="button" onclick="document.getElementById('editItemGramsInput').value=65" class="px-2.5 py-1 rounded-lg bg-white/10 text-xs font-mono text-geaYellow">65g (2 claras)</button>
+             <button type="button" onclick="document.getElementById('editItemGramsInput').value=130" class="px-2.5 py-1 rounded-lg bg-white/10 text-xs font-mono text-geaYellow">130g (4 claras)</button>
            </div>`
         : '';
 
       window.openModal(
-        `Ajustar Ración · <span class="text-geaYellow">${item.name}</span>`,
+        `Ajustar Ración · <span class="text-geaYellow">${escapeHtml(item.name)}</span>`,
         `
         <div class="space-y-3">
           <div>
@@ -1782,7 +1996,7 @@
           </div>
           <div class="flex gap-2">
             <button onclick="window.saveMealItemGrams('${mealKey}', ${idx})" class="flex-1 py-2.5 rounded-xl bg-geaYellow text-geaNavy font-extrabold text-xs">Guardar gramos</button>
-            <button onclick="window.removeMealItem('${mealKey}', ${idx}); window.closeModal();" class="px-4 py-2.5 rounded-xl bg-geaRed/20 text-geaRed font-bold text-xs">Eliminar</button>
+            <button onclick="window.removeMealItem('${mealKey}', ${idx}, true)" class="px-4 py-2.5 rounded-xl bg-geaRed/20 text-geaRed font-bold text-xs">Eliminar</button>
           </div>
         </div>
         `
@@ -1802,15 +2016,27 @@
       }
     };
 
-    window.removeMealItem = function(mealKey, idx) {
+    window.removeMealItem = function(mealKey, idx, fromModal = false) {
       const rec = ensureDayRecord(state.currentDate);
-      rec.meals[mealKey].splice(idx, 1);
-      scheduleSave('logs');
-      renderHoy();
+      const item = rec.meals[mealKey]?.[idx];
+      if (!item) return;
+      const slotLabel = MEAL_SLOTS.find(s => s.key === mealKey)?.label || mealKey;
+
+      window.askConfirm(
+        'Eliminar alimento',
+        `¿Seguro que quieres quitar «${item.name} (${item.grams}g)» de ${slotLabel}?`,
+        () => {
+          rec.meals[mealKey].splice(idx, 1);
+          if (fromModal) window.closeModal();
+          scheduleSave('logs');
+          renderHoy();
+          showToast('Alimento eliminado de la comida');
+        }
+      );
     };
 
     // =========================================================
-    // 5. CUADRE GENERAL CON ALIMENTOS DE LA DESPENSA
+    // 5. CUADRE GENERAL Y PERI-ENTRENO
     // =========================================================
 
     window.openBalanceChooserModal = function() {
@@ -2004,7 +2230,7 @@
         ? suggestions.map((suggestion, index) => {
             const macros = suggestion.macros;
             const entries = suggestion.entries.map(entry =>
-              `<span class="px-2 py-1 rounded-lg bg-white/10 text-slate-200">${entry.food.name} <strong class="text-geaYellow">${entry.grams}g</strong></span>`
+              `<span class="px-2 py-1 rounded-lg bg-white/10 text-slate-200">${escapeHtml(entry.food.name)} <strong class="text-geaYellow">${entry.grams}g</strong></span>`
             ).join('');
             return `
               <div class="p-3 rounded-xl bg-[#040B1A] border border-white/10 space-y-2.5">
@@ -2049,6 +2275,7 @@
       const rec = ensureDayRecord(state.currentDate);
       suggestion.entries.forEach(entry => {
         rec.meals[mealKey].push({
+          uid: crypto.randomUUID(),
           foodId: entry.food.id,
           name: entry.food.name,
           grams: entry.grams,
@@ -2058,15 +2285,12 @@
           kcal100: entry.food.kcal
         });
       });
+      state.collapsedMeals[mealKey] = false;
       scheduleSave('logs');
       window.closeModal();
       renderHoy();
       showToast(`Sugerencia añadida a ${getMealSlotLabel(mealKey)}`);
     };
-
-    // =========================================================
-    // 6. AUTOCUADRE INVERSO PERI-ENTRENO (USANDO ALIMENTOS BD)
-    // =========================================================
 
     window.openAutocuadreModal = function() {
       const rec = ensureDayRecord(state.currentDate);
@@ -2101,7 +2325,6 @@
 
       if (phase.isRest) {
         const pbGrams = (fCacahuete && remG >= 8) ? Math.min(32, Math.max(0, Math.round((remG - 1) / (fCacahuete.g / 100)))) : 0;
-        const pbFat = fCacahuete ? pbGrams * (fCacahuete.g / 100) : 0;
         const pbProt = fCacahuete ? pbGrams * (fCacahuete.p / 100) : 0;
         const pbCarb = fCacahuete ? pbGrams * (fCacahuete.c / 100) : 0;
 
@@ -2115,19 +2338,16 @@
 
         explanation = 'Día de Descanso: sin Pre-entreno. Se formula toma de cuadre respetando estrictamente el techo de grasas.';
       } else {
-        // 1. Crema de cacahuete en Pre-entreno (15-25g estándar si las grasas libres lo permiten)
         let pbGrams = 0;
         if (fCacahuete && remG > 5) {
           pbGrams = Math.min(25, Math.max(0, Math.round((remG - 2.5) / (fCacahuete.g / 100))));
           if (pbGrams < 10 && remG < 7) pbGrams = 0;
         }
 
-        // 2. Banana en Pre-entreno
         const useBanana = (fBanana && remC >= 65) ? fBanana.defGrams || 100 : 0;
         const bananaCarb = (fBanana && useBanana) ? (fBanana.c * useBanana / 100) : 0;
         const bananaProt = (fBanana && useBanana) ? (fBanana.p * useBanana / 100) : 0;
 
-        // 3. Crema de arroz en Pre-entreno (50-80g estándar)
         const pbCarb = fCacahuete ? pbGrams * (fCacahuete.c / 100) : 0;
         const pbProt = fCacahuete ? pbGrams * (fCacahuete.p / 100) : 0;
         const cAfterBanana = remC - bananaCarb - pbCarb;
@@ -2146,14 +2366,12 @@
         const preP = (preRice * (fCrema.p / 100)) + bananaProt + pbProt;
         const preC = (preRice * (fCrema.c / 100)) + bananaCarb + pbCarb;
 
-        // 4. Post-entreno: Proteína con agua (30-50g estándar siempre que encaje en la proteína restante)
         const pLeftPost = remP - preP;
         let wheyGrams = 0;
         if (pLeftPost >= 8) {
           wheyGrams = Math.min(50, Math.round(pLeftPost / (fWhey.p / 100)));
         }
 
-        // 5. Recarga de carbohidratos Post-entreno si quedan hidratos pendientes (ej. Pádel / Fuerza alta)
         const cLeftPost = remC - preC - (wheyGrams * (fWhey.c / 100));
         let postRice = 0;
         let postDates = 0;
@@ -2170,7 +2388,7 @@
         if (postDates > 0 && fDatiles) postPlan.push({ food: fDatiles, grams: postDates });
 
         explanation = pbGrams === 0
-          ? 'Techo de grasas cubierto en comidas principales: RepEat bloquea crema de cacahuete (0g) y prioriza hidratos limpios y proteína con agua.'
+          ? 'Techo de grasas cubierto en comidas principales: se bloquea crema de cacahuete (0g) y se priorizan hidratos limpios y proteína con agua.'
           : 'Cálculo inverso calibrado sobre Desayuno, Comida y Cena protegiendo el límite de grasas.';
       }
 
@@ -2178,7 +2396,7 @@
 
       const renderPlanList = (arr) => arr.length === 0
         ? '<p class="text-xs text-slate-400 italic">0g necesarios (cubierto con comidas principales)</p>'
-        : arr.map(x => `<div class="flex justify-between text-xs py-1 border-b border-white/5"><span class="text-white">${x.food.name}</span><span class="font-mono font-bold text-geaYellow">${x.grams}g</span></div>`).join('');
+        : arr.map(x => `<div class="flex justify-between text-xs py-1 border-b border-white/5"><span class="text-white">${escapeHtml(x.food.name)}</span><span class="font-mono font-bold text-geaYellow">${x.grams}g</span></div>`).join('');
 
       window.openModal(
         '<i class="fa-solid fa-wand-magic-sparkles text-geaYellow mr-1.5"></i> Autocuadre Peri-Entreno RepEat',
@@ -2236,7 +2454,7 @@
     };
 
     // =========================================================
-    // 6. VISTA 2: DESPENSA (ALIMENTOS + PACKS)
+    // 6. VISTA 2: DESPENSA (ALIMENTOS Y PACKS ORDENADOS A-Z)
     // =========================================================
 
     window.switchPantrySubtab = function(sub) {
@@ -2279,7 +2497,7 @@
       }).join('');
 
       const q = normalizeSearchText(document.getElementById('pantrySearchInput')?.value);
-      const list = state.foods.filter(f => {
+      const list = sortByNameES(state.foods).filter(f => {
         const matchCat = state.selectedCategory === 'Todos' || f.cat === state.selectedCategory;
         const matchQ = !q || normalizeSearchText(f.name).includes(q);
         return matchCat && matchQ;
@@ -2289,8 +2507,8 @@
         <div class="gea-card rounded-2xl p-3 flex items-center justify-between gap-2">
           <div class="min-w-0 flex-1">
             <div class="flex items-center gap-2">
-              <span class="font-bold text-xs sm:text-sm text-white truncate">${f.name}</span>
-              <span class="text-[10px] px-1.5 py-0.5 rounded bg-white/10 text-slate-300 shrink-0">${f.cat}</span>
+              <span class="font-bold text-xs sm:text-sm text-white truncate">${escapeHtml(f.name)}</span>
+              <span class="text-[10px] px-1.5 py-0.5 rounded bg-white/10 text-slate-300 shrink-0">${escapeHtml(f.cat)}</span>
             </div>
             <div class="text-[11px] font-mono text-slate-300 mt-1">
               100g: <span class="text-white">${f.p}P</span> · <span class="text-white">${f.c}C</span> · <span class="text-white">${f.g}G</span> · <span class="text-geaYellow font-bold">${f.kcal} kcal</span>
@@ -2319,7 +2537,7 @@
         <div class="space-y-3">
           <div>
             <label class="text-xs text-slate-300 block mb-1">Nombre del alimento</label>
-            <input id="fEditName" type="text" value="${f.name}" placeholder="Ej. Solomillo de pavo" class="w-full px-3 py-2 rounded-xl bg-[#040B1A] border border-white/15 text-xs text-white" />
+            <input id="fEditName" type="text" value="${escapeHtml(f.name)}" placeholder="Ej. Solomillo de pavo" class="w-full px-3 py-2 rounded-xl bg-[#040B1A] border border-white/15 text-xs text-white" />
           </div>
           <div class="grid grid-cols-2 gap-2.5">
             <div>
@@ -2384,8 +2602,9 @@
         const idx = state.foods.findIndex(x => x.id === existingId);
         if (idx >= 0) state.foods[idx] = obj;
       } else {
-        state.foods.unshift(obj);
+        state.foods.push(obj);
       }
+      state.foods = sortByNameES(state.foods);
       window.closeModal();
       scheduleSave('config');
       renderDespensa();
@@ -2393,28 +2612,37 @@
     };
 
     window.deleteFood = function(foodId) {
-      state.foods = state.foods.filter(x => x.id !== foodId);
-      scheduleSave('config');
-      renderDespensa();
-      showToast('Alimento eliminado');
+      const food = state.foods.find(x => x.id === foodId);
+      if (!food) return;
+      window.askConfirm(
+        'Eliminar alimento',
+        `¿Seguro que quieres eliminar «${food.name}» de tu despensa?`,
+        () => {
+          state.foods = state.foods.filter(x => x.id !== foodId);
+          scheduleSave('config');
+          renderDespensa();
+          showToast('Alimento eliminado');
+        }
+      );
     };
 
     function renderPantryPacks() {
-      document.getElementById('pantryPacksList').innerHTML = state.packs.map(pk => {
+      const sortedPacks = sortByNameES(state.packs);
+      document.getElementById('pantryPacksList').innerHTML = sortedPacks.map(pk => {
         let p = 0, c = 0, g = 0, k = 0;
         const ingNames = pk.items.map(pi => {
           const fd = state.foods.find(x => x.id === pi.foodId);
           if (!fd) return '';
           const f = pi.grams / 100;
           p += fd.p * f; c += fd.c * f; g += fd.g * f; k += fd.kcal * f;
-          return `${fd.name} (${pi.grams}g)`;
+          return `${escapeHtml(fd.name)} (${pi.grams}g)`;
         }).filter(Boolean);
 
         return `
           <div class="gea-card rounded-2xl p-3.5 space-y-2">
             <div class="flex items-start justify-between gap-2">
-              <div>
-                <h4 class="font-extrabold text-xs sm:text-sm text-white">${pk.name}</h4>
+              <div class="min-w-0">
+                <h4 class="font-extrabold text-xs sm:text-sm text-white truncate">${escapeHtml(pk.name)}</h4>
                 <p class="text-[11px] font-mono text-geaYellow mt-0.5">
                   ${round1(p)}g P · ${round1(c)}g C · ${round1(g)}g G · <strong>${round0(k)} kcal</strong>
                 </p>
@@ -2437,47 +2665,57 @@
     window.openPackEditorModal = function(packId = null) {
       const existing = packId ? state.packs.find(x => x.id === packId) : null;
       window._draftPack = existing ? structuredClone(existing) : { id: '', name: '', items: [] };
+      window._draftPackSelectedFoodId = '';
       renderPackEditorModalContent();
     };
 
     function renderPackEditorModalContent() {
       const pk = window._draftPack;
+      const sortedFoods = sortByNameES(state.foods);
+      const selectedFood = sortedFoods.find(f => f.id === window._draftPackSelectedFoodId) || sortedFoods[0];
+
       const itemsHtml = pk.items.length === 0
         ? '<p class="text-xs text-slate-400 italic py-2">Añade ingredientes desde el selector inferior.</p>'
         : pk.items.map((it, idx) => {
             const fd = state.foods.find(x => x.id === it.foodId);
             return `
-              <div class="flex items-center justify-between gap-2 py-1.5 border-b border-white/10 text-xs">
-                <span class="text-white truncate flex-1">${fd ? fd.name : it.foodId}</span>
-                <input type="number" value="${it.grams}" onchange="window.updateDraftPackItemGrams(${idx}, this.value)" class="w-16 px-2 py-1 rounded bg-[#040B1A] border border-white/20 text-center font-mono text-geaYellow" />
-                <span class="text-[10px] text-slate-400">g</span>
-                <button onclick="window.removeDraftPackItem(${idx})" class="text-geaRed px-1.5"><i class="fa-solid fa-xmark"></i></button>
+              <div class="grid grid-cols-[minmax(0,1fr)_4.25rem_1rem_1.75rem] items-center gap-1.5 py-1.5 border-b border-white/10 text-xs">
+                <span class="text-white truncate">${escapeHtml(fd ? fd.name : it.foodId)}</span>
+                <input type="number" value="${it.grams}" onchange="window.updateDraftPackItemGrams(${idx}, this.value)" class="w-full min-w-0 px-2 py-1 rounded bg-[#040B1A] border border-white/20 text-center font-mono text-geaYellow" />
+                <span class="text-[10px] text-slate-400 text-center">g</span>
+                <button type="button" onclick="window.removeDraftPackItem(${idx})" class="w-7 h-7 rounded-lg bg-geaRed/15 text-geaRed flex items-center justify-center">
+                  <i class="fa-solid fa-trash-can text-[10px]"></i>
+                </button>
               </div>
             `;
           }).join('');
 
-      const foodOptions = state.foods.map(f => `<option value="${f.id}">${f.name} (${f.defGrams}g)</option>`).join('');
+      const foodOptions = sortedFoods.map(f =>
+        `<option value="${f.id}" ${selectedFood && f.id === selectedFood.id ? 'selected' : ''}>${escapeHtml(f.name)} (${f.defGrams}g)</option>`
+      ).join('');
 
       window.openModal(
-        pk.id ? 'Editar Pack / Combo' : 'Nuevo Pack Personalizado',
+        pk.id ? 'Editar Pack' : 'Nuevo Pack Personalizado',
         `
         <div class="space-y-3">
           <div>
             <label class="text-xs text-slate-300 block mb-1">Nombre del Pack</label>
-            <input id="packDraftName" oninput="window._draftPack.name=this.value" type="text" value="${pk.name}" placeholder="Ej. Cena Salmón + Tallarines" class="w-full px-3 py-2 rounded-xl bg-[#040B1A] border border-white/15 text-xs text-white" />
+            <input id="packDraftName" oninput="window._draftPack.name=this.value" type="text" value="${escapeHtml(pk.name)}" placeholder="Ej. Cena Salmón + Tallarines" class="w-full px-3 py-2 rounded-xl bg-[#040B1A] border border-white/15 text-xs text-white" />
           </div>
-          <div class="p-3 rounded-xl bg-[#040B1A] border border-white/10 space-y-1 max-h-48 overflow-y-auto">
+          <div class="p-3 rounded-xl bg-[#040B1A] border border-white/10 space-y-1 max-h-48 overflow-y-auto overflow-x-hidden">
             <div class="text-[10px] uppercase font-bold text-slate-400">Ingredientes del Pack</div>
             ${itemsHtml}
           </div>
-          <div class="p-2.5 rounded-xl bg-white/5 border border-white/10 space-y-2">
+          <div class="p-2.5 rounded-xl bg-white/5 border border-white/10 space-y-2 overflow-hidden">
             <div class="text-[11px] font-semibold text-slate-300">Añadir ingrediente</div>
-            <div class="flex gap-2">
-              <select id="packAddFoodSelect" onchange="window.syncPackFoodDefaultGrams()" class="flex-1 px-2.5 py-2 rounded-xl bg-[#040B1A] border border-white/15 text-xs text-white">
+            <div class="grid grid-cols-[minmax(0,1fr)_4.25rem_2.5rem] items-center gap-2 w-full">
+              <select id="packAddFoodSelect" onchange="window.syncPackFoodDefaultGrams()" class="w-full min-w-0 h-10 px-2.5 rounded-xl bg-[#040B1A] border border-white/15 text-xs text-white truncate focus:border-geaYellow focus:outline-none">
                 ${foodOptions}
               </select>
-              <input id="packAddFoodGrams" type="number" value="${state.foods[0]?.defGrams || 100}" class="w-16 px-2 py-2 rounded-xl bg-[#040B1A] border border-white/15 text-xs font-mono text-center text-white" />
-              <button onclick="window.addDraftPackIngredient()" class="px-3 py-2 rounded-xl bg-white/15 text-geaYellow font-bold text-xs">+</button>
+              <input id="packAddFoodGrams" type="number" value="${selectedFood?.defGrams || 100}" class="w-full min-w-0 h-10 px-2 rounded-xl bg-[#040B1A] border border-white/15 text-xs font-mono text-center text-white focus:border-geaYellow focus:outline-none" />
+              <button type="button" onclick="window.addDraftPackIngredient()" class="w-10 h-10 rounded-xl bg-geaYellow text-geaNavy font-extrabold text-xs flex items-center justify-center shrink-0 active:scale-95" aria-label="Añadir ingrediente">
+                <i class="fa-solid fa-plus"></i>
+              </button>
             </div>
           </div>
           <button onclick="window.saveDraftPack()" class="w-full py-2.5 rounded-xl bg-geaYellow text-geaNavy font-extrabold text-xs">
@@ -2490,6 +2728,7 @@
 
     window.syncPackFoodDefaultGrams = function() {
       const fid = document.getElementById('packAddFoodSelect')?.value;
+      window._draftPackSelectedFoodId = fid || '';
       const fd = state.foods.find(x => x.id === fid);
       if (fd) document.getElementById('packAddFoodGrams').value = fd.defGrams;
     };
@@ -2498,6 +2737,7 @@
       const fid = document.getElementById('packAddFoodSelect')?.value;
       const g = Number(document.getElementById('packAddFoodGrams')?.value || 100);
       if (!fid || g <= 0) return;
+      window._draftPackSelectedFoodId = fid;
       window._draftPack.items.push({ foodId: fid, grams: g });
       renderPackEditorModalContent();
     };
@@ -2507,21 +2747,35 @@
     };
 
     window.removeDraftPackItem = function(idx) {
-      window._draftPack.items.splice(idx, 1);
-      renderPackEditorModalContent();
+      const item = window._draftPack.items[idx];
+      if (!item) return;
+      const fd = state.foods.find(x => x.id === item.foodId);
+      const itemName = fd ? fd.name : item.foodId;
+      window.askConfirm(
+        'Quitar ingrediente',
+        `¿Seguro que quieres quitar «${itemName}» de este pack?`,
+        () => {
+          window._draftPack.items.splice(idx, 1);
+          renderPackEditorModalContent();
+        }
+      );
     };
 
     window.saveDraftPack = function() {
       const pk = window._draftPack;
       pk.name = (document.getElementById('packDraftName')?.value || pk.name || '').trim();
-      if (!pk.name || pk.items.length === 0) return;
+      if (!pk.name || pk.items.length === 0) {
+        showToast('Indica nombre y al menos 1 ingrediente');
+        return;
+      }
       if (pk.id) {
         const idx = state.packs.findIndex(x => x.id === pk.id);
         if (idx >= 0) state.packs[idx] = pk;
       } else {
         pk.id = 'pk_' + Date.now();
-        state.packs.unshift(pk);
+        state.packs.push(pk);
       }
+      state.packs = sortByNameES(state.packs);
       window.closeModal();
       scheduleSave('config');
       renderDespensa();
@@ -2529,10 +2783,18 @@
     };
 
     window.deletePack = function(packId) {
-      state.packs = state.packs.filter(x => x.id !== packId);
-      scheduleSave('config');
-      renderDespensa();
-      showToast('Pack eliminado');
+      const pack = state.packs.find(x => x.id === packId);
+      if (!pack) return;
+      window.askConfirm(
+        'Eliminar pack',
+        `¿Seguro que quieres eliminar el pack «${pack.name}»?`,
+        () => {
+          state.packs = state.packs.filter(x => x.id !== packId);
+          scheduleSave('config');
+          renderDespensa();
+          showToast('Pack eliminado');
+        }
+      );
     };
 
     // =========================================================
@@ -2630,7 +2892,7 @@
           }">
             <div class="w-full flex items-center justify-between px-0.5">
               <span class="text-[11px] font-bold ${isSelected ? 'text-geaYellow' : 'text-white'}">${day}</span>
-              ${hasLog && ph ? `<span class="text-[9px] font-mono px-1 rounded bg-white/10 text-geaYellow">${ph.code || ph.name[0]}</span>` : ''}
+              ${hasLog && ph ? `<span class="text-[9px] font-mono px-1 rounded bg-white/10 text-geaYellow">${escapeHtml(ph.code || ph.name[0])}</span>` : ''}
             </div>
             ${hasLog ? `
               <div class="flex items-center gap-1">
@@ -2666,7 +2928,7 @@
         const mealSummaries = MEAL_SLOTS.map(s => {
           const list = selRec.meals[s.key] || [];
           if (!list.length) return '';
-          const names = list.map(i => `${i.name} (${i.grams}g)`).join(', ');
+          const names = list.map(i => `${escapeHtml(i.name)} (${i.grams}g)`).join(', ');
           return `<div class="text-xs"><span class="text-geaYellow font-semibold">${s.label}:</span> <span class="text-slate-300">${names}</span></div>`;
         }).filter(Boolean).join('');
 
@@ -2674,7 +2936,7 @@
           <div class="flex items-center justify-between border-b border-white/10 pb-2.5">
             <div>
               <h4 class="font-extrabold text-sm text-white capitalize">${formatSpanishDateLabel(selIso)}</h4>
-              <span class="text-[11px] text-geaYellow font-mono">${selPhase.name}</span>
+              <span class="text-[11px] text-geaYellow font-mono">${escapeHtml(selPhase.name)}</span>
             </div>
             <button onclick="window.jumpToDayInHoy('${selIso}')" class="px-3 py-2 rounded-xl bg-geaYellow text-geaNavy font-extrabold text-xs">
               Editar día
@@ -2692,7 +2954,7 @@
     }
 
     // =========================================================
-    // 8. VISTA 4: PESO Y CURVA ANTROPOMÉTRICA
+    // 8. VISTA 4: PESO CONECTADO DINÁMICAMENTE A HOJA DE RUTA
     // =========================================================
 
     function renderPeso() {
@@ -2700,32 +2962,56 @@
       if (!dateInput.value) dateInput.value = getLocalISODate();
 
       const sorted = [...state.weights].sort((a, b) => a.date.localeCompare(b.date));
-      const plan = state.weightPlan || {};
-      const first = sorted[0] || {
-        weight: Number(plan.startWeight || 0),
-        date: plan.startDate || getLocalISODate()
-      };
-      const latest = sorted[sorted.length - 1] || first;
+      const activeStage = getActiveRoadmapStage();
 
-      const gained = round1(latest.weight - first.weight);
-      const daysElapsed = Math.max(1, (new Date(latest.date) - new Date(first.date)) / (1000 * 60 * 60 * 24));
-      const monthlyRate = sorted.length > 1 ? round1((gained / daysElapsed) * 30.44) : 0;
+      const stageWeights = activeStage
+        ? sorted.filter(w => w.date >= activeStage.startDate && w.date <= activeStage.endDate)
+        : sorted;
 
-      const goalDate = plan.goalDate || latest.date;
-      const daysToGoal = Math.max(0, (new Date(goalDate) - new Date(latest.date)) / (1000 * 60 * 60 * 24));
+      const baseWeight = Number(
+        activeStage?.startWeight
+        ?? stageWeights[0]?.weight
+        ?? sorted[0]?.weight
+        ?? 0
+      );
+      const baseDate = activeStage?.startDate || stageWeights[0]?.date || sorted[0]?.date || getLocalISODate();
+      const latest = sorted[sorted.length - 1] || { weight: baseWeight, date: baseDate };
+
+      const gained = round1(latest.weight - baseWeight);
+      const daysElapsed = Math.max(1, (new Date(latest.date) - new Date(baseDate)) / 86400000);
+      const monthlyRate = (sorted.length > 0 && latest.date > baseDate)
+        ? round1((gained / daysElapsed) * 30.44)
+        : 0;
+
+      const goalDate = activeStage?.endDate || latest.date;
+      const daysToGoal = Math.max(0, (new Date(goalDate) - new Date(latest.date)) / 86400000);
       const projectedGoal = round1(latest.weight + (monthlyRate / 30.44) * daysToGoal);
+
       const latestWeightLabel = sorted.length ? latest.weight.toFixed(1) : '—';
-      const latestDateLabel = sorted.length ? latest.date : 'Sin registros';
+      const latestDateLabel = sorted.length ? formatDateDDMMYYYY(latest.date) : 'Sin registros';
       const gainedLabel = sorted.length ? `${gained >= 0 ? '+' : ''}${gained}` : '—';
-      const goalWeightLabel = Number(plan.goalWeight) ? Number(plan.goalWeight).toFixed(1) : '—';
-      const monthlyTarget = Number(plan.monthlyTarget || 0);
+      const goalWeightVal = activeStage?.targetWeight;
+      const goalWeightLabel = (goalWeightVal !== null && goalWeightVal !== undefined && !Number.isNaN(Number(goalWeightVal)))
+        ? Number(goalWeightVal).toFixed(1)
+        : '—';
+
+      let monthlyTarget = activeStage?.monthlyRate;
+      if ((monthlyTarget === null || monthlyTarget === undefined || Number.isNaN(Number(monthlyTarget))) && activeStage && goalWeightLabel !== '—' && baseWeight > 0) {
+        const totalStageDays = Math.max(1, (new Date(activeStage.endDate) - new Date(activeStage.startDate)) / 86400000);
+        monthlyTarget = round1(((Number(goalWeightVal) - baseWeight) / totalStageDays) * 30.44);
+      } else {
+        monthlyTarget = Number(monthlyTarget || 0);
+      }
 
       const summary = document.getElementById('weightPlanSummary');
-      summary.textContent = monthlyTarget || goalWeightLabel !== '—'
-        ? `Objetivo: ${monthlyTarget >= 0 ? '+' : ''}${monthlyTarget || 0} kg/mes → ${goalWeightLabel} kg (${formatSpanishShortDate(goalDate)})`
-        : 'Sin objetivo de peso configurado.';
+      if (activeStage) {
+        summary.textContent = `${activeStage.phaseType}: ${monthlyTarget >= 0 ? '+' : ''}${monthlyTarget} kg/mes → ${goalWeightLabel} kg (${formatDateDDMMYYYY(goalDate)})`;
+      } else {
+        summary.textContent = 'Configura una etapa en Perfil → Hoja de ruta para ver la proyección.';
+      }
+
       document.getElementById('weightGoalLegend').lastChild.textContent =
-        ` Senda Teórica${goalWeightLabel !== '—' ? ` (${goalWeightLabel} kg)` : ''}`;
+        ` Senda ${activeStage ? activeStage.phaseType : 'Teórica'}${goalWeightLabel !== '—' ? ` (${goalWeightLabel} kg)` : ''}`;
 
       document.getElementById('weightKpisGrid').innerHTML = `
         <div class="gea-card rounded-2xl p-3">
@@ -2734,38 +3020,42 @@
           <div class="text-[10px] text-slate-400 font-mono mt-0.5">Último: ${latestDateLabel}</div>
         </div>
         <div class="gea-card rounded-2xl p-3">
-          <div class="text-[10px] uppercase font-bold text-slate-400">Ganancia del periodo</div>
+          <div class="text-[10px] uppercase font-bold text-slate-400">Variación ${activeStage ? escapeHtml(activeStage.phaseType) : 'Etapa'}</div>
           <div class="font-mono text-xl font-extrabold text-geaGreen mt-0.5">${gainedLabel} <span class="text-xs font-normal text-slate-300">kg</span></div>
-          <div class="text-[10px] text-slate-400 font-mono mt-0.5">${sorted.length ? `Desde ${first.weight} kg` : 'Sin base disponible'}</div>
+          <div class="text-[10px] text-slate-400 font-mono mt-0.5">${baseWeight ? `Base: ${baseWeight} kg (${formatDateDDMMYYYY(baseDate)})` : 'Sin base disponible'}</div>
         </div>
         <div class="gea-card rounded-2xl p-3">
           <div class="text-[10px] uppercase font-bold text-slate-400">Ritmo Mensual Real</div>
           <div class="font-mono text-base font-extrabold text-white mt-0.5">${monthlyRate >= 0 ? '+' : ''}${monthlyRate} <span class="text-xs text-slate-400">kg/mes</span></div>
-          <div class="text-[10px] text-geaYellow font-mono mt-0.5">Target RepEat: ${monthlyTarget >= 0 ? '+' : ''}${monthlyTarget || 0} kg/mes</div>
+          <div class="text-[10px] text-geaYellow font-mono mt-0.5">Objetivo: ${monthlyTarget >= 0 ? '+' : ''}${monthlyTarget} kg/mes</div>
         </div>
         <div class="gea-card rounded-2xl p-3">
-          <div class="text-[10px] uppercase font-bold text-slate-400">Proyección ${formatSpanishShortDate(goalDate)}</div>
-          <div class="font-mono text-base font-extrabold text-sky-400 mt-0.5">${sorted.length ? projectedGoal : '—'} <span class="text-xs text-slate-400">kg</span></div>
-          <div class="text-[10px] text-slate-400 font-mono mt-0.5">Objetivo: ${goalWeightLabel} kg</div>
+          <div class="text-[10px] uppercase font-bold text-slate-400">Proyección ${activeStage ? formatSpanishShortDate(goalDate) : 'Meta'}</div>
+          <div class="font-mono text-base font-extrabold text-sky-400 mt-0.5">${(sorted.length && activeStage) ? projectedGoal : '—'} <span class="text-xs text-slate-400">kg</span></div>
+          <div class="text-[10px] text-slate-400 font-mono mt-0.5">${activeStage ? `${escapeHtml(activeStage.phaseType)} (${formatDateDDMMYYYY(goalDate)}): ${goalWeightLabel} kg` : 'Sin Hoja de Ruta'}</div>
         </div>
       `;
 
-      renderWeightSvgChart(sorted);
+      renderWeightSvgChart(sorted, activeStage);
 
       document.getElementById('weightEntriesCount').textContent = `${sorted.length} registros`;
       document.getElementById('weightHistoryList').innerHTML = [...sorted].reverse().map((w, idx, arr) => {
         const prev = arr[idx + 1];
         const diff = prev ? round1(w.weight - prev.weight) : 0;
         const diffStr = prev ? (diff >= 0 ? `+${diff}` : `${diff}`) : 'Base';
+        const phaseLabel = normalizeWeightPhase(w.phase || 'Volumen');
+        const phaseBadgeClass = getWeightPhaseBadgeClass(phaseLabel);
+
         return `
           <div class="py-2.5 flex items-center justify-between gap-2 text-xs">
-            <div>
-              <div class="flex items-center gap-2">
+            <div class="min-w-0">
+              <div class="flex flex-wrap items-center gap-1.5">
                 <span class="font-mono font-bold text-white text-sm">${w.weight.toFixed(1)} kg</span>
                 <span class="font-mono text-[10px] px-1.5 py-0.5 rounded bg-white/10 ${diff > 0 ? 'text-geaYellow' : 'text-slate-300'}">${diffStr}</span>
-                <span class="text-[10px] text-slate-400 font-mono">${w.date}</span>
+                <span class="text-[11px] text-slate-300 font-mono">${formatDateDDMMYYYY(w.date)}</span>
+                <span class="text-[10px] font-semibold px-2 py-0.5 rounded-md ${phaseBadgeClass}">${escapeHtml(phaseLabel)}</span>
               </div>
-              ${w.note ? `<p class="text-[11px] text-slate-400 mt-0.5">${w.note}</p>` : ''}
+              ${w.note ? `<p class="text-[11px] text-slate-400 mt-0.5">${escapeHtml(w.note)}</p>` : ''}
             </div>
             <button onclick="window.deleteWeightEntry('${w.id}')" class="w-7 h-7 rounded-lg bg-geaRed/15 text-geaRed flex items-center justify-center shrink-0">
               <i class="fa-solid fa-trash-can text-[11px]"></i>
@@ -2775,19 +3065,18 @@
       }).join('');
     }
 
-    function renderWeightSvgChart(sorted) {
+    function renderWeightSvgChart(sorted, activeStage) {
       const container = document.getElementById('weightChartContainer');
       if (!sorted.length) {
         container.innerHTML = '<p class="text-xs text-slate-400 p-4 text-center">Sin pesajes registrados en Supabase.</p>';
         return;
       }
-      const plan = state.weightPlan || {};
-      const planStartDate = plan.startDate || sorted[0].date;
+      const planStartDate = activeStage?.startDate || sorted[0].date;
       const startDate = sorted[0].date < planStartDate ? sorted[0].date : planStartDate;
-      const endDate = plan.endDate || sorted[sorted.length - 1].date;
-      const goalDate = plan.goalDate || endDate;
-      const startWeight = Number(plan.startWeight ?? sorted[0].weight);
-      const goalWeight = Number(plan.goalWeight ?? sorted[sorted.length - 1].weight);
+      const goalDate = activeStage?.endDate || sorted[sorted.length - 1].date;
+      const endDate = sorted[sorted.length - 1].date > goalDate ? sorted[sorted.length - 1].date : goalDate;
+      const startWeight = Number(activeStage?.startWeight ?? sorted[0].weight);
+      const goalWeight = Number(activeStage?.targetWeight ?? sorted[sorted.length - 1].weight);
 
       const W = 520, H = 210;
       const padL = 42, padR = 18, padT = 18, padB = 32;
@@ -2796,8 +3085,8 @@
 
       const tStart = new Date(startDate).getTime();
       const tEnd = Math.max(tStart + 86400000, new Date(endDate).getTime());
-      const dataMinWeight = Math.min(startWeight, ...sorted.map(s => s.weight));
-      const dataMaxWeight = Math.max(goalWeight, ...sorted.map(s => s.weight));
+      const dataMinWeight = Math.min(startWeight, goalWeight, ...sorted.map(s => s.weight));
+      const dataMaxWeight = Math.max(startWeight, goalWeight, ...sorted.map(s => s.weight));
       const weightRange = Math.max(1, dataMaxWeight - dataMinWeight);
       const minW = Math.floor((dataMinWeight - weightRange * 0.08) * 2) / 2;
       const maxW = Math.ceil((dataMaxWeight + weightRange * 0.05) * 2) / 2;
@@ -2837,20 +3126,22 @@
       const pts = sorted.map(s => `${xScale(s.date).toFixed(1)},${yScale(s.weight).toFixed(1)}`).join(' ');
       const dots = sorted.map(s => `
         <circle cx="${xScale(s.date).toFixed(1)}" cy="${yScale(s.weight).toFixed(1)}" r="3.5" fill="#ffd100" stroke="#001842" stroke-width="1.5">
-          <title>${s.date}: ${s.weight} kg</title>
+          <title>${formatDateDDMMYYYY(s.date)}: ${s.weight} kg (${normalizeWeightPhase(s.phase)})</title>
         </circle>
       `).join('');
 
       container.innerHTML = `
         <svg viewBox="0 0 ${W} ${H}" class="w-full h-auto">
           ${gridLines}
-          <line x1="${xGoal1}" y1="${yGoal1}" x2="${xGoal2}" y2="${yGoal2}" stroke="#38BDF8" stroke-width="1.5" stroke-dasharray="5,4" />
-          <circle cx="${xGoal2}" cy="${yGoal2}" r="4" fill="#38BDF8" />
+          ${activeStage ? `
+            <line x1="${xGoal1}" y1="${yGoal1}" x2="${xGoal2}" y2="${yGoal2}" stroke="#38BDF8" stroke-width="1.5" stroke-dasharray="5,4" />
+            <circle cx="${xGoal2}" cy="${yGoal2}" r="4" fill="#38BDF8" />
+          ` : ''}
           <polyline fill="none" stroke="#ffd100" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" points="${pts}" />
           ${dots}
           ${xAxisDates.map(item => `
             <text x="${xScale(item.date)}" y="${H - 8}" text-anchor="${item.align}" fill="${item.color}" font-size="9" font-family="Inter">
-              ${formatSpanishShortDate(item.date)}${item.date === goalDate ? ` (${goalWeight}kg)` : ''}
+              ${formatSpanishShortDate(item.date)}${(activeStage && item.date === goalDate) ? ` (${goalWeight}kg)` : ''}
             </text>
           `).join('')}
         </svg>
@@ -2883,14 +3174,22 @@
     };
 
     window.deleteWeightEntry = function(id) {
-      state.weights = state.weights.filter(w => w.id !== id);
-      scheduleSave('config');
-      renderPeso();
-      showToast('Pesaje eliminado');
+      const entry = state.weights.find(w => w.id === id);
+      if (!entry) return;
+      window.askConfirm(
+        'Eliminar pesaje',
+        `¿Seguro que quieres eliminar el pesaje de ${entry.weight.toFixed(1)} kg del ${formatDateDDMMYYYY(entry.date)}?`,
+        () => {
+          state.weights = state.weights.filter(w => w.id !== id);
+          scheduleSave('config');
+          renderPeso();
+          showToast('Pesaje eliminado');
+        }
+      );
     };
 
     // =========================================================
-    // 9. VISTA 5: PERFIL (ENTRENAMIENTO FQ2 | FASES | HOJA RUTA)
+    // 9. VISTA 5: PERFIL (ENTRENAMIENTO | FASES | HOJA DE RUTA)
     // =========================================================
 
     window.switchProfileSection = function(sec) {
@@ -2934,36 +3233,270 @@
       renderRoadmap();
     }
 
+    // ---------------------------------------------------------
+    // 9A. HOJA DE RUTA EDITABLE CON VALIDACIÓN ANTI-SOLAPES
+    // ---------------------------------------------------------
+
+    function getRoadmapBorderStyle(phaseType) {
+      const norm = normalizeWeightPhase(phaseType);
+      if (norm === 'Volumen') return { border: 'border-geaYellow', text: 'text-geaYellow' };
+      if (norm === 'Definición') return { border: 'border-geaRed', text: 'text-red-300' };
+      if (norm === 'Mini-cut') return { border: 'border-geaAmber', text: 'text-amber-300' };
+      return { border: 'border-geaGreen', text: 'text-geaGreen' };
+    }
+
     function renderRoadmap() {
       const container = document.getElementById('roadmapList');
       if (!container) return;
-      const toneStyles = {
-        yellow: 'border-geaYellow text-geaYellow',
-        red: 'border-geaRed text-red-300',
-        green: 'border-geaGreen text-geaGreen'
-      };
 
-      if (!state.roadmap.length) {
-        container.innerHTML = '<p class="text-[11px] text-slate-400">Sin hoja de ruta configurada en el perfil.</p>';
+      const sorted = [...state.roadmap].sort((a, b) => a.startDate.localeCompare(b.startDate));
+      const today = getLocalISODate();
+
+      if (!sorted.length) {
+        container.innerHTML = `
+          <div class="gea-card rounded-2xl p-4 text-center space-y-2">
+            <p class="text-xs text-slate-300 font-semibold">Sin etapas en tu Hoja de Ruta.</p>
+            <p class="text-[11px] text-slate-400">Pulsa «Nueva Etapa» para definir tus periodos de Volumen, Definición, Mini-cut o Mantenimiento.</p>
+          </div>
+        `;
         return;
       }
 
-      container.innerHTML = state.roadmap.map((item, index) => {
-        const style = toneStyles[item.tone] || toneStyles.yellow;
+      container.innerHTML = sorted.map(item => {
+        const st = getRoadmapBorderStyle(item.phaseType);
+        const isActive = item.startDate <= today && item.endDate >= today;
+        const isPast = item.endDate < today;
+        const statusBadge = isActive
+          ? '<span class="text-[9px] font-mono px-2 py-0.5 rounded bg-geaGreen/20 text-geaGreen border border-geaGreen/30 font-bold">ACTIVA EN PESO</span>'
+          : isPast
+          ? '<span class="text-[9px] font-mono px-2 py-0.5 rounded bg-white/10 text-slate-400">COMPLETADA</span>'
+          : '<span class="text-[9px] font-mono px-2 py-0.5 rounded bg-sky-500/15 text-sky-300 border border-sky-400/30">PROGRAMADA</span>';
+
+        const weightInfo = (item.startWeight !== null && item.targetWeight !== null)
+          ? `${item.startWeight} kg → ${item.targetWeight} kg${item.monthlyRate !== null ? ` (${item.monthlyRate >= 0 ? '+' : ''}${item.monthlyRate} kg/mes)` : ''}`
+          : (item.targetWeight !== null ? `Objetivo: ${item.targetWeight} kg` : '');
+
         return `
-          <div class="p-3 rounded-xl bg-[#040B1A]/75 border-l-4 ${style}">
+          <div class="gea-card rounded-2xl p-3.5 border-l-4 ${st.border} space-y-2">
             <div class="flex items-start justify-between gap-2">
-              <div>
-                <div class="font-bold text-white">${item.title || `Etapa ${index + 1}`}</div>
-                ${item.badge ? `<span class="inline-flex mt-1 text-[9px] font-mono px-1.5 py-0.5 rounded bg-geaGreen/20 text-geaGreen font-bold">${item.badge}</span>` : ''}
+              <div class="min-w-0">
+                <div class="flex flex-wrap items-center gap-1.5">
+                  <span class="font-extrabold text-xs sm:text-sm text-white">${escapeHtml(item.title)}</span>
+                  <span class="text-[10px] font-semibold px-2 py-0.5 rounded-md ${getWeightPhaseBadgeClass(item.phaseType)}">${escapeHtml(item.phaseType)}</span>
+                  ${statusBadge}
+                </div>
+                <div class="font-mono text-[11px] ${st.text} mt-1">
+                  ${formatDateDDMMYYYY(item.startDate)} → ${formatDateDDMMYYYY(item.endDate)}
+                </div>
+                ${weightInfo ? `<div class="font-mono text-[11px] text-slate-300 mt-0.5">${weightInfo}</div>` : ''}
               </div>
-              <span class="font-mono text-right text-[10px] ${style.split(' ').at(-1)}">${item.period || ''}</span>
+              <div class="flex items-center gap-1.5 shrink-0">
+                <button onclick="window.openRoadmapEditorModal('${item.id}')" class="w-8 h-8 rounded-xl bg-white/10 text-geaYellow flex items-center justify-center">
+                  <i class="fa-solid fa-pen text-xs"></i>
+                </button>
+                <button onclick="window.deleteRoadmapStage('${item.id}')" class="w-8 h-8 rounded-xl bg-geaRed/15 text-geaRed flex items-center justify-center">
+                  <i class="fa-solid fa-trash text-xs"></i>
+                </button>
+              </div>
             </div>
-            <p class="text-slate-300 mt-1.5 text-[11px] leading-relaxed">${item.description || ''}</p>
+            ${item.description ? `<p class="text-slate-300 text-[11px] leading-relaxed">${escapeHtml(item.description)}</p>` : ''}
           </div>
         `;
       }).join('');
     }
+
+    window.openRoadmapEditorModal = function(stageId = null) {
+      if (!hasRoadmapTable) {
+        showToast('Ejecuta primero gea-upgrade-v3.sql en Supabase');
+        return;
+      }
+      const existing = stageId ? state.roadmap.find(x => x.id === stageId) : null;
+
+      // Sugerir inicio justo al día siguiente de la última etapa creada para facilitar no solapar
+      let defaultStart = getLocalISODate();
+      let defaultStartW = 73.0;
+      if (!existing && state.roadmap.length) {
+        const last = [...state.roadmap].sort((a, b) => a.endDate.localeCompare(b.endDate)).at(-1);
+        if (last?.endDate) {
+          const [y, m, d] = last.endDate.split('-').map(Number);
+          const nextDay = new Date(y, m - 1, d + 1);
+          defaultStart = getLocalISODate(nextDay);
+        }
+        if (last?.targetWeight) defaultStartW = last.targetWeight;
+      }
+
+      const st = existing || {
+        id: '',
+        phaseType: 'Volumen',
+        title: '',
+        startDate: defaultStart,
+        endDate: defaultStart,
+        startWeight: defaultStartW,
+        targetWeight: defaultStartW,
+        monthlyRate: 0,
+        description: ''
+      };
+
+      window.openModal(
+        existing ? `Editar Etapa · <span class="text-geaYellow">${escapeHtml(st.title)}</span>` : 'Nueva Etapa · Hoja de Ruta',
+        `
+        <div class="space-y-3">
+          <div class="grid grid-cols-3 gap-2">
+            <div class="col-span-2 min-w-0">
+              <label class="text-xs text-slate-300 block mb-1">Título de la etapa</label>
+              <input id="rmEditTitle" type="text" value="${escapeHtml(st.title)}" placeholder="Ej. Fase 2 · Volumen Magro" class="w-full h-10 px-3 rounded-xl bg-[#040B1A] border border-white/15 text-xs text-white focus:border-geaYellow focus:outline-none" />
+            </div>
+            <div class="min-w-0">
+              <label class="text-xs text-slate-300 block mb-1">Fase</label>
+              <select id="rmEditPhase" class="w-full h-10 px-2.5 rounded-xl bg-[#040B1A] border border-white/15 text-xs text-white focus:border-geaYellow focus:outline-none">
+                ${WEIGHT_PHASES.map(p => `<option value="${p}" ${st.phaseType === p ? 'selected' : ''}>${p}</option>`).join('')}
+              </select>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 gap-2.5">
+            <div class="min-w-0 overflow-hidden">
+              <label class="text-xs text-slate-300 block mb-1">Fecha inicio</label>
+              <input id="rmEditStart" oninput="window.autoCalcRoadmapRate()" type="date" value="${st.startDate}" class="gea-date-input px-2.5 rounded-xl bg-[#040B1A] border border-white/15 text-xs font-mono text-white focus:border-geaYellow focus:outline-none" />
+            </div>
+            <div class="min-w-0 overflow-hidden">
+              <label class="text-xs text-slate-300 block mb-1">Fecha fin</label>
+              <input id="rmEditEnd" oninput="window.autoCalcRoadmapRate()" type="date" value="${st.endDate}" class="gea-date-input px-2.5 rounded-xl bg-[#040B1A] border border-white/15 text-xs font-mono text-white focus:border-geaYellow focus:outline-none" />
+            </div>
+          </div>
+
+          <div class="grid grid-cols-3 gap-2">
+            <div class="min-w-0">
+              <label class="text-[11px] text-slate-300 block mb-1">Peso inicio (kg)</label>
+              <input id="rmEditStartW" oninput="window.autoCalcRoadmapRate()" type="number" step="0.1" value="${st.startWeight ?? ''}" class="w-full h-10 px-2.5 rounded-xl bg-[#040B1A] border border-white/15 text-xs font-mono text-white" />
+            </div>
+            <div class="min-w-0">
+              <label class="text-[11px] text-slate-300 block mb-1">Peso meta (kg)</label>
+              <input id="rmEditTargetW" oninput="window.autoCalcRoadmapRate()" type="number" step="0.1" value="${st.targetWeight ?? ''}" class="w-full h-10 px-2.5 rounded-xl bg-[#040B1A] border border-geaYellow/40 text-xs font-mono text-geaYellow" />
+            </div>
+            <div class="min-w-0">
+              <label class="text-[11px] text-slate-300 block mb-1">Ritmo (kg/mes)</label>
+              <input id="rmEditRate" type="number" step="0.1" value="${st.monthlyRate ?? ''}" class="w-full h-10 px-2.5 rounded-xl bg-[#040B1A] border border-white/15 text-xs font-mono text-white" />
+            </div>
+          </div>
+
+          <div>
+            <label class="text-xs text-slate-300 block mb-1">Descripción / Notas</label>
+            <textarea id="rmEditDesc" rows="2" placeholder="Objetivo de composición corporal y rendimiento..." class="w-full p-3 rounded-xl bg-[#040B1A] border border-white/15 text-xs text-white focus:border-geaYellow focus:outline-none">${escapeHtml(st.description)}</textarea>
+          </div>
+
+          <div id="roadmapValidationError" class="hidden p-2.5 rounded-xl bg-geaRed/15 border border-geaRed/40 text-xs text-red-200 leading-relaxed"></div>
+
+          <button type="button" onclick="window.saveRoadmapFromModal('${existing ? existing.id : ''}')" class="w-full py-2.5 rounded-xl bg-geaYellow text-geaNavy font-extrabold text-xs">
+            Guardar Etapa
+          </button>
+        </div>
+        `
+      );
+    };
+
+    window.autoCalcRoadmapRate = function() {
+      const start = document.getElementById('rmEditStart')?.value;
+      const end = document.getElementById('rmEditEnd')?.value;
+      const sw = parseFloat(document.getElementById('rmEditStartW')?.value);
+      const tw = parseFloat(document.getElementById('rmEditTargetW')?.value);
+      const rateEl = document.getElementById('rmEditRate');
+      if (!start || !end || isNaN(sw) || isNaN(tw) || !rateEl) return;
+      const days = (new Date(end) - new Date(start)) / 86400000;
+      if (days <= 0) {
+        rateEl.value = 0;
+        return;
+      }
+      rateEl.value = round1(((tw - sw) / days) * 30.44);
+    };
+
+    window.saveRoadmapFromModal = function(existingId) {
+      const errEl = document.getElementById('roadmapValidationError');
+      const showValidationErr = (msg) => {
+        if (!errEl) return;
+        errEl.textContent = msg;
+        errEl.classList.remove('hidden');
+      };
+
+      const title = (document.getElementById('rmEditTitle')?.value || '').trim();
+      const phaseType = document.getElementById('rmEditPhase')?.value || 'Volumen';
+      const startDate = document.getElementById('rmEditStart')?.value || '';
+      const endDate = document.getElementById('rmEditEnd')?.value || '';
+      const startWVal = parseFloat(document.getElementById('rmEditStartW')?.value);
+      const targetWVal = parseFloat(document.getElementById('rmEditTargetW')?.value);
+      const rateVal = parseFloat(document.getElementById('rmEditRate')?.value);
+      const description = (document.getElementById('rmEditDesc')?.value || '').trim();
+
+      if (!title) {
+        showValidationErr('Introduce un título para la etapa.');
+        return;
+      }
+      if (!startDate || !endDate) {
+        showValidationErr('Debes indicar tanto la fecha de inicio como la fecha de fin.');
+        return;
+      }
+      if (endDate < startDate) {
+        showValidationErr('La fecha de fin no puede ser anterior a la fecha de inicio.');
+        return;
+      }
+
+      // Validación estricta anti-solape de fechas entre etapas de Hoja de Ruta
+      const conflict = state.roadmap.find(other =>
+        other.id !== existingId &&
+        startDate <= other.endDate &&
+        endDate >= other.startDate
+      );
+      if (conflict) {
+        showValidationErr(
+          `Solape de fechas detectado con «${conflict.title}» (${formatDateDDMMYYYY(conflict.startDate)} – ${formatDateDDMMYYYY(conflict.endDate)}). Ajusta el rango para que no se pisen.`
+        );
+        return;
+      }
+
+      const obj = {
+        id: existingId || ('rm_' + Date.now()),
+        phaseType,
+        title,
+        startDate,
+        endDate,
+        startWeight: isNaN(startWVal) ? null : round1(startWVal),
+        targetWeight: isNaN(targetWVal) ? null : round1(targetWVal),
+        monthlyRate: isNaN(rateVal) ? null : round1(rateVal),
+        description
+      };
+
+      if (existingId) {
+        const idx = state.roadmap.findIndex(x => x.id === existingId);
+        if (idx >= 0) state.roadmap[idx] = obj;
+      } else {
+        state.roadmap.push(obj);
+      }
+      state.roadmap.sort((a, b) => a.startDate.localeCompare(b.startDate));
+
+      window.closeModal();
+      scheduleSave('roadmap');
+      renderAll();
+      showToast('Hoja de Ruta actualizada');
+    };
+
+    window.deleteRoadmapStage = function(stageId) {
+      const stage = state.roadmap.find(x => x.id === stageId);
+      if (!stage) return;
+      window.askConfirm(
+        'Eliminar etapa',
+        `¿Seguro que quieres eliminar la etapa «${stage.title}» (${formatDateDDMMYYYY(stage.startDate)} – ${formatDateDDMMYYYY(stage.endDate)})?`,
+        () => {
+          state.roadmap = state.roadmap.filter(x => x.id !== stageId);
+          scheduleSave('roadmap');
+          renderAll();
+          showToast('Etapa eliminada de la Hoja de Ruta');
+        }
+      );
+    };
+
+    // ---------------------------------------------------------
+    // 9B. ENTRENAMIENTO FQ2 (FECHAS DD/MM/AAAA Y SIN DUPLICADOS)
+    // ---------------------------------------------------------
 
     function renderExercisesList() {
       const container = document.getElementById('exercisesListContainer');
@@ -2977,7 +3510,6 @@
         container.innerHTML = `
           <div class="gea-card rounded-2xl p-4 text-center space-y-2">
             <p class="text-xs text-slate-300 font-semibold">No hay ejercicios cargados todavía.</p>
-            <p class="text-[11px] text-slate-400">Ejecuta el script <code class="text-geaYellow font-mono">gea-supabase-v2.sql</code> en Supabase para importar toda tu rutina FQ2 e historial de cargas.</p>
           </div>
         `;
         return;
@@ -2988,33 +3520,33 @@
           .filter(l => l.exerciseId === ex.id)
           .sort((a, b) => b.date.localeCompare(a.date));
         const isOpen = !!state.expandedExerciseLogs[ex.id];
-        const latestDateLabel = ex.lastUpDate || (logs[0]?.date || '');
+        const latestDateIso = ex.lastUpDate || (logs[0]?.date || '');
 
         return `
           <div class="gea-card rounded-2xl p-3.5 space-y-2.5">
             <div class="flex items-start justify-between gap-2">
               <div class="flex items-start gap-2.5 min-w-0">
                 <span class="px-2 py-1 rounded-lg bg-geaYellow/15 border border-geaYellow/40 text-geaYellow font-mono font-extrabold text-xs shrink-0">
-                  ${ex.order || '#'}
+                  ${escapeHtml(ex.order || '#')}
                 </span>
                 <div class="min-w-0">
-                  <h4 class="font-extrabold text-xs sm:text-sm text-white leading-snug">${ex.name}</h4>
+                  <h4 class="font-extrabold text-xs sm:text-sm text-white leading-snug">${escapeHtml(ex.name)}</h4>
                   <div class="flex flex-wrap items-center gap-2 mt-1 text-[11px] font-mono text-slate-300">
-                    <span>${ex.sets} series × ${ex.reps}</span>
-                    ${ex.rest && ex.rest !== '-' ? `<span class="text-slate-400">· ${ex.rest}</span>` : ''}
+                    <span>${ex.sets} series × ${escapeHtml(ex.reps)}</span>
+                    ${ex.rest && ex.rest !== '-' ? `<span class="text-slate-400">· ${escapeHtml(ex.rest)}</span>` : ''}
                   </div>
                 </div>
               </div>
 
               <div class="text-right shrink-0">
                 <div class="px-2.5 py-1 rounded-xl bg-[#040B1A] border border-geaYellow/40 font-mono font-extrabold text-xs text-geaYellow">
-                  ${ex.currentWeight || '—'}
+                  ${escapeHtml(ex.currentWeight || '—')}
                 </div>
-                ${latestDateLabel ? `<div class="text-[10px] font-mono text-slate-400 mt-1">Subida: ${latestDateLabel}</div>` : ''}
+                ${latestDateIso ? `<div class="text-[10px] font-mono text-slate-400 mt-1">Subida: ${formatDateDDMMYYYY(latestDateIso)}</div>` : ''}
               </div>
             </div>
 
-            ${ex.notes ? `<p class="text-[11px] text-slate-400 leading-relaxed">${ex.notes}</p>` : ''}
+            ${ex.notes ? `<p class="text-[11px] text-slate-400 leading-relaxed">${escapeHtml(ex.notes)}</p>` : ''}
 
             <div class="flex items-center justify-between pt-1.5 border-t border-white/10">
               <div class="flex items-center gap-2">
@@ -3038,18 +3570,21 @@
               <div class="rounded-xl bg-[#040B1A]/90 border border-white/10 p-2.5 space-y-1.5">
                 ${logs.length === 0
                   ? '<p class="text-[11px] text-slate-500 italic text-center py-1">Sin subidas registradas aún.</p>'
-                  : logs.map(lg => `
-                    <div class="flex items-center justify-between text-xs py-1 border-b border-white/5 last:border-0">
-                      <div class="flex items-center gap-2">
-                        <span class="font-mono text-[11px] text-slate-400">${lg.date}</span>
-                        <span class="font-mono font-bold text-geaYellow">${lg.weightText}</span>
-                        ${lg.note ? `<span class="text-[10px] text-slate-400">· ${lg.note}</span>` : ''}
-                      </div>
-                      <button onclick="window.deleteExerciseLog('${lg.id}')" class="text-geaRed/80 hover:text-geaRed px-1">
-                        <i class="fa-solid fa-trash-can text-[10px]"></i>
-                      </button>
-                    </div>
-                  `).join('')}
+                  : logs.map(lg => {
+                      const cleanNote = cleanExerciseLogNote(lg.note);
+                      return `
+                        <div class="flex items-center justify-between gap-2 text-xs py-1 border-b border-white/5 last:border-0">
+                          <div class="flex flex-wrap items-center gap-2 min-w-0">
+                            <span class="font-mono text-[11px] text-slate-300">${formatDateDDMMYYYY(lg.date)}</span>
+                            <span class="font-mono font-bold text-geaYellow">${escapeHtml(lg.weightText)}</span>
+                            ${cleanNote ? `<span class="text-[10px] text-slate-400">· ${escapeHtml(cleanNote)}</span>` : ''}
+                          </div>
+                          <button onclick="window.deleteExerciseLog('${lg.id}')" class="w-7 h-7 rounded-lg bg-geaRed/15 text-geaRed hover:bg-geaRed/25 flex items-center justify-center shrink-0">
+                            <i class="fa-solid fa-trash-can text-[10px]"></i>
+                          </button>
+                        </div>
+                      `;
+                    }).join('')}
               </div>
             ` : ''}
           </div>
@@ -3057,32 +3592,32 @@
       }).join('');
     }
 
-    // Modal rápido para apuntar subida de peso y fecha
+    // Modal Registrar Subida (campo fecha igualado en altura y contenido dentro de su celda)
     window.openLogWeightUpModal = function(exId) {
       const ex = state.exercises.find(x => x.id === exId);
       if (!ex) return;
 
       window.openModal(
-        `Subida de Carga · <span class="text-geaYellow">${ex.name}</span>`,
+        `Subida de Carga · <span class="text-geaYellow">${escapeHtml(ex.name)}</span>`,
         `
         <div class="space-y-3">
           <div class="p-2.5 rounded-xl bg-[#040B1A] border border-white/10 text-xs flex justify-between">
             <span class="text-slate-400">Marca actual registrada:</span>
-            <span class="font-mono font-bold text-white">${ex.currentWeight}</span>
+            <span class="font-mono font-bold text-white">${escapeHtml(ex.currentWeight)}</span>
           </div>
           <div class="grid grid-cols-2 gap-2.5">
-            <div>
+            <div class="min-w-0 overflow-hidden">
               <label class="text-xs text-slate-300 block mb-1">Nuevo Peso / Marca</label>
-              <input id="upWeightInput" type="text" value="${ex.currentWeight}" placeholder="Ej. 24 kg (c. m.)" class="w-full px-3 py-2.5 rounded-xl bg-[#040B1A] border border-geaYellow text-xs font-mono text-white" />
+              <input id="upWeightInput" type="text" value="${escapeHtml(ex.currentWeight)}" placeholder="Ej. 24 kg (c. m.)" class="w-full min-w-0 max-w-full h-10 px-2.5 rounded-xl bg-[#040B1A] border border-geaYellow text-xs font-mono text-white focus:outline-none" />
             </div>
-            <div>
+            <div class="min-w-0 overflow-hidden">
               <label class="text-xs text-slate-300 block mb-1">Fecha de subida</label>
-              <input id="upDateInput" type="date" value="${getLocalISODate()}" class="w-full px-3 py-2.5 rounded-xl bg-[#040B1A] border border-white/15 text-xs font-mono text-white" />
+              <input id="upDateInput" type="date" value="${getLocalISODate()}" class="gea-date-input px-2.5 rounded-xl bg-[#040B1A] border border-white/15 text-xs font-mono text-white focus:border-geaYellow focus:outline-none" />
             </div>
           </div>
           <div>
             <label class="text-xs text-slate-300 block mb-1">Nota breve (opcional)</label>
-            <input id="upNoteInput" type="text" placeholder="Ej. 3x10 limpias sin ayuda" class="w-full px-3 py-2 rounded-xl bg-[#040B1A] border border-white/15 text-xs text-white" />
+            <input id="upNoteInput" type="text" placeholder="Ej. 3x10 limpias sin ayuda" class="w-full h-10 px-3 rounded-xl bg-[#040B1A] border border-white/15 text-xs text-white focus:border-geaYellow focus:outline-none" />
           </div>
           <button onclick="window.saveWeightUp('${ex.id}')" class="w-full py-2.5 rounded-xl bg-geaYellow text-geaNavy font-extrabold text-xs">
             Guardar
@@ -3097,7 +3632,7 @@
       if (!ex) return;
       const weightText = (document.getElementById('upWeightInput')?.value || '').trim();
       const date = document.getElementById('upDateInput')?.value || getLocalISODate();
-      const note = (document.getElementById('upNoteInput')?.value || '').trim();
+      const note = cleanExerciseLogNote(document.getElementById('upNoteInput')?.value || '');
       if (!weightText) return;
 
       ex.currentWeight = weightText;
@@ -3119,23 +3654,27 @@
 
     window.deleteExerciseLog = function(logId) {
       const lg = state.exerciseLogs.find(x => x.id === logId);
-      state.exerciseLogs = state.exerciseLogs.filter(x => x.id !== logId);
-      if (lg) {
-        const remaining = state.exerciseLogs
-          .filter(x => x.exerciseId === lg.exerciseId)
-          .sort((a, b) => b.date.localeCompare(a.date));
-        const ex = state.exercises.find(x => x.id === lg.exerciseId);
-        if (ex && remaining[0]) {
-          ex.currentWeight = remaining[0].weightText;
-          ex.lastUpDate = remaining[0].date;
+      if (!lg) return;
+      const ex = state.exercises.find(x => x.id === lg.exerciseId);
+      window.askConfirm(
+        'Eliminar registro de subida',
+        `¿Seguro que quieres eliminar la subida «${lg.weightText}» (${formatDateDDMMYYYY(lg.date)})${ex ? ` en ${ex.name}` : ''}?`,
+        () => {
+          state.exerciseLogs = state.exerciseLogs.filter(x => x.id !== logId);
+          const remaining = state.exerciseLogs
+            .filter(x => x.exerciseId === lg.exerciseId)
+            .sort((a, b) => b.date.localeCompare(a.date));
+          if (ex) {
+            ex.currentWeight = remaining[0]?.weightText || ex.currentWeight;
+            ex.lastUpDate = remaining[0]?.date || '';
+          }
+          scheduleSave('training');
+          renderExercisesList();
+          showToast('Registro de subida eliminado');
         }
-      }
-      scheduleSave('training');
-      renderExercisesList();
-      showToast('Registro de subida eliminado');
+      );
     };
 
-    // Crear / Editar Ejercicio FQ2
     window.openExerciseEditorModal = function(exId = null) {
       const existing = exId ? state.exercises.find(x => x.id === exId) : null;
       const ex = existing || {
@@ -3151,7 +3690,7 @@
       };
 
       window.openModal(
-        existing ? `Editar · ${ex.name}` : 'Nuevo Ejercicio',
+        existing ? `Editar · ${escapeHtml(ex.name)}` : 'Nuevo Ejercicio',
         `
         <div class="space-y-3">
           <div class="grid grid-cols-3 gap-2">
@@ -3164,17 +3703,17 @@
             </div>
             <div>
               <label class="text-xs text-slate-300 block mb-1">Orden</label>
-              <input id="exEditOrder" type="text" value="${ex.order}" placeholder="1, 6A..." class="w-full px-3 py-2 rounded-xl bg-[#040B1A] border border-white/15 text-xs font-mono text-geaYellow" />
+              <input id="exEditOrder" type="text" value="${escapeHtml(ex.order)}" placeholder="1, 6A..." class="w-full px-3 py-2 rounded-xl bg-[#040B1A] border border-white/15 text-xs font-mono text-geaYellow" />
             </div>
           </div>
           <div>
             <label class="text-xs text-slate-300 block mb-1">Nombre del Ejercicio</label>
-            <input id="exEditName" type="text" value="${ex.name}" placeholder="Ej. Press Inclinado Mancuernas" class="w-full px-3 py-2 rounded-xl bg-[#040B1A] border border-white/15 text-xs text-white" />
+            <input id="exEditName" type="text" value="${escapeHtml(ex.name)}" placeholder="Ej. Press Inclinado Mancuernas" class="w-full px-3 py-2 rounded-xl bg-[#040B1A] border border-white/15 text-xs text-white" />
           </div>
           <div class="grid grid-cols-4 gap-2">
             <div class="col-span-2">
               <label class="text-xs text-slate-300 block mb-1">Peso Actual</label>
-              <input id="exEditWeight" type="text" value="${ex.currentWeight}" class="w-full px-3 py-2 rounded-xl bg-[#040B1A] border border-geaYellow/40 text-xs font-mono text-geaYellow" />
+              <input id="exEditWeight" type="text" value="${escapeHtml(ex.currentWeight)}" class="w-full px-3 py-2 rounded-xl bg-[#040B1A] border border-geaYellow/40 text-xs font-mono text-geaYellow" />
             </div>
             <div>
               <label class="text-xs text-slate-300 block mb-1">Series</label>
@@ -3182,22 +3721,22 @@
             </div>
             <div>
               <label class="text-xs text-slate-300 block mb-1">Descanso</label>
-              <input id="exEditRest" type="text" value="${ex.rest}" class="w-full px-2.5 py-2 rounded-xl bg-[#040B1A] border border-white/15 text-xs font-mono text-white" />
+              <input id="exEditRest" type="text" value="${escapeHtml(ex.rest)}" class="w-full px-2.5 py-2 rounded-xl bg-[#040B1A] border border-white/15 text-xs font-mono text-white" />
             </div>
           </div>
           <div>
             <label class="text-xs text-slate-300 block mb-1">Repeticiones objetivo</label>
-            <input id="exEditReps" type="text" value="${ex.reps}" placeholder="8-12 / Al fallo" class="w-full px-3 py-2 rounded-xl bg-[#040B1A] border border-white/15 text-xs font-mono text-white" />
+            <input id="exEditReps" type="text" value="${escapeHtml(ex.reps)}" placeholder="8-12 / Al fallo" class="w-full px-3 py-2 rounded-xl bg-[#040B1A] border border-white/15 text-xs font-mono text-white" />
           </div>
           <div>
             <label class="text-xs text-slate-300 block mb-1">Notas técnicas</label>
-            <input id="exEditNotes" type="text" value="${ex.notes}" class="w-full px-3 py-2 rounded-xl bg-[#040B1A] border border-white/15 text-xs text-white" />
+            <input id="exEditNotes" type="text" value="${escapeHtml(ex.notes)}" class="w-full px-3 py-2 rounded-xl bg-[#040B1A] border border-white/15 text-xs text-white" />
           </div>
           <div class="flex gap-2">
             <button onclick="window.saveExerciseFromModal('${existing ? existing.id : ''}')" class="flex-1 py-2.5 rounded-xl bg-geaYellow text-geaNavy font-extrabold text-xs">
               Guardar
             </button>
-            ${existing ? `<button onclick="window.deleteExercise('${existing.id}'); window.closeModal();" class="px-4 py-2.5 rounded-xl bg-geaRed/20 text-geaRed font-bold text-xs">Borrar</button>` : ''}
+            ${existing ? `<button onclick="window.deleteExercise('${existing.id}', true)" class="px-4 py-2.5 rounded-xl bg-geaRed/20 text-geaRed font-bold text-xs">Eliminar</button>` : ''}
           </div>
         </div>
         `
@@ -3238,23 +3777,35 @@
       showToast('Ejercicio guardado');
     };
 
-    window.deleteExercise = function(exId) {
-      state.exercises = state.exercises.filter(x => x.id !== exId);
-      state.exerciseLogs = state.exerciseLogs.filter(x => x.exerciseId !== exId);
-      scheduleSave('training');
-      renderExercisesList();
-      showToast('Ejercicio eliminado');
+    window.deleteExercise = function(exId, fromModal = false) {
+      const ex = state.exercises.find(x => x.id === exId);
+      if (!ex) return;
+      window.askConfirm(
+        'Eliminar ejercicio',
+        `¿Seguro que quieres eliminar «${ex.name}» y todo su historial de subidas?`,
+        () => {
+          state.exercises = state.exercises.filter(x => x.id !== exId);
+          state.exerciseLogs = state.exerciseLogs.filter(x => x.exerciseId !== exId);
+          if (fromModal) window.closeModal();
+          scheduleSave('training');
+          renderExercisesList();
+          showToast('Ejercicio eliminado');
+        }
+      );
     };
 
-    // Fases y Suplementos dentro de Perfil
+    // ---------------------------------------------------------
+    // 9C. FASES Y SUPLEMENTOS (CON CONFIRMACIÓN DE BORRADO)
+    // ---------------------------------------------------------
+
     function renderFasesAndSupplements() {
       document.getElementById('phasesConfigList').innerHTML = state.phases.map(ph => `
         <div class="gea-card rounded-2xl p-3.5 space-y-2.5">
           <div class="flex items-center justify-between">
             <div class="flex items-center gap-2">
-              <span class="w-7 h-7 rounded-lg bg-geaYellow text-geaNavy font-mono font-extrabold text-xs flex items-center justify-center">${ph.code || ph.name[0]}</span>
+              <span class="w-7 h-7 rounded-lg bg-geaYellow text-geaNavy font-mono font-extrabold text-xs flex items-center justify-center">${escapeHtml(ph.code || ph.name[0])}</span>
               <div>
-                <h4 class="font-extrabold text-sm text-white">${ph.name}</h4>
+                <h4 class="font-extrabold text-sm text-white">${escapeHtml(ph.name)}</h4>
                 <span class="text-[10px] text-slate-400">${ph.isRest ? 'Modo Descanso' : 'Modo Carga (Activa Pre y Post)'}</span>
               </div>
             </div>
@@ -3279,9 +3830,9 @@
 
       document.getElementById('supplementsConfigList').innerHTML = state.supplements.map(s => `
         <div class="gea-card rounded-2xl p-3 flex items-center justify-between gap-2">
-          <div>
-            <div class="font-bold text-xs text-white">${s.name}</div>
-            <div class="text-[10px] font-mono text-geaYellow">${s.timing}</div>
+          <div class="min-w-0">
+            <div class="font-bold text-xs text-white truncate">${escapeHtml(s.name)}</div>
+            <div class="text-[10px] font-mono text-geaYellow">${escapeHtml(s.timing)}</div>
           </div>
           <div class="flex items-center gap-1.5 shrink-0">
             <button onclick="window.openSupplementEditorModal('${s.id}')" class="w-8 h-8 rounded-xl bg-white/10 text-geaYellow flex items-center justify-center">
@@ -3300,17 +3851,17 @@
       const ph = existing || { id: '', code: 'X', name: '', p: 175, c: 240, g: 50, kcal: 2110, isRest: false };
 
       window.openModal(
-        existing ? `Editar Fase · ${ph.name}` : 'Nueva Fase de Macros',
+        existing ? `Editar Fase · ${escapeHtml(ph.name)}` : 'Nueva Fase de Macros',
         `
         <div class="space-y-3">
           <div class="grid grid-cols-4 gap-2">
             <div class="col-span-3">
               <label class="text-xs text-slate-300 block mb-1">Nombre</label>
-              <input id="phEditName" type="text" value="${ph.name}" placeholder="Ej. Déficit Fuerza Mayo" class="w-full px-3 py-2 rounded-xl bg-[#040B1A] border border-white/15 text-xs text-white" />
+              <input id="phEditName" type="text" value="${escapeHtml(ph.name)}" placeholder="Ej. Definición Fuerza Mayo" class="w-full px-3 py-2 rounded-xl bg-[#040B1A] border border-white/15 text-xs text-white" />
             </div>
             <div>
               <label class="text-xs text-slate-300 block mb-1">Sigla</label>
-              <input id="phEditCode" maxlength="2" type="text" value="${ph.code || 'F'}" class="w-full px-3 py-2 rounded-xl bg-[#040B1A] border border-white/15 text-xs font-mono text-center text-geaYellow uppercase" />
+              <input id="phEditCode" maxlength="2" type="text" value="${escapeHtml(ph.code || 'F')}" class="w-full px-3 py-2 rounded-xl bg-[#040B1A] border border-white/15 text-xs font-mono text-center text-geaYellow uppercase" />
             </div>
           </div>
           <div class="grid grid-cols-3 gap-2">
@@ -3378,10 +3929,18 @@
 
     window.deletePhaseConfig = function(id) {
       if (state.phases.length <= 1) return;
-      state.phases = state.phases.filter(x => x.id !== id);
-      scheduleSave('config');
-      renderAll();
-      showToast('Fase eliminada');
+      const ph = state.phases.find(x => x.id === id);
+      if (!ph) return;
+      window.askConfirm(
+        'Eliminar fase',
+        `¿Seguro que quieres eliminar el escalón de macros «${ph.name}»?`,
+        () => {
+          state.phases = state.phases.filter(x => x.id !== id);
+          scheduleSave('config');
+          renderAll();
+          showToast('Fase eliminada');
+        }
+      );
     };
 
     window.openSupplementEditorModal = function(suppId = null) {
@@ -3394,11 +3953,11 @@
         <div class="space-y-3">
           <div>
             <label class="text-xs text-slate-300 block mb-1">Suplemento y Dosis</label>
-            <input id="supEditName" type="text" value="${s.name}" placeholder="Ej. Creatina Monohidrato (5g)" class="w-full px-3 py-2 rounded-xl bg-[#040B1A] border border-white/15 text-xs text-white" />
+            <input id="supEditName" type="text" value="${escapeHtml(s.name)}" placeholder="Ej. Creatina Monohidrato (5g)" class="w-full px-3 py-2 rounded-xl bg-[#040B1A] border border-white/15 text-xs text-white" />
           </div>
           <div>
             <label class="text-xs text-slate-300 block mb-1">Momento de toma</label>
-            <input id="supEditTiming" type="text" value="${s.timing}" placeholder="Ej. Post-Cena" class="w-full px-3 py-2 rounded-xl bg-[#040B1A] border border-white/15 text-xs text-white" />
+            <input id="supEditTiming" type="text" value="${escapeHtml(s.timing)}" placeholder="Ej. Post-Cena" class="w-full px-3 py-2 rounded-xl bg-[#040B1A] border border-white/15 text-xs text-white" />
           </div>
           <button onclick="window.saveSupplementFromModal('${existing ? existing.id : ''}')" class="w-full py-2.5 rounded-xl bg-geaYellow text-geaNavy font-extrabold text-xs">
             Guardar
@@ -3425,10 +3984,18 @@
     };
 
     window.deleteSupplement = function(id) {
-      state.supplements = state.supplements.filter(x => x.id !== id);
-      scheduleSave('config');
-      renderAll();
-      showToast('Suplemento eliminado');
+      const supp = state.supplements.find(x => x.id === id);
+      if (!supp) return;
+      window.askConfirm(
+        'Eliminar suplemento',
+        `¿Seguro que quieres eliminar «${supp.name}» de tu pauta diaria?`,
+        () => {
+          state.supplements = state.supplements.filter(x => x.id !== id);
+          scheduleSave('config');
+          renderAll();
+          showToast('Suplemento eliminado');
+        }
+      );
     };
 
     // =========================================================
