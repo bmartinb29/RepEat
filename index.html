@@ -88,6 +88,50 @@
   </style>
 </head>
 <body class="min-h-screen antialiased selection:bg-geaYellow selection:text-geaNavy">
+  <section id="authScreen" class="fixed inset-0 z-50 flex items-center justify-center p-5 bg-[#040B1A]">
+    <div class="w-full max-w-sm gea-card rounded-3xl p-5">
+      <div class="flex flex-col items-center text-center">
+        <div class="w-14 h-14 rounded-2xl bg-geaYellow flex items-center justify-center text-geaNavy text-2xl shadow-lg shadow-geaYellow/20">
+          <i class="fa-solid fa-bolt"></i>
+        </div>
+        <h1 class="mt-4 text-xl font-extrabold text-white">GEA POCKET</h1>
+        <p class="mt-1 text-xs text-slate-400">Acceso privado a tu nutrición diaria</p>
+      </div>
+
+      <form id="authLoginForm" onsubmit="window.handleAuth(event)" class="mt-6 space-y-3">
+        <div>
+          <label for="authEmail" class="block text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-1.5">Email</label>
+          <input id="authEmail" type="email" autocomplete="email" required placeholder="tu@email.com" class="w-full px-3.5 py-3 rounded-xl bg-[#040B1A] border border-white/15 text-sm text-white focus:border-geaYellow focus:outline-none" />
+        </div>
+        <div>
+          <label for="authPassword" class="block text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-1.5">Contraseña</label>
+          <input id="authPassword" type="password" autocomplete="current-password" required minlength="6" placeholder="Mínimo 6 caracteres" class="w-full px-3.5 py-3 rounded-xl bg-[#040B1A] border border-white/15 text-sm text-white focus:border-geaYellow focus:outline-none" />
+        </div>
+        <p id="authMessage" class="hidden text-xs leading-relaxed rounded-xl border px-3 py-2"></p>
+        <button id="authSubmitBtn" type="submit" class="w-full py-3 rounded-xl bg-geaYellow text-geaNavy font-extrabold text-sm active:scale-[0.99] disabled:opacity-60">
+          Entrar
+        </button>
+      </form>
+
+      <form id="newPasswordForm" onsubmit="window.handleSetPassword(event)" class="hidden mt-6 space-y-3">
+        <div>
+          <label for="newPassword" class="block text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-1.5">Nueva contraseña</label>
+          <input id="newPassword" type="password" autocomplete="new-password" required minlength="6" placeholder="Mínimo 6 caracteres" class="w-full px-3.5 py-3 rounded-xl bg-[#040B1A] border border-white/15 text-sm text-white focus:border-geaYellow focus:outline-none" />
+        </div>
+        <button type="submit" class="w-full py-3 rounded-xl bg-geaYellow text-geaNavy font-extrabold text-sm active:scale-[0.99]">
+          Guardar contraseña y entrar
+        </button>
+      </form>
+
+      <div id="passwordResetActions" class="mt-3">
+        <button onclick="window.handlePasswordReset()" class="w-full py-2.5 rounded-xl bg-white/5 border border-white/10 text-xs font-semibold text-slate-200 active:scale-[0.98]">
+          Recuperar acceso
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <div id="appShell" class="hidden">
 
   <!-- CABECERA SUPERIOR FIJA -->
   <header class="sticky top-0 z-30 bg-[#001842]/95 backdrop-blur-md border-b border-geaYellow/20 px-4 py-3">
@@ -108,11 +152,15 @@
         </div>
       </div>
 
-      <button onclick="window.openInstallModal()" class="px-2.5 py-1.5 rounded-xl bg-geaYellow/15 hover:bg-geaYellow/25 border border-geaYellow/40 text-geaYellow text-xs font-semibold flex items-center gap-1.5 transition active:scale-95">
-        <i class="fa-brands fa-apple text-sm"></i>
-        <span class="hidden xs:inline">Instalar</span>
-        <span>iOS</span>
-      </button>
+      <div class="flex items-center gap-1.5">
+        <button onclick="window.openInstallModal()" class="px-2.5 py-1.5 rounded-xl bg-geaYellow/15 hover:bg-geaYellow/25 border border-geaYellow/40 text-geaYellow text-xs font-semibold flex items-center gap-1.5 transition active:scale-95">
+          <i class="fa-brands fa-apple text-sm"></i>
+          <span>iOS</span>
+        </button>
+        <button onclick="window.handleLogout()" aria-label="Cerrar sesión" class="w-8 h-8 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-slate-300 flex items-center justify-center active:scale-95">
+          <i class="fa-solid fa-right-from-bracket text-xs"></i>
+        </button>
+      </div>
     </div>
   </header>
 
@@ -488,12 +536,11 @@
     <i class="fa-solid fa-circle-check"></i>
     <span id="toastText">Guardado</span>
   </div>
+  </div>
 
-  <!-- LÓGICA DE APLICACIÓN + PERSISTENCIA CLOUD FIREBASE -->
+  <!-- LÓGICA DE APLICACIÓN + PERSISTENCIA CLOUD SUPABASE -->
   <script type="module">
-    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
-    import { getAuth, signInAnonymously, signInWithCustomToken, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
-    import { getFirestore, doc, setDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+    import { createClient } from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm";
 
     // =========================================================
     // 1. DATOS PRECARGADOS DE BORJA (FASE 2 - TEMP 2026/2027)
@@ -745,14 +792,25 @@
     }
 
     // =========================================================
-    // 3. PERSISTENCIA FIREBASE FIRESTORE (REGLAS ESTRICTAS)
+    // 3. AUTENTICACIÓN Y PERSISTENCIA SUPABASE
     // =========================================================
 
-    let db = null;
-    let auth = null;
+    const SUPABASE_URL = 'https://lugceliokwdodcxuvtyh.supabase.co';
+    const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imx1Z2NlbGlva3dkb2RjeHV2dHloIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTYxMzExNDIsImV4cCI6MjExMTcwNzE0Mn0.JdSgef0--FQJ4-qFkrngX0_JqEsUk-FxGbryQWYxsaM';
+    const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
+      auth: {
+        persistSession: true,
+        autoRefreshToken: true,
+        detectSessionInUrl: true
+      }
+    });
+
     let currentUser = null;
     let saveDebounceTimer = null;
-    const appId = typeof __app_id !== 'undefined' ? __app_id : 'gea-pocket-borja-2627';
+    let cloudReady = false;
+    let saveQueue = Promise.resolve();
+    let authHandling = false;
+    const pendingSaveTypes = new Set();
 
     function setSyncIndicator(status, text) {
       const dot = document.getElementById('syncDot');
@@ -766,116 +824,360 @@
       );
     }
 
-    async function initCloudPersistence() {
-      try {
-        if (typeof __firebase_config === 'undefined' || !__firebase_config) {
-          setSyncIndicator('ok', 'Sesión Activa');
-          return;
-        }
-        const firebaseConfig = JSON.parse(__firebase_config);
-        const app = initializeApp(firebaseConfig);
-        db = getFirestore(app);
-        auth = getAuth(app);
-
-        setSyncIndicator('saving', 'Conectando...');
-
-        // REGLA 3: Autenticar primero antes de cualquier consulta
-        if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
-          await signInWithCustomToken(auth, __initial_auth_token);
-        } else {
-          await signInAnonymously(auth);
-        }
-
-        onAuthStateChanged(auth, (user) => {
-          currentUser = user;
-          if (!user) return;
-          subscribeUserData(user.uid);
-        });
-      } catch (err) {
-        console.error('Error iniciando sincronización cloud:', err);
-        setSyncIndicator('err', 'Modo Local');
-      }
+    function setAuthMessage(message, isError = false) {
+      const el = document.getElementById('authMessage');
+      el.textContent = message;
+      el.className = `text-xs leading-relaxed rounded-xl border px-3 py-2 ${
+        isError
+          ? 'bg-geaRed/10 border-geaRed/30 text-red-200'
+          : 'bg-geaGreen/10 border-geaGreen/30 text-emerald-200'
+      }`;
     }
 
-    function subscribeUserData(uid) {
-      if (!db || !currentUser) return;
-      // REGLA 1: Ruta estricta /artifacts/{appId}/users/{userId}/{collectionName}/{docId}
-      const configRef = doc(db, 'artifacts', appId, 'users', uid, 'gea_store', 'master_config');
-      const logsRef = doc(db, 'artifacts', appId, 'users', uid, 'gea_store', 'daily_logs');
+    function setAuthScreen(visible) {
+      document.getElementById('authScreen').classList.toggle('hidden', !visible);
+      document.getElementById('appShell').classList.toggle('hidden', visible);
+      if (visible) cloudReady = false;
+    }
 
-      onSnapshot(configRef, (snap) => {
-        if (snap.exists()) {
-          const data = snap.data();
-          if (data.phasesJson) state.phases = JSON.parse(data.phasesJson);
-          if (data.foodsJson) state.foods = JSON.parse(data.foodsJson);
-          if (data.packsJson) state.packs = JSON.parse(data.packsJson);
-          if (data.weightsJson) state.weights = JSON.parse(data.weightsJson);
-          renderAll();
+    function isPasswordSetupUrl() {
+      const type = new URLSearchParams(location.hash.slice(1)).get('type');
+      return type === 'invite' || type === 'recovery';
+    }
+
+    function showPasswordSetup() {
+      setAuthScreen(true);
+      document.getElementById('authLoginForm').classList.add('hidden');
+      document.getElementById('passwordResetActions').classList.add('hidden');
+      document.getElementById('newPasswordForm').classList.remove('hidden');
+      setAuthMessage('Elige una contraseña para activar este acceso.');
+    }
+
+    function getAuthCredentials() {
+      return {
+        email: document.getElementById('authEmail').value.trim(),
+        password: document.getElementById('authPassword').value
+      };
+    }
+
+    window.handleAuth = async function(event) {
+      event.preventDefault();
+      const credentials = getAuthCredentials();
+      const button = document.getElementById('authSubmitBtn');
+      button.disabled = true;
+      button.textContent = 'Entrando...';
+      try {
+        const { error } = await supabase.auth.signInWithPassword(credentials);
+        if (error) throw error;
+        setAuthMessage('Acceso correcto. Cargando tus datos...');
+      } catch (error) {
+        console.error('Error de acceso Supabase:', error);
+        setAuthMessage(error.message || 'No se pudo iniciar sesión.', true);
+      } finally {
+        button.disabled = false;
+        button.textContent = 'Entrar';
+      }
+    };
+
+    window.handlePasswordReset = async function() {
+      const { email } = getAuthCredentials();
+      if (!email) {
+        setAuthMessage('Introduce primero tu email.', true);
+        return;
+      }
+      try {
+        const { error } = await supabase.auth.resetPasswordForEmail(email, {
+          redirectTo: `${location.origin}${location.pathname}`
+        });
+        if (error) throw error;
+        setAuthMessage('Te hemos enviado el enlace para restablecer la contraseña.');
+      } catch (error) {
+        console.error('Error solicitando recuperación Supabase:', error);
+        setAuthMessage(error.message || 'No se pudo solicitar la recuperación.', true);
+      }
+    };
+
+    window.handleSetPassword = async function(event) {
+      event.preventDefault();
+      const password = document.getElementById('newPassword').value;
+      try {
+        const { error } = await supabase.auth.updateUser({ password });
+        if (error) throw error;
+        history.replaceState({}, document.title, `${location.pathname}${location.search}`);
+        document.getElementById('newPassword').value = '';
+        document.getElementById('newPasswordForm').classList.add('hidden');
+        document.getElementById('authLoginForm').classList.remove('hidden');
+        document.getElementById('passwordResetActions').classList.remove('hidden');
+        await loadUserData();
+      } catch (error) {
+        console.error('Error actualizando contraseña Supabase:', error);
+        setAuthMessage(error.message || 'No se pudo guardar la contraseña.', true);
+      }
+    };
+
+    window.handleLogout = async function() {
+      await saveQueue;
+      const { error } = await supabase.auth.signOut();
+      if (error) {
+        console.error('Error cerrando sesión Supabase:', error);
+        showToast('No se pudo cerrar la sesión');
+      }
+    };
+
+    function throwCloudError(result, context) {
+      if (result.error) {
+        console.error(`${context}:`, result.error);
+        throw new Error(`${context}: ${result.error.message}`);
+      }
+      return result.data;
+    }
+
+    async function selectAll(table, columns = '*') {
+      return throwCloudError(
+        await supabase.from(table).select(columns).eq('user_id', currentUser.id),
+        `No se pudo leer ${table}`
+      );
+    }
+
+    function resetStateToDefaults() {
+      state.phases = structuredClone(DEFAULT_PHASES);
+      state.foods = structuredClone(DEFAULT_FOODS);
+      state.packs = structuredClone(DEFAULT_PACKS);
+      state.weights = structuredClone(DEFAULT_WEIGHTS);
+      state.days = {};
+    }
+
+    async function loadUserData() {
+      if (!currentUser || authHandling) return;
+      authHandling = true;
+      setSyncIndicator('saving', 'Cargando...');
+      try {
+        const profileResult = await supabase
+          .from('gea_profiles')
+          .select('initialized,display_name')
+          .eq('user_id', currentUser.id)
+          .maybeSingle();
+        const profile = throwCloudError(profileResult, 'No se pudo leer el perfil');
+
+        if (!profile?.initialized) {
+          resetStateToDefaults();
+          throwCloudError(
+            await supabase.from('gea_profiles').upsert({
+              user_id: currentUser.id,
+              display_name: 'Borja',
+              initialized: false
+            }, { onConflict: 'user_id' }),
+            'No se pudo preparar el perfil'
+          );
+          await persistConfigCloud();
+          await persistLogsCloud();
+          throwCloudError(
+            await supabase.from('gea_profiles').update({
+              initialized: true,
+              updated_at: new Date().toISOString()
+            }).eq('user_id', currentUser.id),
+            'No se pudo finalizar la carga inicial'
+          );
         } else {
-          persistConfigCloud();
+          const [phases, foods, packs, packItems, weights, dailyLogs] = await Promise.all([
+            selectAll('gea_phases', 'id,code,name,p,c,g,kcal,is_rest'),
+            selectAll('gea_foods', 'id,name,category,p,c,g,kcal,default_grams'),
+            selectAll('gea_packs', 'id,name'),
+            selectAll('gea_pack_items', 'pack_id,position,food_id,grams'),
+            selectAll('gea_weights', 'id,weight_date,weight,phase,note'),
+            selectAll('gea_daily_logs', 'log_date,phase_id,meals,supplements')
+          ]);
+          state.phases = phases.map(row => ({
+            id: row.id,
+            code: row.code,
+            name: row.name,
+            p: Number(row.p),
+            c: Number(row.c),
+            g: Number(row.g),
+            kcal: Number(row.kcal),
+            isRest: row.is_rest
+          }));
+          state.foods = foods.map(row => ({
+            id: row.id,
+            name: row.name,
+            cat: row.category,
+            p: Number(row.p),
+            c: Number(row.c),
+            g: Number(row.g),
+            kcal: Number(row.kcal),
+            defGrams: Number(row.default_grams)
+          }));
+          state.packs = packs.map(pack => ({
+            id: pack.id,
+            name: pack.name,
+            items: packItems
+              .filter(item => item.pack_id === pack.id)
+              .sort((a, b) => a.position - b.position)
+              .map(item => ({ foodId: item.food_id, grams: Number(item.grams) }))
+          }));
+          state.weights = weights.map(row => ({
+            id: row.id,
+            date: row.weight_date,
+            weight: Number(row.weight),
+            phase: row.phase,
+            note: row.note || ''
+          }));
+          state.days = Object.fromEntries(dailyLogs.map(row => [row.log_date, {
+            phaseId: row.phase_id,
+            meals: row.meals || {},
+            supplements: row.supplements || {}
+          }]));
         }
+
+        cloudReady = true;
+        renderAll();
+        setAuthScreen(false);
         setSyncIndicator('ok', 'Cloud OK');
-      }, (error) => {
-        console.error('Error leyendo master_config:', error);
-        setSyncIndicator('err', 'Sync Error');
-      });
-
-      onSnapshot(logsRef, (snap) => {
-        if (snap.exists()) {
-          const data = snap.data();
-          if (data.daysJson) {
-            state.days = JSON.parse(data.daysJson);
-            renderAll();
-          }
-        } else {
-          persistLogsCloud();
-        }
-      }, (error) => {
-        console.error('Error leyendo daily_logs:', error);
-      });
+      } catch (error) {
+        console.error('Error cargando datos Supabase:', error);
+        cloudReady = false;
+        setAuthMessage(error.message || 'No se pudieron cargar tus datos.', true);
+        setAuthScreen(true);
+        setSyncIndicator('err', 'Error');
+      } finally {
+        authHandling = false;
+      }
     }
 
     async function persistConfigCloud() {
-      if (!db || !currentUser) return;
-      try {
-        setSyncIndicator('saving', 'Guardando...');
-        const configRef = doc(db, 'artifacts', appId, 'users', currentUser.uid, 'gea_store', 'master_config');
-        await setDoc(configRef, {
-          phasesJson: JSON.stringify(state.phases),
-          foodsJson: JSON.stringify(state.foods),
-          packsJson: JSON.stringify(state.packs),
-          weightsJson: JSON.stringify(state.weights),
-          updatedAt: Date.now()
-        }, { merge: true });
-        setSyncIndicator('ok', 'Cloud OK');
-      } catch (e) {
-        console.error('Error guardando configuración:', e);
-        setSyncIndicator('err', 'Error');
-      }
+      if (!currentUser) return;
+      const userId = currentUser.id;
+      setSyncIndicator('saving', 'Guardando...');
+      const [existingPhases, existingFoods, existingPacks, existingWeights] = await Promise.all([
+        selectAll('gea_phases', 'id'),
+        selectAll('gea_foods', 'id'),
+        selectAll('gea_packs', 'id'),
+        selectAll('gea_weights', 'id')
+      ]);
+
+      const phaseRows = state.phases.map(row => ({
+        user_id: userId, id: row.id, code: row.code, name: row.name,
+        p: row.p, c: row.c, g: row.g, kcal: row.kcal,
+        is_rest: !!row.isRest, updated_at: new Date().toISOString()
+      }));
+      const foodRows = state.foods.map(row => ({
+        user_id: userId, id: row.id, name: row.name, category: row.cat,
+        p: row.p, c: row.c, g: row.g, kcal: row.kcal,
+        default_grams: row.defGrams, updated_at: new Date().toISOString()
+      }));
+      const packRows = state.packs.map(row => ({
+        user_id: userId, id: row.id, name: row.name,
+        updated_at: new Date().toISOString()
+      }));
+      const weightRows = state.weights.map(row => ({
+        user_id: userId, id: row.id, weight_date: row.date,
+        weight: row.weight, phase: row.phase, note: row.note || '',
+        updated_at: new Date().toISOString()
+      }));
+      const packItemRows = state.packs.flatMap(pack => pack.items.map((item, position) => ({
+        user_id: userId, pack_id: pack.id, position,
+        food_id: item.foodId, grams: item.grams
+      })));
+
+      if (phaseRows.length) throwCloudError(await supabase.from('gea_phases').upsert(phaseRows), 'No se pudieron guardar las fases');
+      if (foodRows.length) throwCloudError(await supabase.from('gea_foods').upsert(foodRows), 'No se pudieron guardar los alimentos');
+
+      throwCloudError(await supabase.from('gea_pack_items').delete().eq('user_id', userId), 'No se pudieron actualizar los componentes de packs');
+      if (packRows.length) throwCloudError(await supabase.from('gea_packs').upsert(packRows), 'No se pudieron guardar los packs');
+      if (packItemRows.length) throwCloudError(await supabase.from('gea_pack_items').insert(packItemRows), 'No se pudieron guardar los componentes de packs');
+      if (weightRows.length) throwCloudError(await supabase.from('gea_weights').upsert(weightRows), 'No se pudieron guardar los pesos');
+
+      const deleteStale = async (table, existing, currentIds) => {
+        const staleIds = existing.map(row => row.id).filter(id => !currentIds.has(id));
+        if (!staleIds.length) return;
+        throwCloudError(
+          await supabase.from(table).delete().eq('user_id', userId).in('id', staleIds),
+          `No se pudieron eliminar registros antiguos de ${table}`
+        );
+      };
+
+      await deleteStale('gea_packs', existingPacks, new Set(state.packs.map(row => row.id)));
+      await deleteStale('gea_foods', existingFoods, new Set(state.foods.map(row => row.id)));
+      await deleteStale('gea_phases', existingPhases, new Set(state.phases.map(row => row.id)));
+      await deleteStale('gea_weights', existingWeights, new Set(state.weights.map(row => row.id)));
+      setSyncIndicator('ok', 'Cloud OK');
     }
 
     async function persistLogsCloud() {
-      if (!db || !currentUser) return;
-      try {
-        setSyncIndicator('saving', 'Guardando...');
-        const logsRef = doc(db, 'artifacts', appId, 'users', currentUser.uid, 'gea_store', 'daily_logs');
-        await setDoc(logsRef, {
-          daysJson: JSON.stringify(state.days),
-          updatedAt: Date.now()
-        }, { merge: true });
-        setSyncIndicator('ok', 'Cloud OK');
-      } catch (e) {
-        console.error('Error guardando diario:', e);
-        setSyncIndicator('err', 'Error');
+      if (!currentUser) return;
+      const rows = Object.entries(state.days).map(([date, row]) => ({
+        user_id: currentUser.id,
+        log_date: date,
+        phase_id: row.phaseId,
+        meals: row.meals || {},
+        supplements: row.supplements || {},
+        updated_at: new Date().toISOString()
+      }));
+      if (rows.length) {
+        throwCloudError(
+          await supabase.from('gea_daily_logs').upsert(rows),
+          'No se pudo guardar el diario'
+        );
       }
     }
 
     function scheduleSave(type = 'both') {
+      if (!cloudReady) return;
+      pendingSaveTypes.add(type);
       clearTimeout(saveDebounceTimer);
       saveDebounceTimer = setTimeout(() => {
-        if (type === 'config' || type === 'both') persistConfigCloud();
-        if (type === 'logs' || type === 'both') persistLogsCloud();
+        const pending = new Set(pendingSaveTypes);
+        pendingSaveTypes.clear();
+        saveQueue = saveQueue.then(async () => {
+          if (pending.has('config') || pending.has('both')) await persistConfigCloud();
+          if (pending.has('logs') || pending.has('both')) await persistLogsCloud();
+        }).catch(error => {
+          console.error('Error guardando datos Supabase:', error);
+          setSyncIndicator('err', 'Error');
+          showToast('No se pudieron guardar los cambios');
+        });
       }, 350);
+    }
+
+    async function initCloudPersistence() {
+      setSyncIndicator('saving', 'Conectando...');
+      const needsPasswordSetup = isPasswordSetupUrl();
+      const { data, error } = await supabase.auth.getSession();
+      if (error) {
+        console.error('Error recuperando sesión Supabase:', error);
+        setAuthMessage('No se pudo recuperar la sesión.', true);
+        setAuthScreen(true);
+        setSyncIndicator('err', 'Error');
+        return;
+      }
+      if (data.session?.user) {
+        currentUser = data.session.user;
+        if (needsPasswordSetup) {
+          showPasswordSetup();
+        } else {
+          loadUserData();
+        }
+      } else {
+        currentUser = null;
+        setAuthScreen(true);
+        setSyncIndicator('saving', 'Acceso');
+      }
+
+      supabase.auth.onAuthStateChange((event, session) => {
+        currentUser = session?.user || null;
+        if (currentUser) {
+          if (event === 'PASSWORD_RECOVERY' || isPasswordSetupUrl()) {
+            setTimeout(showPasswordSetup, 0);
+          } else {
+            setTimeout(loadUserData, 0);
+          }
+        } else {
+          resetStateToDefaults();
+          cloudReady = false;
+          setAuthScreen(true);
+          setSyncIndicator('saving', 'Acceso');
+        }
+      });
     }
 
     // =========================================================
