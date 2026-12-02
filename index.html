@@ -1794,30 +1794,33 @@
           ? `<p class="text-[11px] text-slate-500 italic py-2.5 text-center">Sin alimentos registrados en ${slot.label}.</p>`
           : `
             <div class="mt-2.5 rounded-xl bg-[#040B1A]/80 border border-white/10 overflow-hidden">
-              <div class="grid grid-cols-12 px-2.5 py-1.5 text-[10px] font-bold text-slate-400 border-b border-white/10">
-                <div class="col-span-5">Alimento</div>
-                <div class="col-span-5 grid grid-cols-4 text-right font-mono">
+              <div class="grid grid-cols-[minmax(0,1fr)_8.75rem_3.75rem] gap-1.5 px-2.5 py-1.5 text-[10px] font-bold text-slate-400 border-b border-white/10 items-center">
+                <div>Alimento</div>
+                <div class="grid grid-cols-4 text-right font-mono">
                   <span>P</span><span>C</span><span>G</span><span>Kcal</span>
                 </div>
-                <div class="col-span-2 text-right">Acción</div>
+                <div class="text-right">Acción</div>
               </div>
               <div class="divide-y divide-white/5">
                 ${items.map((it, idx) => {
                   const m = calcItemMacros(it);
                   return `
-                    <div class="grid grid-cols-12 px-2.5 py-2 items-center text-xs hover:bg-white/5">
-                      <button onclick="window.openEditMealItemModal('${slot.key}', ${idx})" class="col-span-5 text-left pr-1 min-w-0">
+                    <div class="grid grid-cols-[minmax(0,1fr)_8.75rem_3.75rem] gap-1.5 px-2.5 py-2 items-center text-xs hover:bg-white/5">
+                      <div class="text-left min-w-0">
                         <div class="font-semibold text-white leading-tight truncate">${escapeHtml(it.name)}</div>
-                        <div class="text-[10px] font-mono text-geaYellow">${it.grams}g <i class="fa-solid fa-pen text-[8px] ml-0.5 opacity-70"></i></div>
-                      </button>
-                      <div onclick="window.openEditMealItemModal('${slot.key}', ${idx})" class="col-span-5 grid grid-cols-4 text-right font-mono text-[11px] text-slate-200 cursor-pointer">
+                        <div class="text-[10px] font-mono text-geaYellow">${it.grams}g</div>
+                      </div>
+                      <div class="grid grid-cols-4 text-right font-mono text-[11px] text-slate-200">
                         <span>${m.p}</span>
                         <span>${m.c}</span>
                         <span>${m.g}</span>
                         <span class="font-bold text-white">${m.kcal}</span>
                       </div>
-                      <div class="col-span-2 flex justify-end">
-                        <button onclick="window.removeMealItem('${slot.key}', ${idx})" class="w-7 h-7 rounded-lg bg-geaRed/15 text-geaRed hover:bg-geaRed/25 flex items-center justify-center active:scale-90">
+                      <div class="flex items-center justify-end gap-1">
+                        <button onclick="window.openEditMealItemModal('${slot.key}', ${idx})" aria-label="Editar gramos" class="w-7 h-7 rounded-lg bg-white/10 text-geaYellow hover:bg-white/15 flex items-center justify-center active:scale-90">
+                          <i class="fa-solid fa-pen text-[11px]"></i>
+                        </button>
+                        <button onclick="window.removeMealItem('${slot.key}', ${idx})" aria-label="Eliminar alimento" class="w-7 h-7 rounded-lg bg-geaRed/15 text-geaRed hover:bg-geaRed/25 flex items-center justify-center active:scale-90">
                           <i class="fa-solid fa-trash-can text-[11px]"></i>
                         </button>
                       </div>
