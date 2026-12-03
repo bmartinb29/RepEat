@@ -227,7 +227,7 @@
         <div class="gea-card rounded-2xl p-3">
           <div class="flex items-center justify-between mb-2">
             <span class="text-[11px] uppercase tracking-wider font-bold text-slate-300">
-              <i class="fa-solid fa-sliders text-geaYellow mr-1"></i> Escalón Metabólico del Día
+              <i class="fa-solid fa-sliders text-geaYellow mr-1"></i> Fase
             </span>
             <span id="activePhaseTargetLabel" class="text-[11px] font-mono text-geaYellow"></span>
           </div>
@@ -247,7 +247,7 @@
         <div class="gea-card rounded-2xl p-3.5 space-y-3">
           <div class="flex items-center justify-between">
             <div>
-              <h2 class="text-xs uppercase tracking-wider font-bold text-slate-300">Auditoría RepEat en Tiempo Real</h2>
+              <h2 class="text-xs uppercase tracking-wider font-bold text-slate-300">Auditoría en Tiempo Real</h2>
               <p class="text-[11px] text-slate-400">Rango óptimo estricto: <span class="text-geaGreen font-semibold">95% – 105%</span></p>
             </div>
             <div id="globalSuccessBadge" class="px-2.5 py-1 rounded-xl text-xs font-mono font-bold"></div>
@@ -268,7 +268,7 @@
 
           <button onclick="window.openBalanceChooserModal()" class="w-full py-3 px-4 rounded-xl bg-geaYellow text-geaNavy font-extrabold text-xs sm:text-sm flex items-center justify-center gap-2 shadow-lg shadow-geaYellow/20 active:scale-[0.99] transition">
             <i class="fa-solid fa-wand-magic-sparkles"></i>
-            <span>AUTOCUADRE REPEAT</span>
+            <span>AUTOCUADRE</span>
           </button>
         </div>
 
@@ -375,7 +375,7 @@
           <div id="calendarGrid" class="grid grid-cols-7 gap-1.5"></div>
 
           <div class="flex flex-wrap items-center justify-center gap-3 mt-3 pt-2.5 border-t border-white/10 text-[10px] text-slate-300">
-            <span class="flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-geaGreen"></span> Verde RepEat (95-105%)</span>
+            <span class="flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-geaGreen"></span> Verde (95-105%)</span>
             <span class="flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-geaAmber"></span> En curso (&lt;95%)</span>
             <span class="flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-geaRed"></span> Excedido (&gt;105% / G)</span>
           </div>
@@ -442,7 +442,7 @@
 
         <div class="gea-card rounded-2xl p-3.5 space-y-2.5">
           <div class="flex items-center justify-between">
-            <h3 class="text-xs uppercase tracking-wider font-bold text-slate-300">Histórico Temporada 2026/2027</h3>
+            <h3 class="text-xs uppercase tracking-wider font-bold text-slate-300">Histórico de pesajes</h3>
             <span id="weightEntriesCount" class="text-[11px] font-mono text-geaYellow"></span>
           </div>
           <div id="weightHistoryList" class="divide-y divide-white/10 max-h-80 overflow-y-auto pr-1"></div>
@@ -493,20 +493,10 @@
           </button>
         </div>
 
-        <!-- SUBVISTA PERFIL 1: ENTRENAMIENTO FQ2 + SUBIDAS DE PESO -->
+        <!-- SUBVISTA PERFIL 1: ENTRENAMIENTO + BLOQUES DINÁMICOS -->
         <div id="profileSectionEntrenamiento" class="space-y-3">
           <div class="flex items-center justify-between gap-2">
-            <div class="flex gap-1.5 overflow-x-auto no-scrollbar">
-              <button id="exFilter_empuje" onclick="window.setExerciseBlockFilter('empuje')" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-geaYellow text-geaNavy">
-                Empuje
-              </button>
-              <button id="exFilter_traccion" onclick="window.setExerciseBlockFilter('traccion')" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-[#001842] text-slate-300 border border-white/10">
-                Tracción
-              </button>
-              <button id="exFilter_todos" onclick="window.setExerciseBlockFilter('todos')" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-[#001842] text-slate-300 border border-white/10">
-                Todos
-              </button>
-            </div>
+            <div id="exerciseBlockPills" class="flex gap-1.5 overflow-x-auto no-scrollbar pb-0.5"></div>
             <button onclick="window.openExerciseEditorModal()" class="px-3 py-1.5 rounded-xl bg-white/10 border border-geaYellow/40 text-geaYellow font-extrabold text-xs shrink-0 active:scale-95">
               + Ejercicio
             </button>
@@ -712,6 +702,31 @@
       return txt;
     }
 
+    function toExerciseBlockCode(label) {
+      const slug = normalizeSearchText(label).replace(/[^a-z0-9]+/g, '_').replace(/^_+|_+$/g, '');
+      return slug || 'general';
+    }
+
+    function normalizeExerciseBlockDisplay(blockName, blockCode) {
+      const raw = String(blockName || '').trim();
+      if (!raw) return blockCode === 'traccion' ? 'Tracción' : 'Empuje';
+      if (/^Bloque\s*1\s*:\s*Empuje\s*Integrado$/i.test(raw)) return 'Empuje';
+      if (/^Bloque\s*2\s*:\s*Tracci[oó]n\s*Integrada$/i.test(raw)) return 'Tracción';
+      return raw;
+    }
+
+    function getDistinctExerciseBlocks() {
+      const map = new Map();
+      state.exercises.forEach(ex => {
+        const label = normalizeExerciseBlockDisplay(ex.blockName, ex.blockCode);
+        const code = ex.blockCode || toExerciseBlockCode(label);
+        if (!map.has(code)) {
+          map.set(code, { code, label });
+        }
+      });
+      return Array.from(map.values());
+    }
+
     function escapeHtml(str) {
       return String(str ?? '')
         .replace(/&/g, '&amp;')
@@ -827,7 +842,7 @@
       if (!target || target <= 0) return { pct: 0, color: 'text-slate-400', bg: 'bg-slate-500', badge: 'bg-white/10 text-slate-300', status: 'neutral', label: '—' };
       const pct = (val / target) * 100;
       if (pct >= 95 && pct <= 105) {
-        return { pct: round1(pct), color: 'text-geaGreen', bg: 'bg-geaGreen', badge: 'bg-geaGreen/20 text-geaGreen border border-geaGreen/40', status: 'green', label: 'Verde RepEat' };
+        return { pct: round1(pct), color: 'text-geaGreen', bg: 'bg-geaGreen', badge: 'bg-geaGreen/20 text-geaGreen border border-geaGreen/40', status: 'green', label: 'Verde' };
       }
       if (pct > 105) {
         return { pct: round1(pct), color: 'text-geaRed', bg: 'bg-geaRed', badge: 'bg-geaRed/20 text-geaRed border border-geaRed/40', status: 'red', label: 'Excedido' };
@@ -1095,20 +1110,24 @@
 
           state.exercises = (exRes.data || [])
             .sort((a, b) => (a.position || 0) - (b.position || 0))
-            .map(r => ({
-              id: r.id,
-              blockCode: r.block_code,
-              blockName: r.block_name,
-              position: Number(r.position || 0),
-              order: r.exercise_order || '',
-              name: r.name,
-              currentWeight: r.current_weight || '',
-              sets: Number(r.sets || 3),
-              reps: r.reps || '',
-              rest: r.rest || '',
-              notes: r.notes || '',
-              lastUpDate: r.last_up_date || ''
-            }));
+            .map(r => {
+              const displayBlock = normalizeExerciseBlockDisplay(r.block_name, r.block_code);
+              const codeBlock = r.block_code || toExerciseBlockCode(displayBlock);
+              return {
+                id: r.id,
+                blockCode: codeBlock,
+                blockName: displayBlock,
+                position: Number(r.position || 0),
+                order: r.exercise_order || '',
+                name: r.name,
+                currentWeight: r.current_weight || '',
+                sets: Number(r.sets || 3),
+                reps: r.reps || '',
+                rest: r.rest || '',
+                notes: r.notes || '',
+                lastUpDate: r.last_up_date || ''
+              };
+            });
 
           state.exerciseLogs = (exLogsRes.data || [])
             .sort((a, b) => b.log_date.localeCompare(a.log_date))
@@ -1833,30 +1852,30 @@
 
         return `
           <div class="gea-card rounded-2xl p-3.5 ${isOptionalRest ? 'opacity-80' : ''}">
-            <div onclick="window.toggleMealCollapse('${slot.key}')" class="flex items-center justify-between gap-2 cursor-pointer select-none">
-              <div class="flex items-center gap-2.5 min-w-0">
-                <i class="fa-solid fa-chevron-down text-[11px] text-slate-400 transition-transform duration-200 ${isCollapsed ? '-rotate-90' : 'rotate-0'}"></i>
-                <i class="fa-solid ${slot.icon} text-geaYellow text-sm"></i>
-                <div class="min-w-0">
-                  <div class="flex items-center gap-1.5">
-                    <h3 class="font-extrabold text-xs sm:text-sm text-white">${slot.label}</h3>
-                    <span class="text-[10px] font-mono px-1.5 py-0.5 rounded-md bg-white/10 text-slate-300">${items.length}</span>
-                    ${isOptionalRest ? '<span class="text-[9px] px-1.5 py-0.5 rounded bg-white/10 text-slate-400 uppercase">Descanso</span>' : ''}
-                  </div>
-                  <p class="text-[11px] font-mono text-slate-400 truncate">
-                    ${round1(mP)}P · ${round1(mC)}C · ${round1(mG)}G · <span class="text-geaYellow font-bold">${round0(mK)} kcal</span>
-                  </p>
+            <div onclick="window.toggleMealCollapse('${slot.key}')" class="cursor-pointer select-none">
+              <div class="flex items-center justify-between gap-2">
+                <div class="flex items-center gap-2 min-w-0">
+                  <i class="fa-solid fa-chevron-down text-[11px] text-slate-400 transition-transform duration-200 shrink-0 ${isCollapsed ? '-rotate-90' : 'rotate-0'}"></i>
+                  <i class="fa-solid ${slot.icon} text-geaYellow text-sm shrink-0"></i>
+                  <h3 class="font-extrabold text-xs sm:text-sm text-white truncate">${slot.label}</h3>
+                  <span class="text-[10px] font-mono px-1.5 py-0.5 rounded-md bg-white/10 text-slate-300 shrink-0">${items.length}</span>
+                  ${isOptionalRest ? '<span class="text-[9px] px-1.5 py-0.5 rounded bg-white/10 text-slate-400 uppercase shrink-0">Descanso</span>' : ''}
+                </div>
+
+                <div class="flex items-center gap-1.5 shrink-0" onclick="event.stopPropagation()">
+                  <button onclick="window.openAddFoodToMealModal('${slot.key}')" title="Añadir Alimento" aria-label="Añadir Alimento" class="h-8 px-2.5 rounded-xl bg-geaYellow text-geaNavy font-extrabold text-xs flex items-center gap-1 active:scale-95">
+                    <i class="fa-solid fa-plus text-[10px]"></i>
+                    <i class="fa-solid fa-drumstick-bite text-xs"></i>
+                  </button>
+                  <button onclick="window.openAddPackToMealModal('${slot.key}')" title="Añadir Pack" aria-label="Añadir Pack" class="h-8 px-2.5 rounded-xl bg-white/10 hover:bg-white/15 border border-geaYellow/30 text-geaYellow font-bold text-xs flex items-center gap-1 active:scale-95">
+                    <i class="fa-solid fa-plus text-[10px]"></i>
+                    <i class="fa-solid fa-boxes-stacked text-xs"></i>
+                  </button>
                 </div>
               </div>
-
-              <div class="flex items-center gap-1.5 shrink-0" onclick="event.stopPropagation()">
-                <button onclick="window.openAddFoodToMealModal('${slot.key}')" class="px-2.5 py-1.5 rounded-xl bg-geaYellow text-geaNavy font-extrabold text-[11px] active:scale-95">
-                  + Alimento
-                </button>
-                <button onclick="window.openAddPackToMealModal('${slot.key}')" class="px-2.5 py-1.5 rounded-xl bg-white/10 hover:bg-white/15 border border-geaYellow/30 text-geaYellow font-bold text-[11px] active:scale-95">
-                  + Pack
-                </button>
-              </div>
+              <p class="text-[11px] font-mono text-slate-300 mt-1 pl-5 leading-snug">
+                ${round1(mP)}P · ${round1(mC)}C · ${round1(mG)}G · <span class="text-geaYellow font-bold">${round0(mK)} kcal</span>
+              </p>
             </div>
 
             ${!isCollapsed ? `
@@ -1927,7 +1946,7 @@
 
       const lowerName = food.name.toLowerCase();
       if (mealKey === 'pre' && (lowerName.includes('dátil') || lowerName.includes('datil') || lowerName.includes('miel'))) {
-        showToast('Aviso RepEat: Azúcares rápidos densos bloqueados en Pre-entreno');
+        showToast('Aviso: Azúcares rápidos densos bloqueados en Pre-entreno');
         return;
       }
 
@@ -2431,7 +2450,7 @@
         : arr.map(x => `<div class="flex justify-between text-xs py-1 border-b border-white/5"><span class="text-white">${escapeHtml(x.food.name)}</span><span class="font-mono font-bold text-geaYellow">${x.grams}g</span></div>`).join('');
 
       window.openModal(
-        '<i class="fa-solid fa-wand-magic-sparkles text-geaYellow mr-1.5"></i> Autocuadre Peri-Entreno RepEat',
+        '<i class="fa-solid fa-wand-magic-sparkles text-geaYellow mr-1.5"></i> Autocuadre Peri-Entreno',
         `
         <div class="space-y-3">
           <div class="p-2.5 rounded-xl bg-geaYellow/10 border border-geaYellow/30 text-xs text-slate-200 leading-relaxed">
@@ -2885,7 +2904,7 @@
           <div class="text-[10px] text-slate-400 mt-1">${last30.length} días auditados (30d)</div>
         </div>
         <div class="gea-card rounded-2xl p-3">
-          <div class="text-[10px] uppercase font-bold text-slate-400">Precisión Verde RepEat</div>
+          <div class="text-[10px] uppercase font-bold text-slate-400">Precisión Verde</div>
           <div class="font-mono text-base font-extrabold text-geaGreen mt-0.5">${greenRate}% <span class="text-xs font-normal text-slate-300">en rango</span></div>
           <div class="text-[10px] font-mono text-slate-300 mt-1">${countF}F · ${countP}P · ${countD}D</div>
         </div>
@@ -3089,9 +3108,14 @@
               </div>
               ${w.note ? `<p class="text-[11px] text-slate-400 mt-0.5">${escapeHtml(w.note)}</p>` : ''}
             </div>
-            <button onclick="window.deleteWeightEntry('${w.id}')" class="w-7 h-7 rounded-lg bg-geaRed/15 text-geaRed flex items-center justify-center shrink-0">
-              <i class="fa-solid fa-trash-can text-[11px]"></i>
-            </button>
+            <div class="flex items-center gap-1.5 shrink-0">
+              <button onclick="window.openEditWeightModal('${w.id}')" aria-label="Editar pesaje" class="w-7 h-7 rounded-lg bg-white/10 text-geaYellow hover:bg-white/15 flex items-center justify-center active:scale-90">
+                <i class="fa-solid fa-pen text-[11px]"></i>
+              </button>
+              <button onclick="window.deleteWeightEntry('${w.id}')" aria-label="Eliminar pesaje" class="w-7 h-7 rounded-lg bg-geaRed/15 text-geaRed hover:bg-geaRed/25 flex items-center justify-center active:scale-90">
+                <i class="fa-solid fa-trash-can text-[11px]"></i>
+              </button>
+            </div>
           </div>
         `;
       }).join('');
@@ -3205,6 +3229,77 @@
       showToast(`Pesaje ${weight.toFixed(1)} kg guardado`);
     };
 
+    window.openEditWeightModal = function(id) {
+      const entry = state.weights.find(w => w.id === id);
+      if (!entry) return;
+      const curPhase = normalizeWeightPhase(entry.phase || 'Volumen');
+      const phaseOptions = WEIGHT_PHASES.includes(curPhase)
+        ? WEIGHT_PHASES
+        : [...WEIGHT_PHASES, curPhase];
+
+      window.openModal(
+        `Editar Pesaje · <span class="text-geaYellow">${formatDateDDMMYYYY(entry.date)}</span>`,
+        `
+        <div class="space-y-3">
+          <div class="grid grid-cols-2 gap-2.5">
+            <div class="min-w-0 overflow-hidden">
+              <label class="text-xs text-slate-300 block mb-1">Fecha</label>
+              <input id="wEditDate" type="date" value="${entry.date}" class="gea-date-input px-2.5 rounded-xl bg-[#040B1A] border border-white/15 text-xs font-mono text-white focus:border-geaYellow focus:outline-none" />
+            </div>
+            <div class="min-w-0 overflow-hidden">
+              <label class="text-xs text-slate-300 block mb-1">Peso (kg)</label>
+              <input id="wEditValue" type="number" step="0.1" value="${entry.weight}" class="w-full min-w-0 max-w-full h-10 px-3 rounded-xl bg-[#040B1A] border border-geaYellow text-xs font-mono text-white focus:outline-none" />
+            </div>
+          </div>
+          <div>
+            <label class="text-xs text-slate-300 block mb-1">Fase</label>
+            <select id="wEditPhase" class="w-full h-10 px-3 rounded-xl bg-[#040B1A] border border-white/15 text-xs text-white focus:border-geaYellow focus:outline-none">
+              ${phaseOptions.map(p => `<option value="${escapeHtml(p)}" ${curPhase === p ? 'selected' : ''}>${escapeHtml(p)}</option>`).join('')}
+            </select>
+          </div>
+          <div>
+            <label class="text-xs text-slate-300 block mb-1">Notas de Fuerza / Sensaciones</label>
+            <input id="wEditNote" type="text" value="${escapeHtml(entry.note || '')}" placeholder="Opcional..." class="w-full h-10 px-3 rounded-xl bg-[#040B1A] border border-white/15 text-xs text-white focus:border-geaYellow focus:outline-none" />
+          </div>
+          <button type="button" onclick="window.saveEditedWeightEntry('${entry.id}')" class="w-full py-2.5 rounded-xl bg-geaYellow text-geaNavy font-extrabold text-xs">
+            Guardar Cambios
+          </button>
+        </div>
+        `
+      );
+    };
+
+    window.saveEditedWeightEntry = function(id) {
+      const idx = state.weights.findIndex(w => w.id === id);
+      if (idx < 0) return;
+      const date = document.getElementById('wEditDate')?.value;
+      const weight = parseFloat(document.getElementById('wEditValue')?.value);
+      const phase = document.getElementById('wEditPhase')?.value || 'Volumen';
+      const note = (document.getElementById('wEditNote')?.value || '').trim();
+
+      if (!date || isNaN(weight) || weight < 40 || weight > 150) {
+        showToast('Introduce fecha y peso válido en kg');
+        return;
+      }
+      const duplicate = state.weights.find(w => w.id !== id && w.date === date);
+      if (duplicate) {
+        showToast('Ya existe otro pesaje registrado en esa fecha');
+        return;
+      }
+
+      state.weights[idx] = {
+        ...state.weights[idx],
+        date,
+        weight: round1(weight),
+        phase,
+        note
+      };
+      window.closeModal();
+      scheduleSave('config');
+      renderPeso();
+      showToast('Pesaje actualizado');
+    };
+
     window.deleteWeightEntry = function(id) {
       const entry = state.weights.find(w => w.id === id);
       if (!entry) return;
@@ -3242,13 +3337,6 @@
 
     window.setExerciseBlockFilter = function(block) {
       state.exerciseBlockFilter = block;
-      ['empuje', 'traccion', 'todos'].forEach(b => {
-        const btn = document.getElementById(`exFilter_${b}`);
-        if (!btn) return;
-        btn.className = b === block
-          ? 'px-3 py-1.5 rounded-xl text-xs font-bold bg-geaYellow text-geaNavy'
-          : 'px-3 py-1.5 rounded-xl text-xs font-bold bg-[#001842] text-slate-300 border border-white/10';
-      });
       renderExercisesList();
     };
 
@@ -3525,12 +3613,43 @@
     };
 
     // ---------------------------------------------------------
-    // 9B. ENTRENAMIENTO FQ2 (FECHAS DD/MM/AAAA Y SIN DUPLICADOS)
+    // 9B. ENTRENAMIENTO (BLOQUES DINÁMICOS, EDICIÓN DE HISTORIAL Y NOTAS)
     // ---------------------------------------------------------
 
     function renderExercisesList() {
       const container = document.getElementById('exercisesListContainer');
+      const pillsContainer = document.getElementById('exerciseBlockPills');
       if (!container) return;
+
+      const distinctBlocks = getDistinctExerciseBlocks();
+      if (
+        state.exerciseBlockFilter !== 'todos' &&
+        distinctBlocks.length > 0 &&
+        !distinctBlocks.some(b => b.code === state.exerciseBlockFilter)
+      ) {
+        state.exerciseBlockFilter = distinctBlocks[0].code;
+      } else if (distinctBlocks.length === 0) {
+        state.exerciseBlockFilter = 'todos';
+      }
+
+      if (pillsContainer) {
+        const pillItems = [
+          ...distinctBlocks,
+          ...(distinctBlocks.length > 0 ? [{ code: 'todos', label: 'Todos' }] : [])
+        ];
+        pillsContainer.innerHTML = pillItems.map(b => {
+          const active = state.exerciseBlockFilter === b.code;
+          return `
+            <button type="button" onclick="window.setExerciseBlockFilter('${escapeHtml(b.code)}')" class="px-3 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap transition ${
+              active
+                ? 'bg-geaYellow text-geaNavy'
+                : 'bg-[#001842] text-slate-300 border border-white/10 hover:border-geaYellow/40'
+            }">
+              ${escapeHtml(b.label)}
+            </button>
+          `;
+        }).join('');
+      }
 
       const filtered = state.exercises.filter(ex =>
         state.exerciseBlockFilter === 'todos' || ex.blockCode === state.exerciseBlockFilter
@@ -3551,6 +3670,7 @@
           .sort((a, b) => b.date.localeCompare(a.date));
         const isOpen = !!state.expandedExerciseLogs[ex.id];
         const latestDateIso = ex.lastUpDate || (logs[0]?.date || '');
+        const setsRepsText = `${ex.sets} series${ex.reps ? ` × ${escapeHtml(ex.reps)}` : ''}`;
 
         return `
           <div class="gea-card rounded-2xl p-3.5 space-y-2.5">
@@ -3560,9 +3680,12 @@
                   ${escapeHtml(ex.order || '#')}
                 </span>
                 <div class="min-w-0">
-                  <h4 class="font-extrabold text-xs sm:text-sm text-white leading-snug">${escapeHtml(ex.name)}</h4>
+                  <div class="flex flex-wrap items-center gap-1.5">
+                    <h4 class="font-extrabold text-xs sm:text-sm text-white leading-snug">${escapeHtml(ex.name)}</h4>
+                    ${state.exerciseBlockFilter === 'todos' ? `<span class="text-[9px] font-semibold px-1.5 py-0.5 rounded bg-white/10 text-slate-300">${escapeHtml(ex.blockName)}</span>` : ''}
+                  </div>
                   <div class="flex flex-wrap items-center gap-2 mt-1 text-[11px] font-mono text-slate-300">
-                    <span>${ex.sets} series × ${escapeHtml(ex.reps)}</span>
+                    <span>${setsRepsText}</span>
                     ${ex.rest && ex.rest !== '-' ? `<span class="text-slate-400">· ${escapeHtml(ex.rest)}</span>` : ''}
                   </div>
                 </div>
@@ -3576,7 +3699,7 @@
               </div>
             </div>
 
-            ${ex.notes ? `<p class="text-[11px] text-slate-400 leading-relaxed">${escapeHtml(ex.notes)}</p>` : ''}
+            ${ex.notes ? `<p class="text-[11px] text-slate-400 leading-relaxed whitespace-pre-line">${escapeHtml(ex.notes)}</p>` : ''}
 
             <div class="flex items-center justify-between pt-1.5 border-t border-white/10">
               <div class="flex items-center gap-2">
@@ -3585,7 +3708,7 @@
                   <span>Historial (${logs.length})</span>
                   <i class="fa-solid fa-chevron-down text-[9px] transition-transform ${isOpen ? 'rotate-180' : ''}"></i>
                 </button>
-                <button onclick="window.openExerciseEditorModal('${ex.id}')" class="text-[11px] text-slate-400 hover:text-geaYellow px-1.5">
+                <button onclick="window.openExerciseEditorModal('${ex.id}')" aria-label="Editar ejercicio" class="text-[11px] text-slate-400 hover:text-geaYellow px-1.5">
                   <i class="fa-solid fa-pen text-[10px]"></i>
                 </button>
               </div>
@@ -3609,9 +3732,14 @@
                             <span class="font-mono font-bold text-geaYellow">${escapeHtml(lg.weightText)}</span>
                             ${cleanNote ? `<span class="text-[10px] text-slate-400">· ${escapeHtml(cleanNote)}</span>` : ''}
                           </div>
-                          <button onclick="window.deleteExerciseLog('${lg.id}')" class="w-7 h-7 rounded-lg bg-geaRed/15 text-geaRed hover:bg-geaRed/25 flex items-center justify-center shrink-0">
-                            <i class="fa-solid fa-trash-can text-[10px]"></i>
-                          </button>
+                          <div class="flex items-center gap-1 shrink-0">
+                            <button onclick="window.openEditExerciseLogModal('${lg.id}')" aria-label="Editar subida" class="w-7 h-7 rounded-lg bg-white/10 text-geaYellow hover:bg-white/15 flex items-center justify-center active:scale-90">
+                              <i class="fa-solid fa-pen text-[10px]"></i>
+                            </button>
+                            <button onclick="window.deleteExerciseLog('${lg.id}')" aria-label="Eliminar subida" class="w-7 h-7 rounded-lg bg-geaRed/15 text-geaRed hover:bg-geaRed/25 flex items-center justify-center active:scale-90">
+                              <i class="fa-solid fa-trash-can text-[10px]"></i>
+                            </button>
+                          </div>
                         </div>
                       `;
                     }).join('')}
@@ -3622,7 +3750,21 @@
       }).join('');
     }
 
-    // Modal Registrar Subida (campo fecha centrado horizontal y verticalmente)
+    function syncExerciseLatestFromLogs(exerciseId) {
+      const ex = state.exercises.find(x => x.id === exerciseId);
+      if (!ex) return;
+      const logs = state.exerciseLogs
+        .filter(x => x.exerciseId === exerciseId)
+        .sort((a, b) => b.date.localeCompare(a.date));
+      if (logs.length > 0) {
+        ex.currentWeight = logs[0].weightText;
+        ex.lastUpDate = logs[0].date;
+      } else {
+        ex.lastUpDate = '';
+      }
+    }
+
+    // Modal Registrar Subida
     window.openLogWeightUpModal = function(exId) {
       const ex = state.exercises.find(x => x.id === exId);
       if (!ex) return;
@@ -3665,8 +3807,6 @@
       const note = cleanExerciseLogNote(document.getElementById('upNoteInput')?.value || '');
       if (!weightText) return;
 
-      ex.currentWeight = weightText;
-      ex.lastUpDate = date;
       state.exerciseLogs.unshift({
         id: 'el_' + Date.now(),
         exerciseId: ex.id,
@@ -3674,12 +3814,71 @@
         weightText,
         note
       });
+      syncExerciseLatestFromLogs(ex.id);
       state.expandedExerciseLogs[ex.id] = true;
 
       window.closeModal();
       scheduleSave('training');
       renderExercisesList();
       showToast(`¡Subida en ${ex.name} (${weightText}) guardada!`);
+    };
+
+    // Modal Editar registro individual del Historial de un ejercicio
+    window.openEditExerciseLogModal = function(logId) {
+      const lg = state.exerciseLogs.find(x => x.id === logId);
+      if (!lg) return;
+      const ex = state.exercises.find(x => x.id === lg.exerciseId);
+
+      window.openModal(
+        `Editar Historial${ex ? ` · <span class="text-geaYellow">${escapeHtml(ex.name)}</span>` : ''}`,
+        `
+        <div class="space-y-3">
+          <div class="grid grid-cols-2 gap-2.5">
+            <div class="min-w-0 overflow-hidden">
+              <label class="text-xs text-slate-300 block mb-1">Peso / Marca</label>
+              <input id="editExLogWeight" type="text" value="${escapeHtml(lg.weightText)}" placeholder="Ej. 22,5 kg" class="w-full min-w-0 max-w-full h-10 px-2.5 rounded-xl bg-[#040B1A] border border-geaYellow text-xs font-mono text-white focus:outline-none" />
+            </div>
+            <div class="min-w-0 overflow-hidden">
+              <label class="text-xs text-slate-300 block mb-1">Fecha</label>
+              <input id="editExLogDate" type="date" value="${lg.date}" class="gea-date-input px-2.5 rounded-xl bg-[#040B1A] border border-white/15 text-xs font-mono text-white focus:border-geaYellow focus:outline-none" />
+            </div>
+          </div>
+          <div>
+            <label class="text-xs text-slate-300 block mb-1">Nota breve (opcional)</label>
+            <input id="editExLogNote" type="text" value="${escapeHtml(cleanExerciseLogNote(lg.note))}" placeholder="Ej. 3x10 limpias" class="w-full h-10 px-3 rounded-xl bg-[#040B1A] border border-white/15 text-xs text-white focus:border-geaYellow focus:outline-none" />
+          </div>
+          <button type="button" onclick="window.saveEditedExerciseLog('${lg.id}')" class="w-full py-2.5 rounded-xl bg-geaYellow text-geaNavy font-extrabold text-xs">
+            Guardar Cambios
+          </button>
+        </div>
+        `
+      );
+    };
+
+    window.saveEditedExerciseLog = function(logId) {
+      const idx = state.exerciseLogs.findIndex(x => x.id === logId);
+      if (idx < 0) return;
+      const weightText = (document.getElementById('editExLogWeight')?.value || '').trim();
+      const date = document.getElementById('editExLogDate')?.value || getLocalISODate();
+      const note = cleanExerciseLogNote(document.getElementById('editExLogNote')?.value || '');
+      if (!weightText || !date) {
+        showToast('Indica peso y fecha válidos');
+        return;
+      }
+
+      const exerciseId = state.exerciseLogs[idx].exerciseId;
+      state.exerciseLogs[idx] = {
+        ...state.exerciseLogs[idx],
+        weightText,
+        date,
+        note
+      };
+      syncExerciseLatestFromLogs(exerciseId);
+
+      window.closeModal();
+      scheduleSave('training');
+      renderExercisesList();
+      showToast('Historial de entrenamiento actualizado');
     };
 
     window.deleteExerciseLog = function(logId) {
@@ -3691,13 +3890,7 @@
         `¿Seguro que quieres eliminar la subida «${lg.weightText}» (${formatDateDDMMYYYY(lg.date)})${ex ? ` en ${ex.name}` : ''}?`,
         () => {
           state.exerciseLogs = state.exerciseLogs.filter(x => x.id !== logId);
-          const remaining = state.exerciseLogs
-            .filter(x => x.exerciseId === lg.exerciseId)
-            .sort((a, b) => b.date.localeCompare(a.date));
-          if (ex) {
-            ex.currentWeight = remaining[0]?.weightText || ex.currentWeight;
-            ex.lastUpDate = remaining[0]?.date || '';
-          }
+          syncExerciseLatestFromLogs(lg.exerciseId);
           scheduleSave('training');
           renderExercisesList();
           showToast('Registro de subida eliminado');
@@ -3707,10 +3900,17 @@
 
     window.openExerciseEditorModal = function(exId = null) {
       const existing = exId ? state.exercises.find(x => x.id === exId) : null;
+      const distinctBlocks = getDistinctExerciseBlocks();
+      const activeBlockObj = distinctBlocks.find(b => b.code === state.exerciseBlockFilter);
+      const defaultBlockLabel = activeBlockObj ? activeBlockObj.label : (distinctBlocks[0]?.label || 'Empuje');
+
       const ex = existing || {
         id: '',
-        blockCode: state.exerciseBlockFilter === 'traccion' ? 'traccion' : 'empuje',
-        order: String(state.exercises.length + 1),
+        blockCode: toExerciseBlockCode(defaultBlockLabel),
+        blockName: defaultBlockLabel,
+        order: String(
+          state.exercises.filter(x => x.blockCode === toExerciseBlockCode(defaultBlockLabel)).length + 1
+        ),
         name: '',
         currentWeight: '20 kg',
         sets: 3,
@@ -3719,48 +3919,50 @@
         notes: ''
       };
 
+      const blockSuggestions = distinctBlocks
+        .map(b => `<option value="${escapeHtml(b.label)}"></option>`)
+        .join('');
+
       window.openModal(
-        existing ? `Editar · ${escapeHtml(ex.name)}` : 'Nuevo Ejercicio',
+        existing ? `Editar · <span class="text-geaYellow">${escapeHtml(ex.name)}</span>` : 'Nuevo Ejercicio',
         `
         <div class="space-y-3">
           <div class="grid grid-cols-3 gap-2">
-            <div class="col-span-2">
-              <label class="text-xs text-slate-300 block mb-1">Bloque</label>
-              <select id="exEditBlock" class="w-full px-3 py-2 rounded-xl bg-[#040B1A] border border-white/15 text-xs text-white">
-                <option value="empuje" ${ex.blockCode === 'empuje' ? 'selected' : ''}>Bloque 1: Empuje Integrado</option>
-                <option value="traccion" ${ex.blockCode === 'traccion' ? 'selected' : ''}>Bloque 2: Tracción Integrada</option>
-              </select>
+            <div class="col-span-2 min-w-0">
+              <label class="text-xs text-slate-300 block mb-1">Bloque (texto libre)</label>
+              <input id="exEditBlock" type="text" list="exBlocksDatalist" value="${escapeHtml(ex.blockName)}" placeholder="Ej. Empuje, Dolor de Espalda..." class="w-full h-10 px-3 rounded-xl bg-[#040B1A] border border-white/15 text-xs text-white focus:border-geaYellow focus:outline-none" />
+              <datalist id="exBlocksDatalist">${blockSuggestions}</datalist>
             </div>
-            <div>
+            <div class="min-w-0">
               <label class="text-xs text-slate-300 block mb-1">Orden</label>
-              <input id="exEditOrder" type="text" value="${escapeHtml(ex.order)}" placeholder="1, 6A..." class="w-full px-3 py-2 rounded-xl bg-[#040B1A] border border-white/15 text-xs font-mono text-geaYellow" />
+              <input id="exEditOrder" type="text" value="${escapeHtml(ex.order)}" placeholder="1, 6A..." class="w-full h-10 px-3 rounded-xl bg-[#040B1A] border border-white/15 text-xs font-mono text-geaYellow focus:border-geaYellow focus:outline-none" />
             </div>
           </div>
           <div>
             <label class="text-xs text-slate-300 block mb-1">Nombre del Ejercicio</label>
-            <input id="exEditName" type="text" value="${escapeHtml(ex.name)}" placeholder="Ej. Press Inclinado Mancuernas" class="w-full px-3 py-2 rounded-xl bg-[#040B1A] border border-white/15 text-xs text-white" />
+            <input id="exEditName" type="text" value="${escapeHtml(ex.name)}" placeholder="Ej. Press Inclinado Mancuernas" class="w-full h-10 px-3 rounded-xl bg-[#040B1A] border border-white/15 text-xs text-white focus:border-geaYellow focus:outline-none" />
           </div>
           <div class="grid grid-cols-4 gap-2">
             <div class="col-span-2">
               <label class="text-xs text-slate-300 block mb-1">Peso Actual</label>
-              <input id="exEditWeight" type="text" value="${escapeHtml(ex.currentWeight)}" class="w-full px-3 py-2 rounded-xl bg-[#040B1A] border border-geaYellow/40 text-xs font-mono text-geaYellow" />
+              <input id="exEditWeight" type="text" value="${escapeHtml(ex.currentWeight)}" class="w-full h-10 px-3 rounded-xl bg-[#040B1A] border border-geaYellow/40 text-xs font-mono text-geaYellow focus:outline-none" />
             </div>
             <div>
               <label class="text-xs text-slate-300 block mb-1">Series</label>
-              <input id="exEditSets" type="number" value="${ex.sets}" class="w-full px-2.5 py-2 rounded-xl bg-[#040B1A] border border-white/15 text-xs font-mono text-white" />
+              <input id="exEditSets" type="number" value="${ex.sets}" class="w-full h-10 px-2.5 rounded-xl bg-[#040B1A] border border-white/15 text-xs font-mono text-white focus:border-geaYellow focus:outline-none" />
             </div>
             <div>
               <label class="text-xs text-slate-300 block mb-1">Descanso</label>
-              <input id="exEditRest" type="text" value="${escapeHtml(ex.rest)}" class="w-full px-2.5 py-2 rounded-xl bg-[#040B1A] border border-white/15 text-xs font-mono text-white" />
+              <input id="exEditRest" type="text" value="${escapeHtml(ex.rest)}" class="w-full h-10 px-2.5 rounded-xl bg-[#040B1A] border border-white/15 text-xs font-mono text-white focus:border-geaYellow focus:outline-none" />
             </div>
           </div>
           <div>
             <label class="text-xs text-slate-300 block mb-1">Repeticiones objetivo</label>
-            <input id="exEditReps" type="text" value="${escapeHtml(ex.reps)}" placeholder="8-12 / Al fallo" class="w-full px-3 py-2 rounded-xl bg-[#040B1A] border border-white/15 text-xs font-mono text-white" />
+            <input id="exEditReps" type="text" value="${escapeHtml(ex.reps)}" placeholder="8-12 / Al fallo (opcional)" class="w-full h-10 px-3 rounded-xl bg-[#040B1A] border border-white/15 text-xs font-mono text-white focus:border-geaYellow focus:outline-none" />
           </div>
           <div>
             <label class="text-xs text-slate-300 block mb-1">Notas técnicas</label>
-            <input id="exEditNotes" type="text" value="${escapeHtml(ex.notes)}" class="w-full px-3 py-2 rounded-xl bg-[#040B1A] border border-white/15 text-xs text-white" />
+            <textarea id="exEditNotes" rows="2" placeholder="Tempo, pausas, ajustes posturales..." class="w-full p-3 rounded-xl bg-[#040B1A] border border-white/15 text-xs text-white focus:border-geaYellow focus:outline-none">${escapeHtml(ex.notes)}</textarea>
           </div>
           <div class="flex gap-2">
             <button onclick="window.saveExerciseFromModal('${existing ? existing.id : ''}')" class="flex-1 py-2.5 rounded-xl bg-geaYellow text-geaNavy font-extrabold text-xs">
@@ -3775,9 +3977,20 @@
 
     window.saveExerciseFromModal = function(existingId) {
       const name = (document.getElementById('exEditName')?.value || '').trim();
-      if (!name) return;
-      const blockCode = document.getElementById('exEditBlock').value;
-      const blockName = blockCode === 'traccion' ? 'Bloque 2: Tracción Integrada' : 'Bloque 1: Empuje Integrado';
+      const rawBlock = (document.getElementById('exEditBlock')?.value || '').trim();
+      if (!name) {
+        showToast('Indica el nombre del ejercicio');
+        return;
+      }
+      if (!rawBlock) {
+        showToast('Indica el nombre del bloque');
+        return;
+      }
+
+      // Si ya existe un bloque con el mismo código normalizado, reutilizamos su etiqueta consistente o la nueva escrita
+      const blockCode = toExerciseBlockCode(rawBlock);
+      const blockName = rawBlock;
+
       const obj = {
         id: existingId || ('ex_' + Date.now()),
         blockCode,
@@ -3792,7 +4005,7 @@
         reps: (document.getElementById('exEditReps')?.value || '').trim(),
         rest: (document.getElementById('exEditRest')?.value || '').trim(),
         notes: (document.getElementById('exEditNotes')?.value || '').trim(),
-        lastUpDate: existingId ? (state.exercises.find(x => x.id === existingId)?.lastUpDate || '') : getLocalISODate()
+        lastUpDate: existingId ? (state.exercises.find(x => x.id === existingId)?.lastUpDate || '') : ''
       };
 
       if (existingId) {
@@ -3801,6 +4014,8 @@
       } else {
         state.exercises.push(obj);
       }
+      state.exerciseBlockFilter = blockCode;
+
       window.closeModal();
       scheduleSave('training');
       renderExercisesList();
