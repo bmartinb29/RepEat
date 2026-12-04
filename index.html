@@ -55,22 +55,37 @@
     body {
       background-color: #040B1A;
       color: #F8FAFC;
-      font-family: 'Inter', sans-serif;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+      font-variant-numeric: tabular-nums;
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
       overscroll-behavior-y: none;
-      padding-top: calc(var(--safe-top) + 10px);
-      padding-bottom: calc(86px + var(--safe-bottom));
+      padding-top: calc(var(--safe-top) + 6px);
+      padding-bottom: calc(80px + var(--safe-bottom));
+    }
+    .font-mono {
+      font-variant-numeric: tabular-nums;
+      letter-spacing: -0.02em;
     }
     .gea-card {
-      background: linear-gradient(165deg, #001842 0%, #051433 100%);
-      border: 1px solid rgba(255, 209, 0, 0.14);
-      box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.45);
+      background: linear-gradient(165deg, #061A44 0%, #04112B 100%);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      box-shadow: 0 4px 14px -4px rgba(0, 0, 0, 0.42);
+    }
+    .gea-list-group {
+      background: linear-gradient(165deg, #061A44 0%, #04112B 100%);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      box-shadow: 0 4px 14px -4px rgba(0, 0, 0, 0.42);
+      border-radius: 1rem;
+      overflow: hidden;
     }
     .bottom-nav {
-      padding-bottom: max(10px, var(--safe-bottom));
-      background: rgba(0, 24, 66, 0.96);
-      backdrop-filter: blur(16px);
-      -webkit-backdrop-filter: blur(16px);
-      border-top: 1px solid rgba(255, 209, 0, 0.22);
+      padding-bottom: max(8px, var(--safe-bottom));
+      background: rgba(4, 15, 38, 0.94);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border-top: 1px solid rgba(255, 255, 255, 0.1);
     }
     .no-scrollbar::-webkit-scrollbar { display: none; }
     .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
@@ -189,10 +204,10 @@
 
   <!-- SHELL PRINCIPAL -->
   <div id="appShell" class="hidden">
-    <main class="max-w-xl mx-auto px-3.5 pt-2 pb-8">
+    <main class="max-w-xl mx-auto px-2.5 sm:px-4 pt-1.5 pb-6">
 
       <!-- Aviso si falta ejecutar SQL en Supabase -->
-      <div id="sqlMigrationNotice" class="hidden mb-3 rounded-2xl p-3 bg-geaAmber/15 border border-geaAmber/40 text-xs text-amber-100 flex items-start gap-2.5">
+      <div id="sqlMigrationNotice" class="hidden mb-2.5 rounded-2xl p-3 bg-geaAmber/15 border border-geaAmber/40 text-xs text-amber-100 flex items-start gap-2.5">
         <i class="fa-solid fa-database text-geaYellow mt-0.5"></i>
         <div>
           <p class="font-bold text-white">Actualización de base de datos pendiente</p>
@@ -203,35 +218,35 @@
       <!-- ========================================== -->
       <!-- PESTAÑA 1: HOY (CUADRE DIARIO DE PRECISIÓN) -->
       <!-- ========================================== -->
-      <section id="tab-hoy" class="space-y-3.5 animate-view">
-        <!-- Selector de fecha -->
-        <div class="gea-card rounded-2xl p-3 flex items-center justify-between">
-          <button onclick="window.changeDate(-1)" class="w-10 h-10 rounded-xl bg-white/5 hover:bg-white/10 active:scale-95 flex items-center justify-center text-geaYellow">
-            <i class="fa-solid fa-chevron-left"></i>
+      <section id="tab-hoy" class="space-y-2.5 animate-view">
+        <!-- Selector de fecha compacto -->
+        <div class="gea-card rounded-2xl px-2.5 py-2 flex items-center justify-between">
+          <button onclick="window.changeDate(-1)" aria-label="Día anterior" class="w-9 h-9 rounded-xl bg-white/[0.06] hover:bg-white/10 active:scale-95 flex items-center justify-center text-geaYellow">
+            <i class="fa-solid fa-chevron-left text-xs"></i>
           </button>
-          <div class="text-center">
-            <button onclick="window.goToday()" id="todayQuickBtn" class="text-[10px] uppercase tracking-wider font-bold text-geaYellow/90 hover:underline block mx-auto">
+          <div class="text-center min-w-0 px-1">
+            <button onclick="window.goToday()" id="todayQuickBtn" class="text-[10.5px] uppercase tracking-wider font-bold text-geaYellow/90 hover:underline block mx-auto leading-tight">
               FECHA ACTIVA
             </button>
             <div class="flex items-center justify-center gap-2 mt-0.5">
-              <span id="currentDateLabel" class="font-bold text-sm sm:text-base text-white capitalize"></span>
-              <input type="date" id="datePickerInput" onchange="window.pickExactDate(this.value)" class="bg-transparent text-xs text-center text-geaYellow border border-geaYellow/30 rounded-lg px-2 py-1 font-mono focus:outline-none" />
+              <span id="currentDateLabel" class="font-bold text-[14px] sm:text-base text-white capitalize tracking-tight"></span>
+              <input type="date" id="datePickerInput" onchange="window.pickExactDate(this.value)" class="bg-white/[0.04] text-[11.5px] text-center text-geaYellow border border-geaYellow/30 rounded-lg px-2 py-0.5 font-mono focus:outline-none" />
             </div>
           </div>
-          <button onclick="window.changeDate(1)" class="w-10 h-10 rounded-xl bg-white/5 hover:bg-white/10 active:scale-95 flex items-center justify-center text-geaYellow">
-            <i class="fa-solid fa-chevron-right"></i>
+          <button onclick="window.changeDate(1)" aria-label="Día siguiente" class="w-9 h-9 rounded-xl bg-white/[0.06] hover:bg-white/10 active:scale-95 flex items-center justify-center text-geaYellow">
+            <i class="fa-solid fa-chevron-right text-xs"></i>
           </button>
         </div>
 
-        <!-- Selector rápido de Tipo de Día -->
-        <div class="gea-card rounded-2xl p-3">
-          <div class="flex items-center justify-between mb-2">
-            <span class="text-[11px] uppercase tracking-wider font-bold text-slate-300">
-              <i class="fa-solid fa-sliders text-geaYellow mr-1"></i> Fase
+        <!-- Selector rápido de Fase (Segmented Control: 4 fases en 1 sola fila) -->
+        <div class="gea-card rounded-2xl p-2.5">
+          <div class="flex items-center justify-between px-0.5 mb-1.5 gap-2">
+            <span class="text-[11px] uppercase tracking-wider font-bold text-slate-300 flex items-center gap-1.5 shrink-0">
+              <i class="fa-solid fa-sliders text-geaYellow"></i> Fase
             </span>
-            <span id="activePhaseTargetLabel" class="text-[11px] font-mono text-geaYellow"></span>
+            <span id="activePhaseTargetLabel" class="text-[11.5px] font-mono font-semibold text-geaYellow truncate"></span>
           </div>
-          <div id="dayPhaseSelector" class="grid grid-cols-3 gap-2"></div>
+          <div id="dayPhaseSelector" class="grid gap-1 p-1 rounded-xl bg-[#040B1A]/90 border border-white/[0.07]"></div>
         </div>
 
         <!-- Alerta prioritaria de Grasas -->
@@ -243,72 +258,72 @@
           </div>
         </div>
 
-        <!-- PANEL RESUMEN DE MACROS Y CÁLCULO DE ÉXITO REPEAT -->
-        <div class="gea-card rounded-2xl p-3.5 space-y-3">
-          <div class="flex items-center justify-between">
+        <!-- PANEL RESUMEN DE MACROS Y AUDITORÍA EN TIEMPO REAL -->
+        <div class="gea-card rounded-2xl p-3 space-y-2.5">
+          <div class="flex items-center justify-between gap-2">
             <div>
-              <h2 class="text-xs uppercase tracking-wider font-bold text-slate-300">Auditoría en Tiempo Real</h2>
-              <p class="text-[11px] text-slate-400">Rango óptimo estricto: <span class="text-geaGreen font-semibold">95% – 105%</span></p>
+              <h2 class="text-[11.5px] uppercase tracking-wider font-bold text-slate-200">Auditoría en Tiempo Real</h2>
+              <p class="text-[11px] text-slate-400">Rango óptimo: <span class="text-geaGreen font-semibold">95% – 105%</span></p>
             </div>
-            <div id="globalSuccessBadge" class="px-2.5 py-1 rounded-xl text-xs font-mono font-bold"></div>
+            <div id="globalSuccessBadge" class="px-2.5 py-1 rounded-xl text-[11.5px] font-mono font-bold shrink-0"></div>
           </div>
 
-          <div id="macroCardsGrid" class="grid grid-cols-2 gap-2.5"></div>
+          <div id="macroCardsGrid" class="grid grid-cols-2 gap-2"></div>
 
-          <div class="rounded-xl bg-[#040B1A]/80 border border-white/10 p-2.5">
-            <div class="grid grid-cols-5 text-[11px] text-slate-400 font-semibold pb-1.5 border-b border-white/10 text-center">
+          <div class="rounded-xl bg-[#040B1A]/85 border border-white/[0.08] px-3 py-2">
+            <div class="grid grid-cols-5 text-[11px] text-slate-400 font-semibold pb-1.5 border-b border-white/[0.08] text-center">
               <div class="text-left">Métrica</div>
               <div>P (g)</div>
               <div>C (g)</div>
               <div>G (g)</div>
               <div>Kcal</div>
             </div>
-            <div id="summaryTableRows" class="divide-y divide-white/5 text-xs font-mono"></div>
+            <div id="summaryTableRows" class="divide-y divide-white/[0.06] text-xs font-mono"></div>
           </div>
 
-          <button onclick="window.openBalanceChooserModal()" class="w-full py-3 px-4 rounded-xl bg-geaYellow text-geaNavy font-extrabold text-xs sm:text-sm flex items-center justify-center gap-2 shadow-lg shadow-geaYellow/20 active:scale-[0.99] transition">
+          <button onclick="window.openBalanceChooserModal()" class="w-full py-2.5 px-4 rounded-xl bg-geaYellow text-geaNavy font-extrabold text-xs sm:text-sm tracking-wide flex items-center justify-center gap-2 shadow-md shadow-geaYellow/15 active:scale-[0.99] transition">
             <i class="fa-solid fa-wand-magic-sparkles"></i>
             <span>AUTOCUADRE</span>
           </button>
         </div>
 
-        <!-- CHECKLIST DESPLEGABLE DE SUPLEMENTACIÓN (DESDE SUPABASE) -->
+        <!-- CHECKLIST DESPLEGABLE DE SUPLEMENTACIÓN (FLUSH LIST) -->
         <div class="gea-card rounded-2xl overflow-hidden">
-          <button onclick="window.toggleSupplementsAccordion()" class="w-full p-3.5 flex items-center justify-between text-left">
-            <div class="flex items-center gap-2.5">
-              <div class="w-8 h-8 rounded-xl bg-geaYellow/15 border border-geaYellow/30 flex items-center justify-center text-geaYellow">
+          <button onclick="window.toggleSupplementsAccordion()" class="w-full p-3 flex items-center justify-between text-left">
+            <div class="flex items-center gap-2.5 min-w-0">
+              <div class="w-8 h-8 rounded-xl bg-geaYellow/15 border border-geaYellow/30 flex items-center justify-center text-geaYellow shrink-0">
                 <i class="fa-solid fa-capsules text-sm"></i>
               </div>
-              <div>
-                <h3 class="text-xs sm:text-sm font-bold text-white">Protocolo de Suplementación</h3>
-                <p id="suppProgressSubtitle" class="text-[11px] text-slate-400 font-mono">0/0 tomas completadas</p>
+              <div class="min-w-0">
+                <h3 class="text-[13.5px] sm:text-sm font-bold text-white tracking-tight truncate">Protocolo de Suplementación</h3>
+                <p id="suppProgressSubtitle" class="text-[11.5px] text-slate-400 font-mono truncate">0/0 tomas completadas</p>
               </div>
             </div>
-            <div class="flex items-center gap-2">
+            <div class="flex items-center gap-2 shrink-0">
               <span id="suppBadgeCount" class="px-2 py-0.5 rounded-lg text-xs font-mono font-bold bg-white/10 text-geaYellow">0/0</span>
               <i id="suppChevron" class="fa-solid fa-chevron-down text-xs text-slate-400 transition-transform"></i>
             </div>
           </button>
-          <div id="supplementsBody" class="hidden px-3.5 pb-3.5 pt-1 border-t border-white/10 space-y-2"></div>
+          <div id="supplementsBody" class="hidden border-t border-white/[0.08] bg-[#040B1A]/55 divide-y divide-white/[0.06]"></div>
         </div>
 
         <!-- Cabecera rápida para expandir/colapsar comidas -->
-        <div class="flex items-center justify-between px-1 pt-0.5">
+        <div class="flex items-center justify-between px-1 pt-1">
           <span class="text-[11px] uppercase tracking-wider font-bold text-slate-400">Comidas del Día</span>
-          <button onclick="window.toggleAllMealsCollapse()" id="toggleAllMealsBtn" class="text-[11px] font-bold text-geaYellow hover:underline">
+          <button onclick="window.toggleAllMealsCollapse()" id="toggleAllMealsBtn" class="text-xs font-bold text-geaYellow hover:underline">
             Colapsar todas
           </button>
         </div>
 
         <!-- BLOQUES COLAPSABLES: Desayuno, Comida, Pre-entreno, Post-entreno, Cena -->
-        <div id="mealsContainer" class="space-y-2.5"></div>
+        <div id="mealsContainer" class="space-y-2"></div>
       </section>
 
       <!-- ========================================== -->
       <!-- PESTAÑA 2: DESPENSA (ALIMENTOS Y PACKS)    -->
       <!-- ========================================== -->
-      <section id="tab-despensa" class="hidden space-y-3.5 animate-view">
-        <div class="gea-card rounded-2xl p-1.5 grid grid-cols-2 gap-1.5">
+      <section id="tab-despensa" class="hidden space-y-2.5 animate-view">
+        <div class="gea-card rounded-2xl p-1 grid grid-cols-2 gap-1">
           <button id="subtabBtnFoods" onclick="window.switchPantrySubtab('foods')" class="py-2.5 rounded-xl font-bold text-xs transition bg-geaYellow text-geaNavy">
             <i class="fa-solid fa-drumstick-bite mr-1"></i> Alimentos (<span id="foodsCountLabel">0</span>)
           </button>
@@ -317,7 +332,7 @@
           </button>
         </div>
 
-        <div id="pantryFoodsView" class="space-y-3">
+        <div id="pantryFoodsView" class="space-y-2.5">
           <div class="flex gap-2">
             <div class="relative flex-1">
               <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-xs"></i>
@@ -332,11 +347,11 @@
           </div>
 
           <div id="pantryCategoryPills" class="flex gap-1.5 overflow-x-auto no-scrollbar pb-1"></div>
-          <div id="pantryFoodsList" class="space-y-2"></div>
+          <div id="pantryFoodsList" class="gea-list-group divide-y divide-white/[0.07]"></div>
         </div>
 
-        <div id="pantryPacksView" class="hidden space-y-3">
-          <div class="gea-card rounded-2xl p-3.5 flex items-center justify-between gap-3">
+        <div id="pantryPacksView" class="hidden space-y-2.5">
+          <div class="gea-card rounded-2xl p-3 flex items-center justify-between gap-3">
             <div>
               <h3 class="text-sm font-bold text-white">Packs</h3>
             </div>
@@ -344,17 +359,17 @@
               <i class="fa-solid fa-plus mr-1"></i> Crear Pack
             </button>
           </div>
-          <div id="pantryPacksList" class="space-y-2.5"></div>
+          <div id="pantryPacksList" class="space-y-2"></div>
         </div>
       </section>
 
       <!-- ========================================== -->
       <!-- PESTAÑA 3: CALENDARIO Y ESTADÍSTICAS       -->
       <!-- ========================================== -->
-      <section id="tab-calendario" class="hidden space-y-3.5 animate-view">
-        <div id="calendarStatsPanel" class="grid grid-cols-2 gap-2.5"></div>
+      <section id="tab-calendario" class="hidden space-y-2.5 animate-view">
+        <div id="calendarStatsPanel" class="grid grid-cols-2 gap-2"></div>
 
-        <div class="gea-card rounded-2xl p-3.5">
+        <div class="gea-card rounded-2xl p-2.5 sm:p-3.5">
           <div class="flex items-center justify-between mb-3">
             <button onclick="window.changeCalendarMonth(-1)" class="w-9 h-9 rounded-xl bg-white/5 hover:bg-white/10 text-geaYellow flex items-center justify-center">
               <i class="fa-solid fa-chevron-left"></i>
@@ -372,7 +387,7 @@
             <div>LUN</div><div>MAR</div><div>MIÉ</div><div>JUE</div><div>VIE</div><div>SÁB</div><div>DOM</div>
           </div>
 
-          <div id="calendarGrid" class="grid grid-cols-7 gap-1.5"></div>
+          <div id="calendarGrid" class="grid grid-cols-7 gap-1"></div>
 
           <div class="flex flex-wrap items-center justify-center gap-3 mt-3 pt-2.5 border-t border-white/10 text-[10px] text-slate-300">
             <span class="flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-geaGreen"></span> Verde (95-105%)</span>
@@ -381,16 +396,16 @@
           </div>
         </div>
 
-        <div id="calendarSelectedDayDetail" class="gea-card rounded-2xl p-3.5 space-y-3"></div>
+        <div id="calendarSelectedDayDetail" class="gea-card rounded-2xl p-3 space-y-2.5"></div>
       </section>
 
       <!-- ========================================== -->
       <!-- PESTAÑA 4: PESO Y ANTROPOMETRÍA            -->
       <!-- ========================================== -->
-      <section id="tab-peso" class="hidden space-y-3.5 animate-view">
-        <div id="weightKpisGrid" class="grid grid-cols-2 gap-2.5"></div>
+      <section id="tab-peso" class="hidden space-y-2.5 animate-view">
+        <div id="weightKpisGrid" class="grid grid-cols-2 gap-2"></div>
 
-        <div class="gea-card rounded-2xl p-3.5 space-y-2.5">
+        <div class="gea-card rounded-2xl p-3 space-y-2">
           <div class="flex items-center justify-between gap-2">
             <div class="min-w-0">
               <h3 class="text-xs sm:text-sm font-extrabold text-white">Curva Real vs Proyección</h3>
@@ -408,7 +423,7 @@
         </div>
 
         <!-- Formulario Registrar Pesaje en Ayunas -->
-        <div class="gea-card rounded-2xl p-3.5 space-y-3">
+        <div class="gea-card rounded-2xl p-3 space-y-2.5">
           <h3 class="text-xs uppercase tracking-wider font-bold text-geaYellow flex items-center gap-1.5">
             <i class="fa-solid fa-weight-scale"></i> Registrar Pesaje en Ayunas
           </h3>
@@ -440,21 +455,21 @@
           </button>
         </div>
 
-        <div class="gea-card rounded-2xl p-3.5 space-y-2.5">
-          <div class="flex items-center justify-between">
-            <h3 class="text-xs uppercase tracking-wider font-bold text-slate-300">Histórico de pesajes</h3>
-            <span id="weightEntriesCount" class="text-[11px] font-mono text-geaYellow"></span>
+        <div class="gea-card rounded-2xl overflow-hidden">
+          <div class="px-3 py-2.5 border-b border-white/[0.08] flex items-center justify-between">
+            <h3 class="text-xs uppercase tracking-wider font-bold text-slate-200">Histórico de pesajes</h3>
+            <span id="weightEntriesCount" class="text-[11.5px] font-mono text-geaYellow"></span>
           </div>
-          <div id="weightHistoryList" class="divide-y divide-white/10 max-h-80 overflow-y-auto pr-1"></div>
+          <div id="weightHistoryList" class="divide-y divide-white/[0.07] max-h-80 overflow-y-auto"></div>
         </div>
       </section>
 
       <!-- ==================================================== -->
       <!-- PESTAÑA 5: PERFIL (Entrenamiento, Fases, Hoja Ruta)  -->
       <!-- ==================================================== -->
-      <section id="tab-perfil" class="hidden space-y-3.5 animate-view">
+      <section id="tab-perfil" class="hidden space-y-2.5 animate-view">
         <!-- Tarjeta Superior de Usuario + Estado Cloud + Logout -->
-        <div class="gea-card rounded-2xl p-3.5 flex items-center justify-between gap-3">
+        <div class="gea-card rounded-2xl p-3 flex items-center justify-between gap-3">
           <div class="flex items-center gap-3 min-w-0">
             <img src="./icon-192.png" alt="RepEat" class="w-11 h-11 rounded-xl shrink-0 shadow-md shadow-geaYellow/20" />
             <div class="min-w-0">
@@ -478,7 +493,7 @@
         </div>
 
         <!-- Selector de Sección dentro de Perfil -->
-        <div class="gea-card rounded-2xl p-1.5 grid grid-cols-3 gap-1.5">
+        <div class="gea-card rounded-2xl p-1 grid grid-cols-3 gap-1">
           <button id="profBtnEntrenamiento" onclick="window.switchProfileSection('entrenamiento')" class="py-2.5 px-2 rounded-xl font-bold text-xs transition bg-geaYellow text-geaNavy flex items-center justify-center gap-1.5">
             <i class="fa-solid fa-dumbbell"></i>
             <span>Entrenamiento</span>
@@ -494,7 +509,7 @@
         </div>
 
         <!-- SUBVISTA PERFIL 1: ENTRENAMIENTO + BLOQUES DINÁMICOS -->
-        <div id="profileSectionEntrenamiento" class="space-y-3">
+        <div id="profileSectionEntrenamiento" class="space-y-2.5">
           <div class="flex items-center justify-between gap-2">
             <div id="exerciseBlockPills" class="flex gap-1.5 overflow-x-auto no-scrollbar pb-0.5"></div>
             <button onclick="window.openExerciseEditorModal()" class="px-3 py-1.5 rounded-xl bg-white/10 border border-geaYellow/40 text-geaYellow font-extrabold text-xs shrink-0 active:scale-95">
@@ -502,11 +517,11 @@
             </button>
           </div>
 
-          <div id="exercisesListContainer" class="space-y-2.5"></div>
+          <div id="exercisesListContainer" class="space-y-2"></div>
         </div>
 
         <!-- SUBVISTA PERFIL 2: FASES Y SUPLEMENTOS CONFIGURABLES -->
-        <div id="profileSectionFases" class="hidden space-y-3.5">
+        <div id="profileSectionFases" class="hidden space-y-2.5">
           <div class="flex items-center justify-between px-1">
             <div>
               <h3 class="text-sm font-extrabold text-white">Escalones de Macros</h3>
@@ -516,7 +531,7 @@
               <i class="fa-solid fa-plus mr-1"></i> Nueva Fase
             </button>
           </div>
-          <div id="phasesConfigList" class="space-y-2.5"></div>
+          <div id="phasesConfigList" class="space-y-2"></div>
 
           <!-- Gestor de Suplementos en BD -->
           <div class="pt-2 border-t border-white/10 space-y-2.5">
@@ -529,12 +544,12 @@
                 + Suplemento
               </button>
             </div>
-            <div id="supplementsConfigList" class="space-y-2"></div>
+            <div id="supplementsConfigList" class="gea-list-group divide-y divide-white/[0.07]"></div>
           </div>
         </div>
 
         <!-- SUBVISTA PERFIL 3: HOJA DE RUTA EDITABLE EN BASE DE DATOS -->
-        <div id="profileSectionRuta" class="hidden space-y-3">
+        <div id="profileSectionRuta" class="hidden space-y-2.5">
           <div class="flex items-center justify-between px-1">
             <div>
               <h2 class="text-sm font-extrabold text-white flex items-center gap-2">
@@ -547,7 +562,7 @@
             </button>
           </div>
 
-          <div id="roadmapList" class="space-y-2.5 text-xs"></div>
+          <div id="roadmapList" class="space-y-2 text-xs"></div>
         </div>
       </section>
 
@@ -1681,16 +1696,25 @@
       document.getElementById('activePhaseTargetLabel').textContent =
         `${phase.p}P · ${phase.c}C · ${phase.g}G · ${phase.kcal} kcal`;
 
-      document.getElementById('dayPhaseSelector').innerHTML = state.phases.map(ph => {
+      const phaseSelectorEl = document.getElementById('dayPhaseSelector');
+      const phaseCount = Math.max(1, state.phases.length);
+      phaseSelectorEl.style.gridTemplateColumns = phaseCount <= 4
+        ? `repeat(${phaseCount}, minmax(0, 1fr))`
+        : `repeat(${phaseCount}, minmax(78px, 1fr))`;
+      phaseSelectorEl.classList.toggle('overflow-x-auto', phaseCount > 4);
+      phaseSelectorEl.classList.toggle('no-scrollbar', phaseCount > 4);
+
+      phaseSelectorEl.innerHTML = state.phases.map(ph => {
         const active = ph.id === phase.id;
+        const shortName = ph.name.replace(/^Día de\s+/i, '');
         return `
-          <button onclick="window.setDayPhase('${ph.id}')" class="p-2 rounded-xl border text-center transition active:scale-95 ${
+          <button onclick="window.setDayPhase('${ph.id}')" class="py-1.5 px-1 rounded-lg text-center transition active:scale-95 min-w-0 ${
             active
-              ? 'bg-geaYellow text-geaNavy border-geaYellow font-extrabold shadow-md shadow-geaYellow/20'
-              : 'bg-[#040B1A]/70 text-slate-300 border-white/10 hover:border-geaYellow/40 font-semibold'
+              ? 'bg-geaYellow text-geaNavy font-extrabold shadow-sm'
+              : 'text-slate-300 hover:text-white hover:bg-white/[0.06] font-semibold'
           }">
-            <div class="text-xs truncate">${escapeHtml(ph.name.replace('Día de ', ''))}</div>
-            <div class="text-[10px] font-mono ${active ? 'text-geaNavy/80' : 'text-slate-400'}">${ph.kcal} kcal</div>
+            <div class="text-[11.5px] sm:text-xs leading-tight tracking-tight truncate">${escapeHtml(shortName)}</div>
+            <div class="text-[10.5px] font-mono leading-tight mt-0.5 ${active ? 'text-geaNavy/85 font-bold' : 'text-slate-400'}">${ph.kcal}</div>
           </button>
         `;
       }).join('');
@@ -1724,12 +1748,12 @@
       document.getElementById('macroCardsGrid').innerHTML = macroDefs.map(m => {
         const barW = Math.min(100, Math.max(0, m.sem.pct));
         return `
-          <div class="p-2.5 rounded-xl bg-[#040B1A]/90 border border-white/10">
-            <div class="flex items-center justify-between text-[11px]">
+          <div class="p-2.5 rounded-xl bg-[#040B1A]/85 border border-white/[0.08]">
+            <div class="flex items-center justify-between text-[11.5px]">
               <span class="text-slate-300 font-semibold">${m.label}</span>
               <span class="font-mono font-bold ${m.sem.color}">${m.sem.pct}%</span>
             </div>
-            <div class="mt-1 font-mono text-sm sm:text-base font-bold text-white">
+            <div class="mt-1 font-mono text-[15px] sm:text-base font-bold text-white leading-tight">
               ${m.val}<span class="text-xs text-slate-400 font-normal"> / ${m.max}${m.unit === 'g' ? 'g' : ''}</span>
             </div>
             <div class="w-full h-1.5 rounded-full bg-white/10 mt-2 overflow-hidden">
@@ -1776,20 +1800,20 @@
       const suppBody = document.getElementById('supplementsBody');
       suppBody.classList.toggle('hidden', !state.supplementsOpen);
       suppBody.innerHTML = totalSupps === 0
-        ? `<p class="text-xs text-slate-400 italic py-2">Añade tus suplementos desde Perfil → Fases.</p>`
+        ? `<p class="text-xs text-slate-400 italic py-3 px-3">Añade tus suplementos desde Perfil → Fases.</p>`
         : state.supplements.map(s => {
             const checked = !!rec.supplements[s.id];
             return `
-              <button onclick="window.toggleSupplementItem('${s.id}')" class="w-full p-2.5 rounded-xl border flex items-center justify-between text-left transition ${
-                checked ? 'bg-geaGreen/15 border-geaGreen/40' : 'bg-[#040B1A]/70 border-white/10'
+              <button onclick="window.toggleSupplementItem('${s.id}')" class="w-full px-3 py-2.5 flex items-center justify-between text-left transition ${
+                checked ? 'bg-geaGreen/10' : 'hover:bg-white/[0.03]'
               }">
-                <div class="flex items-center gap-2.5">
-                  <div class="w-5 h-5 rounded-md flex items-center justify-center ${checked ? 'bg-geaGreen text-geaNavy' : 'border border-slate-500'}">
+                <div class="flex items-center gap-2.5 min-w-0">
+                  <div class="w-5 h-5 rounded-md flex items-center justify-center shrink-0 ${checked ? 'bg-geaGreen text-geaNavy' : 'border border-slate-500'}">
                     ${checked ? '<i class="fa-solid fa-check text-xs"></i>' : ''}
                   </div>
-                  <div>
-                    <div class="text-xs font-semibold ${checked ? 'line-through text-slate-300' : 'text-white'}">${escapeHtml(s.name)}</div>
-                    <div class="text-[10px] text-geaYellow font-mono">${escapeHtml(s.timing)}</div>
+                  <div class="min-w-0">
+                    <div class="text-[13px] font-semibold leading-snug truncate ${checked ? 'line-through text-slate-400' : 'text-white'}">${escapeHtml(s.name)}</div>
+                    <div class="text-[11px] text-geaYellow font-mono">${escapeHtml(s.timing)}</div>
                   </div>
                 </div>
               </button>
@@ -1810,26 +1834,26 @@
         });
 
         const rowsHtml = items.length === 0
-          ? `<p class="text-[11px] text-slate-500 italic py-2.5 text-center">Sin alimentos registrados en ${slot.label}.</p>`
+          ? `<p class="text-xs text-slate-500 italic py-3 px-3 text-center border-t border-white/[0.06]">Sin alimentos registrados en ${slot.label}.</p>`
           : `
-            <div class="mt-2.5 rounded-xl bg-[#040B1A]/80 border border-white/10 overflow-hidden">
-              <div class="grid grid-cols-[minmax(0,1fr)_8.75rem_3.75rem] gap-1.5 px-2.5 py-1.5 text-[10px] font-bold text-slate-400 border-b border-white/10 items-center">
+            <div class="border-t border-white/[0.08] bg-[#040B1A]/55">
+              <div class="grid grid-cols-[minmax(0,1fr)_9rem_3.75rem] gap-1.5 px-3 py-1.5 text-[10.5px] uppercase tracking-wider font-bold text-slate-400 border-b border-white/[0.06] items-center">
                 <div>Alimento</div>
                 <div class="grid grid-cols-4 text-right font-mono">
                   <span>P</span><span>C</span><span>G</span><span>Kcal</span>
                 </div>
                 <div class="text-right">Acción</div>
               </div>
-              <div class="divide-y divide-white/5">
+              <div class="divide-y divide-white/[0.06]">
                 ${items.map((it, idx) => {
                   const m = calcItemMacros(it);
                   return `
-                    <div class="grid grid-cols-[minmax(0,1fr)_8.75rem_3.75rem] gap-1.5 px-2.5 py-2 items-center text-xs hover:bg-white/5">
+                    <div class="grid grid-cols-[minmax(0,1fr)_9rem_3.75rem] gap-1.5 px-3 py-2.5 items-center hover:bg-white/[0.04]">
                       <div class="text-left min-w-0">
-                        <div class="font-semibold text-white leading-tight truncate">${escapeHtml(it.name)}</div>
-                        <div class="text-[10px] font-mono text-geaYellow">${it.grams}g</div>
+                        <div class="text-[13px] font-semibold text-white leading-snug truncate">${escapeHtml(it.name)}</div>
+                        <div class="text-[11px] font-mono text-geaYellow mt-0.5">${it.grams}g</div>
                       </div>
-                      <div class="grid grid-cols-4 text-right font-mono text-[11px] text-slate-200">
+                      <div class="grid grid-cols-4 text-right font-mono text-xs text-slate-200">
                         <span>${m.p}</span>
                         <span>${m.c}</span>
                         <span>${m.g}</span>
@@ -1851,15 +1875,15 @@
           `;
 
         return `
-          <div class="gea-card rounded-2xl p-3.5 ${isOptionalRest ? 'opacity-80' : ''}">
-            <div onclick="window.toggleMealCollapse('${slot.key}')" class="cursor-pointer select-none">
+          <div class="gea-card rounded-2xl overflow-hidden ${isOptionalRest ? 'opacity-80' : ''}">
+            <div onclick="window.toggleMealCollapse('${slot.key}')" class="p-3 cursor-pointer select-none">
               <div class="flex items-center justify-between gap-2">
                 <div class="flex items-center gap-2 min-w-0">
                   <i class="fa-solid fa-chevron-down text-[11px] text-slate-400 transition-transform duration-200 shrink-0 ${isCollapsed ? '-rotate-90' : 'rotate-0'}"></i>
                   <i class="fa-solid ${slot.icon} text-geaYellow text-sm shrink-0"></i>
-                  <h3 class="font-extrabold text-xs sm:text-sm text-white truncate">${slot.label}</h3>
-                  <span class="text-[10px] font-mono px-1.5 py-0.5 rounded-md bg-white/10 text-slate-300 shrink-0">${items.length}</span>
-                  ${isOptionalRest ? '<span class="text-[9px] px-1.5 py-0.5 rounded bg-white/10 text-slate-400 uppercase shrink-0">Descanso</span>' : ''}
+                  <h3 class="font-bold text-[13.5px] sm:text-sm text-white tracking-tight truncate">${slot.label}</h3>
+                  <span class="text-[11px] font-mono px-1.5 py-0.5 rounded-md bg-white/10 text-slate-300 shrink-0">${items.length}</span>
+                  ${isOptionalRest ? '<span class="text-[10px] px-1.5 py-0.5 rounded bg-white/10 text-slate-400 uppercase shrink-0">Descanso</span>' : ''}
                 </div>
 
                 <div class="flex items-center gap-1.5 shrink-0" onclick="event.stopPropagation()">
@@ -1873,14 +1897,14 @@
                   </button>
                 </div>
               </div>
-              <p class="text-[11px] font-mono text-slate-300 mt-1 pl-5 leading-snug">
+              <p class="text-xs font-mono text-slate-300 mt-1 pl-5 leading-snug">
                 ${round1(mP)}P · ${round1(mC)}C · ${round1(mG)}G · <span class="text-geaYellow font-bold">${round0(mK)} kcal</span>
               </p>
             </div>
 
             ${!isCollapsed ? `
               ${slot.warning && !phase.isRest ? `
-                <div class="mt-2.5 px-2.5 py-1.5 rounded-lg bg-geaAmber/10 border border-geaAmber/30 text-[10px] text-amber-200 flex items-center gap-1.5">
+                <div class="mx-3 mb-2.5 px-2.5 py-1.5 rounded-lg bg-geaAmber/10 border border-geaAmber/30 text-[11px] text-amber-200 flex items-center gap-1.5">
                   <i class="fa-solid fa-shield-halved text-geaAmber"></i>
                   <span>${slot.warning}</span>
                 </div>
@@ -2514,12 +2538,12 @@
       document.getElementById('pantryPacksView').classList.toggle('hidden', sub !== 'packs');
 
       document.getElementById('subtabBtnFoods').className = sub === 'foods'
-        ? 'py-2.5 rounded-xl font-bold text-xs transition bg-geaYellow text-geaNavy'
-        : 'py-2.5 rounded-xl font-bold text-xs transition text-slate-300 hover:bg-white/5';
+        ? 'py-2 rounded-xl font-bold text-xs transition bg-geaYellow text-geaNavy shadow-sm'
+        : 'py-2 rounded-xl font-semibold text-xs transition text-slate-300 hover:text-white hover:bg-white/[0.06]';
 
       document.getElementById('subtabBtnPacks').className = sub === 'packs'
-        ? 'py-2.5 rounded-xl font-bold text-xs transition bg-geaYellow text-geaNavy'
-        : 'py-2.5 rounded-xl font-bold text-xs transition text-slate-300 hover:bg-white/5';
+        ? 'py-2 rounded-xl font-bold text-xs transition bg-geaYellow text-geaNavy shadow-sm'
+        : 'py-2 rounded-xl font-semibold text-xs transition text-slate-300 hover:text-white hover:bg-white/[0.06]';
 
       renderDespensa();
     };
@@ -2554,28 +2578,30 @@
         return matchCat && matchQ;
       });
 
-      document.getElementById('pantryFoodsList').innerHTML = list.map(f => `
-        <div class="gea-card rounded-2xl p-3 flex items-center justify-between gap-2">
-          <div class="min-w-0 flex-1">
-            <div class="flex items-center gap-2">
-              <span class="font-bold text-xs sm:text-sm text-white truncate">${escapeHtml(f.name)}</span>
-              <span class="text-[10px] px-1.5 py-0.5 rounded bg-white/10 text-slate-300 shrink-0">${escapeHtml(f.cat)}</span>
+      document.getElementById('pantryFoodsList').innerHTML = list.length === 0
+        ? '<p class="text-xs text-slate-400 italic py-6 text-center">No hay alimentos que coincidan con tu filtro.</p>'
+        : list.map(f => `
+          <div class="px-3 py-2.5 flex items-center justify-between gap-2.5 hover:bg-white/[0.03] transition">
+            <div class="min-w-0 flex-1">
+              <div class="flex items-center gap-2">
+                <span class="font-semibold text-[13.5px] sm:text-sm text-white leading-snug truncate">${escapeHtml(f.name)}</span>
+                <span class="text-[10.5px] px-1.5 py-0.5 rounded-md bg-white/[0.08] text-slate-300 shrink-0">${escapeHtml(f.cat)}</span>
+              </div>
+              <div class="text-[11.5px] font-mono text-slate-300 mt-0.5">
+                100g: <span class="text-white">${f.p}P</span> · <span class="text-white">${f.c}C</span> · <span class="text-white">${f.g}G</span> · <span class="text-geaYellow font-bold">${f.kcal} kcal</span>
+                <span class="text-slate-400 ml-1">(${f.defGrams}g)</span>
+              </div>
             </div>
-            <div class="text-[11px] font-mono text-slate-300 mt-1">
-              100g: <span class="text-white">${f.p}P</span> · <span class="text-white">${f.c}C</span> · <span class="text-white">${f.g}G</span> · <span class="text-geaYellow font-bold">${f.kcal} kcal</span>
-              <span class="text-slate-400 ml-1">(Ración: ${f.defGrams}g)</span>
+            <div class="flex items-center gap-1 shrink-0">
+              <button onclick="window.openFoodEditorModal('${f.id}')" aria-label="Editar alimento" class="w-8 h-8 rounded-xl bg-white/[0.08] hover:bg-white/15 text-geaYellow flex items-center justify-center active:scale-95">
+                <i class="fa-solid fa-pen text-xs"></i>
+              </button>
+              <button onclick="window.deleteFood('${f.id}')" aria-label="Eliminar alimento" class="w-8 h-8 rounded-xl bg-geaRed/15 hover:bg-geaRed/25 text-geaRed flex items-center justify-center active:scale-95">
+                <i class="fa-solid fa-trash text-xs"></i>
+              </button>
             </div>
           </div>
-          <div class="flex items-center gap-1.5 shrink-0">
-            <button onclick="window.openFoodEditorModal('${f.id}')" class="w-8 h-8 rounded-xl bg-white/10 text-geaYellow flex items-center justify-center">
-              <i class="fa-solid fa-pen text-xs"></i>
-            </button>
-            <button onclick="window.deleteFood('${f.id}')" class="w-8 h-8 rounded-xl bg-geaRed/15 text-geaRed flex items-center justify-center">
-              <i class="fa-solid fa-trash text-xs"></i>
-            </button>
-          </div>
-        </div>
-      `).join('');
+        `).join('');
     };
 
     window.openFoodEditorModal = function(foodId = null) {
@@ -2690,24 +2716,24 @@
         }).filter(Boolean);
 
         return `
-          <div class="gea-card rounded-2xl p-3.5 space-y-2">
+          <div class="gea-card rounded-2xl p-3 space-y-1.5">
             <div class="flex items-start justify-between gap-2">
               <div class="min-w-0">
-                <h4 class="font-extrabold text-xs sm:text-sm text-white truncate">${escapeHtml(pk.name)}</h4>
-                <p class="text-[11px] font-mono text-geaYellow mt-0.5">
-                  ${round1(p)}g P · ${round1(c)}g C · ${round1(g)}g G · <strong>${round0(k)} kcal</strong>
+                <h4 class="font-bold text-[13.5px] sm:text-sm text-white leading-snug truncate">${escapeHtml(pk.name)}</h4>
+                <p class="text-xs font-mono text-geaYellow mt-0.5">
+                  ${round1(p)}P · ${round1(c)}C · ${round1(g)}G · <strong>${round0(k)} kcal</strong>
                 </p>
               </div>
-              <div class="flex items-center gap-1.5 shrink-0">
-                <button onclick="window.openPackEditorModal('${pk.id}')" class="w-8 h-8 rounded-xl bg-white/10 text-geaYellow flex items-center justify-center">
+              <div class="flex items-center gap-1 shrink-0">
+                <button onclick="window.openPackEditorModal('${pk.id}')" aria-label="Editar pack" class="w-8 h-8 rounded-xl bg-white/[0.08] hover:bg-white/15 text-geaYellow flex items-center justify-center active:scale-95">
                   <i class="fa-solid fa-pen text-xs"></i>
                 </button>
-                <button onclick="window.deletePack('${pk.id}')" class="w-8 h-8 rounded-xl bg-geaRed/15 text-geaRed flex items-center justify-center">
+                <button onclick="window.deletePack('${pk.id}')" aria-label="Eliminar pack" class="w-8 h-8 rounded-xl bg-geaRed/15 hover:bg-geaRed/25 text-geaRed flex items-center justify-center active:scale-95">
                   <i class="fa-solid fa-trash text-xs"></i>
                 </button>
               </div>
             </div>
-            <p class="text-[11px] text-slate-400 leading-relaxed">${ingNames.join(' + ')}</p>
+            <p class="text-xs text-slate-400 leading-relaxed">${ingNames.join(' + ')}</p>
           </div>
         `;
       }).join('');
@@ -2893,20 +2919,24 @@
       }).length;
       const greenRate = last30.length ? Math.round((greenDays30 / last30.length) * 100) : 0;
 
-      const countF = last30.filter(x => x.phase.code === 'F').length;
-      const countP = last30.filter(x => x.phase.code === 'P').length;
-      const countD = last30.filter(x => x.phase.code === 'D').length;
+      const phaseBreakdown = (state.phases.length ? state.phases : [])
+        .map(ph => {
+          const code = ph.code || ph.name[0] || '?';
+          const cnt = last30.filter(x => x.phase.id === ph.id).length;
+          return `${cnt}${escapeHtml(code)}`;
+        })
+        .join(' · ');
 
       document.getElementById('calendarStatsPanel').innerHTML = `
         <div class="gea-card rounded-2xl p-3">
-          <div class="text-[10px] uppercase font-bold text-slate-400">Media Últimos 7 reg.</div>
-          <div class="font-mono text-base font-extrabold text-geaYellow mt-0.5">${avgKcal7 || '—'} <span class="text-xs font-normal text-slate-300">kcal/día</span></div>
-          <div class="text-[10px] text-slate-400 mt-1">${last30.length} días auditados (30d)</div>
+          <div class="text-[11px] uppercase tracking-wider font-bold text-slate-400">Media 7 reg.</div>
+          <div class="font-mono text-lg font-extrabold text-geaYellow mt-0.5">${avgKcal7 || '—'} <span class="text-xs font-normal text-slate-300">kcal</span></div>
+          <div class="text-[11px] text-slate-400 mt-0.5">${last30.length} días auditados (30d)</div>
         </div>
         <div class="gea-card rounded-2xl p-3">
-          <div class="text-[10px] uppercase font-bold text-slate-400">Precisión Verde</div>
-          <div class="font-mono text-base font-extrabold text-geaGreen mt-0.5">${greenRate}% <span class="text-xs font-normal text-slate-300">en rango</span></div>
-          <div class="text-[10px] font-mono text-slate-300 mt-1">${countF}F · ${countP}P · ${countD}D</div>
+          <div class="text-[11px] uppercase tracking-wider font-bold text-slate-400">Precisión Verde</div>
+          <div class="font-mono text-lg font-extrabold text-geaGreen mt-0.5">${greenRate}% <span class="text-xs font-normal text-slate-300">en rango</span></div>
+          <div class="text-[11px] font-mono text-slate-300 mt-0.5 truncate">${phaseBreakdown || '—'}</div>
         </div>
       `;
 
@@ -2934,23 +2964,23 @@
         }
 
         cellsHtml += `
-          <button onclick="window.selectCalendarDay('${iso}')" class="h-14 rounded-xl p-1 flex flex-col justify-between items-center border transition ${
+          <button onclick="window.selectCalendarDay('${iso}')" class="h-[3.35rem] rounded-xl p-1 flex flex-col justify-between items-center border transition ${
             isSelected
-              ? 'bg-geaYellow/20 border-geaYellow shadow-md'
+              ? 'bg-geaYellow/20 border-geaYellow shadow-sm'
               : hasLog
-              ? 'bg-[#040B1A] border-white/15 hover:border-geaYellow/40'
-              : 'bg-[#040B1A]/40 border-white/5 text-slate-500'
+              ? 'bg-[#040B1A]/90 border-white/[0.12] hover:border-geaYellow/40'
+              : 'bg-[#040B1A]/35 border-white/[0.04] text-slate-500'
           }">
             <div class="w-full flex items-center justify-between px-0.5">
-              <span class="text-[11px] font-bold ${isSelected ? 'text-geaYellow' : 'text-white'}">${day}</span>
-              ${hasLog && ph ? `<span class="text-[9px] font-mono px-1 rounded bg-white/10 text-geaYellow">${escapeHtml(ph.code || ph.name[0])}</span>` : ''}
+              <span class="text-xs font-bold ${isSelected ? 'text-geaYellow' : 'text-white'}">${day}</span>
+              ${hasLog && ph ? `<span class="text-[9.5px] font-mono font-semibold px-1 rounded bg-white/10 text-geaYellow">${escapeHtml(ph.code || ph.name[0])}</span>` : ''}
             </div>
             ${hasLog ? `
               <div class="flex items-center gap-1">
-                <span class="w-1.5 h-1.5 rounded-full ${dotClass}"></span>
-                <span class="text-[9px] font-mono text-slate-200">${totals.kcal}</span>
+                <span class="w-1.5 h-1.5 rounded-full shrink-0 ${dotClass}"></span>
+                <span class="text-[10px] font-mono text-slate-200 tracking-tighter">${totals.kcal}</span>
               </div>
-            ` : `<span class="text-[9px] text-slate-600">—</span>`}
+            ` : `<span class="text-[10px] text-slate-600">—</span>`}
           </button>
         `;
       }
@@ -3098,21 +3128,21 @@
         const phaseBadgeClass = getWeightPhaseBadgeClass(phaseLabel);
 
         return `
-          <div class="py-2.5 flex items-center justify-between gap-2 text-xs">
+          <div class="px-3 py-2.5 flex items-center justify-between gap-2 text-xs hover:bg-white/[0.03] transition">
             <div class="min-w-0">
               <div class="flex flex-wrap items-center gap-1.5">
-                <span class="font-mono font-bold text-white text-sm">${w.weight.toFixed(1)} kg</span>
-                <span class="font-mono text-[10px] px-1.5 py-0.5 rounded bg-white/10 ${diff > 0 ? 'text-geaYellow' : 'text-slate-300'}">${diffStr}</span>
-                <span class="text-[11px] text-slate-300 font-mono">${formatDateDDMMYYYY(w.date)}</span>
-                <span class="text-[10px] font-semibold px-2 py-0.5 rounded-md ${phaseBadgeClass}">${escapeHtml(phaseLabel)}</span>
+                <span class="font-mono font-bold text-white text-[14px]">${w.weight.toFixed(1)} kg</span>
+                <span class="font-mono text-[10.5px] px-1.5 py-0.5 rounded bg-white/10 ${diff > 0 ? 'text-geaYellow' : 'text-slate-300'}">${diffStr}</span>
+                <span class="text-xs text-slate-300 font-mono">${formatDateDDMMYYYY(w.date)}</span>
+                <span class="text-[10.5px] font-semibold px-2 py-0.5 rounded-md ${phaseBadgeClass}">${escapeHtml(phaseLabel)}</span>
               </div>
-              ${w.note ? `<p class="text-[11px] text-slate-400 mt-0.5">${escapeHtml(w.note)}</p>` : ''}
+              ${w.note ? `<p class="text-xs text-slate-400 mt-0.5 leading-snug">${escapeHtml(w.note)}</p>` : ''}
             </div>
-            <div class="flex items-center gap-1.5 shrink-0">
-              <button onclick="window.openEditWeightModal('${w.id}')" aria-label="Editar pesaje" class="w-7 h-7 rounded-lg bg-white/10 text-geaYellow hover:bg-white/15 flex items-center justify-center active:scale-90">
+            <div class="flex items-center gap-1 shrink-0">
+              <button onclick="window.openEditWeightModal('${w.id}')" aria-label="Editar pesaje" class="w-8 h-8 rounded-xl bg-white/[0.08] text-geaYellow hover:bg-white/15 flex items-center justify-center active:scale-90">
                 <i class="fa-solid fa-pen text-[11px]"></i>
               </button>
-              <button onclick="window.deleteWeightEntry('${w.id}')" aria-label="Eliminar pesaje" class="w-7 h-7 rounded-lg bg-geaRed/15 text-geaRed hover:bg-geaRed/25 flex items-center justify-center active:scale-90">
+              <button onclick="window.deleteWeightEntry('${w.id}')" aria-label="Eliminar pesaje" class="w-8 h-8 rounded-xl bg-geaRed/15 text-geaRed hover:bg-geaRed/25 flex items-center justify-center active:scale-90">
                 <i class="fa-solid fa-trash-can text-[11px]"></i>
               </button>
             </div>
@@ -3329,8 +3359,8 @@
       sections.forEach(s => {
         document.getElementById(s.el).classList.toggle('hidden', s.key !== sec);
         document.getElementById(s.btn).className = s.key === sec
-          ? 'py-2.5 px-2 rounded-xl font-bold text-xs transition bg-geaYellow text-geaNavy flex items-center justify-center gap-1.5'
-          : 'py-2.5 px-2 rounded-xl font-bold text-xs transition text-slate-300 hover:bg-white/5 flex items-center justify-center gap-1.5';
+          ? 'py-2 px-2 rounded-xl font-bold text-xs transition bg-geaYellow text-geaNavy shadow-sm flex items-center justify-center gap-1.5'
+          : 'py-2 px-2 rounded-xl font-semibold text-xs transition text-slate-300 hover:text-white hover:bg-white/[0.06] flex items-center justify-center gap-1.5';
       });
       renderPerfil();
     };
@@ -3397,29 +3427,29 @@
           : (item.targetWeight !== null ? `Objetivo: ${item.targetWeight} kg` : '');
 
         return `
-          <div class="gea-card rounded-2xl p-3.5 border-l-4 ${st.border} space-y-2">
+          <div class="gea-card rounded-2xl p-3 border-l-4 ${st.border} space-y-1.5">
             <div class="flex items-start justify-between gap-2">
               <div class="min-w-0">
                 <div class="flex flex-wrap items-center gap-1.5">
-                  <span class="font-extrabold text-xs sm:text-sm text-white">${escapeHtml(item.title)}</span>
-                  <span class="text-[10px] font-semibold px-2 py-0.5 rounded-md ${getWeightPhaseBadgeClass(item.phaseType)}">${escapeHtml(item.phaseType)}</span>
+                  <span class="font-bold text-[13.5px] sm:text-sm text-white leading-snug">${escapeHtml(item.title)}</span>
+                  <span class="text-[10.5px] font-semibold px-2 py-0.5 rounded-md ${getWeightPhaseBadgeClass(item.phaseType)}">${escapeHtml(item.phaseType)}</span>
                   ${statusBadge}
                 </div>
-                <div class="font-mono text-[11px] ${st.text} mt-1">
+                <div class="font-mono text-xs ${st.text} mt-1">
                   ${formatDateDDMMYYYY(item.startDate)} → ${formatDateDDMMYYYY(item.endDate)}
                 </div>
-                ${weightInfo ? `<div class="font-mono text-[11px] text-slate-300 mt-0.5">${weightInfo}</div>` : ''}
+                ${weightInfo ? `<div class="font-mono text-xs text-slate-300 mt-0.5">${weightInfo}</div>` : ''}
               </div>
-              <div class="flex items-center gap-1.5 shrink-0">
-                <button onclick="window.openRoadmapEditorModal('${item.id}')" class="w-8 h-8 rounded-xl bg-white/10 text-geaYellow flex items-center justify-center">
+              <div class="flex items-center gap-1 shrink-0">
+                <button onclick="window.openRoadmapEditorModal('${item.id}')" aria-label="Editar etapa" class="w-8 h-8 rounded-xl bg-white/[0.08] hover:bg-white/15 text-geaYellow flex items-center justify-center active:scale-95">
                   <i class="fa-solid fa-pen text-xs"></i>
                 </button>
-                <button onclick="window.deleteRoadmapStage('${item.id}')" class="w-8 h-8 rounded-xl bg-geaRed/15 text-geaRed flex items-center justify-center">
+                <button onclick="window.deleteRoadmapStage('${item.id}')" aria-label="Eliminar etapa" class="w-8 h-8 rounded-xl bg-geaRed/15 hover:bg-geaRed/25 text-geaRed flex items-center justify-center active:scale-95">
                   <i class="fa-solid fa-trash text-xs"></i>
                 </button>
               </div>
             </div>
-            ${item.description ? `<p class="text-slate-300 text-[11px] leading-relaxed">${escapeHtml(item.description)}</p>` : ''}
+            ${item.description ? `<p class="text-slate-300 text-xs leading-relaxed">${escapeHtml(item.description)}</p>` : ''}
           </div>
         `;
       }).join('');
@@ -3673,18 +3703,18 @@
         const setsRepsText = `${ex.sets} series${ex.reps ? ` × ${escapeHtml(ex.reps)}` : ''}`;
 
         return `
-          <div class="gea-card rounded-2xl p-3.5 space-y-2.5">
+          <div class="gea-card rounded-2xl p-3 space-y-2">
             <div class="flex items-start justify-between gap-2">
               <div class="flex items-start gap-2.5 min-w-0">
-                <span class="px-2 py-1 rounded-lg bg-geaYellow/15 border border-geaYellow/40 text-geaYellow font-mono font-extrabold text-xs shrink-0">
+                <span class="px-2 py-1 rounded-lg bg-geaYellow/15 border border-geaYellow/35 text-geaYellow font-mono font-extrabold text-xs shrink-0">
                   ${escapeHtml(ex.order || '#')}
                 </span>
                 <div class="min-w-0">
                   <div class="flex flex-wrap items-center gap-1.5">
-                    <h4 class="font-extrabold text-xs sm:text-sm text-white leading-snug">${escapeHtml(ex.name)}</h4>
-                    ${state.exerciseBlockFilter === 'todos' ? `<span class="text-[9px] font-semibold px-1.5 py-0.5 rounded bg-white/10 text-slate-300">${escapeHtml(ex.blockName)}</span>` : ''}
+                    <h4 class="font-bold text-[13.5px] sm:text-sm text-white leading-snug tracking-tight">${escapeHtml(ex.name)}</h4>
+                    ${state.exerciseBlockFilter === 'todos' ? `<span class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-white/10 text-slate-300">${escapeHtml(ex.blockName)}</span>` : ''}
                   </div>
-                  <div class="flex flex-wrap items-center gap-2 mt-1 text-[11px] font-mono text-slate-300">
+                  <div class="flex flex-wrap items-center gap-1.5 mt-0.5 text-xs font-mono text-slate-300">
                     <span>${setsRepsText}</span>
                     ${ex.rest && ex.rest !== '-' ? `<span class="text-slate-400">· ${escapeHtml(ex.rest)}</span>` : ''}
                   </div>
@@ -3692,14 +3722,14 @@
               </div>
 
               <div class="text-right shrink-0">
-                <div class="px-2.5 py-1 rounded-xl bg-[#040B1A] border border-geaYellow/40 font-mono font-extrabold text-xs text-geaYellow">
+                <div class="px-2.5 py-1 rounded-xl bg-[#040B1A]/90 border border-geaYellow/40 font-mono font-extrabold text-xs text-geaYellow">
                   ${escapeHtml(ex.currentWeight || '—')}
                 </div>
-                ${latestDateIso ? `<div class="text-[10px] font-mono text-slate-400 mt-1">Subida: ${formatDateDDMMYYYY(latestDateIso)}</div>` : ''}
+                ${latestDateIso ? `<div class="text-[10.5px] font-mono text-slate-400 mt-1">${formatDateDDMMYYYY(latestDateIso)}</div>` : ''}
               </div>
             </div>
 
-            ${ex.notes ? `<p class="text-[11px] text-slate-400 leading-relaxed whitespace-pre-line">${escapeHtml(ex.notes)}</p>` : ''}
+            ${ex.notes ? `<p class="text-xs text-slate-300/90 leading-relaxed whitespace-pre-line">${escapeHtml(ex.notes)}</p>` : ''}
 
             <div class="flex items-center justify-between pt-1.5 border-t border-white/10">
               <div class="flex items-center gap-2">
@@ -4073,22 +4103,24 @@
         </div>
       `).join('');
 
-      document.getElementById('supplementsConfigList').innerHTML = state.supplements.map(s => `
-        <div class="gea-card rounded-2xl p-3 flex items-center justify-between gap-2">
-          <div class="min-w-0">
-            <div class="font-bold text-xs text-white truncate">${escapeHtml(s.name)}</div>
-            <div class="text-[10px] font-mono text-geaYellow">${escapeHtml(s.timing)}</div>
+      document.getElementById('supplementsConfigList').innerHTML = state.supplements.length === 0
+        ? '<p class="text-xs text-slate-400 italic py-4 text-center">Sin suplementos configurados.</p>'
+        : state.supplements.map(s => `
+          <div class="px-3 py-2.5 flex items-center justify-between gap-2 hover:bg-white/[0.03] transition">
+            <div class="min-w-0">
+              <div class="font-semibold text-[13.5px] text-white leading-snug truncate">${escapeHtml(s.name)}</div>
+              <div class="text-[11px] font-mono text-geaYellow mt-0.5">${escapeHtml(s.timing)}</div>
+            </div>
+            <div class="flex items-center gap-1 shrink-0">
+              <button onclick="window.openSupplementEditorModal('${s.id}')" aria-label="Editar suplemento" class="w-8 h-8 rounded-xl bg-white/[0.08] hover:bg-white/15 text-geaYellow flex items-center justify-center active:scale-95">
+                <i class="fa-solid fa-pen text-xs"></i>
+              </button>
+              <button onclick="window.deleteSupplement('${s.id}')" aria-label="Eliminar suplemento" class="w-8 h-8 rounded-xl bg-geaRed/15 hover:bg-geaRed/25 text-geaRed flex items-center justify-center active:scale-95">
+                <i class="fa-solid fa-trash text-xs"></i>
+              </button>
+            </div>
           </div>
-          <div class="flex items-center gap-1.5 shrink-0">
-            <button onclick="window.openSupplementEditorModal('${s.id}')" class="w-8 h-8 rounded-xl bg-white/10 text-geaYellow flex items-center justify-center">
-              <i class="fa-solid fa-pen text-xs"></i>
-            </button>
-            <button onclick="window.deleteSupplement('${s.id}')" class="w-8 h-8 rounded-xl bg-geaRed/15 text-geaRed flex items-center justify-center">
-              <i class="fa-solid fa-trash text-xs"></i>
-            </button>
-          </div>
-        </div>
-      `).join('');
+        `).join('');
     }
 
     window.openPhaseEditorModal = function(phaseId = null) {
