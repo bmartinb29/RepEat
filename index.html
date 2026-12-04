@@ -7,7 +7,7 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="RepEat" />
   <meta name="theme-color" content="#001842" />
-  <title>RepEat — Temporada 26/27</title>
+  <title>RepEat</title>
   <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png" />
   <link rel="icon" type="image/png" sizes="512x512" href="./icon-512.png" />
   <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png" />
@@ -204,7 +204,7 @@
 
   <!-- SHELL PRINCIPAL -->
   <div id="appShell" class="hidden">
-    <main class="max-w-xl mx-auto px-2.5 sm:px-4 pt-1.5 pb-6">
+    <main class="max-w-xl mx-auto px-2.5 sm:px-4 pt-1.5 pb-6" style="margin-top: 10px;">
 
       <!-- Aviso si falta ejecutar SQL en Supabase -->
       <div id="sqlMigrationNotice" class="hidden mb-2.5 rounded-2xl p-3 bg-geaAmber/15 border border-geaAmber/40 text-xs text-amber-100 flex items-start gap-2.5">
@@ -411,7 +411,7 @@
               <h3 class="text-xs sm:text-sm font-extrabold text-white">Curva Real vs Proyección</h3>
               <p id="weightPlanSummary" class="text-[11px] text-slate-400 truncate">Objetivo vinculado a tu Hoja de Ruta.</p>
             </div>
-            <span class="text-[10px] font-mono px-2 py-1 rounded-lg bg-geaYellow/15 text-geaYellow border border-geaYellow/30 shrink-0">Viernes Ayunas</span>
+            <span class="text-[10px] font-mono px-2 py-1 rounded-lg bg-geaYellow/15 text-geaYellow border border-geaYellow/30 shrink-0">Viernes en Ayunas</span>
           </div>
 
           <div id="weightChartContainer" class="w-full overflow-hidden rounded-xl bg-[#040B1A] border border-white/10 p-2"></div>
@@ -637,7 +637,7 @@
     </div>
   </div>
 
-  <!-- LÓGICA DE APLICACIÓN 100% CONECTADA A SUPABASE -->
+  <!-- LÓGICA DE APLICACIÓN -->
   <script type="module">
     import { createClient } from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm";
 
