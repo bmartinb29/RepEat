@@ -89,6 +89,14 @@
     }
     .no-scrollbar::-webkit-scrollbar { display: none; }
     .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    .phase-scroll-track {
+      scroll-snap-type: x proximity;
+      -webkit-overflow-scrolling: touch;
+      overscroll-behavior-x: contain;
+    }
+    .phase-scroll-track > button {
+      scroll-snap-align: start;
+    }
 
     /* Normalización y centrado (horizontal y vertical) de campos date en iOS Safari */
     input[type="date"] {
@@ -238,11 +246,14 @@
           </button>
         </div>
 
-        <!-- Selector rápido de Fase (Segmented Control: 4 fases en 1 sola fila) -->
+        <!-- Selector rápido de Fase (1 sola fila fija; >4 fases = scroll horizontal) -->
         <div class="gea-card rounded-2xl p-2.5">
           <div class="flex items-center justify-between px-0.5 mb-1.5 gap-2">
             <span class="text-[11px] uppercase tracking-wider font-bold text-slate-300 flex items-center gap-1.5 shrink-0">
               <i class="fa-solid fa-sliders text-geaYellow"></i> Fase
+              <span id="phaseScrollHint" class="hidden text-[10px] font-mono font-normal text-slate-400 ml-0.5" title="Desliza horizontalmente para ver más fases">
+                <i class="fa-solid fa-arrows-left-right text-[9px] text-geaYellow/80"></i>
+              </span>
             </span>
             <span id="activePhaseTargetLabel" class="text-[11.5px] font-mono font-semibold text-geaYellow truncate"></span>
           </div>
@@ -798,8 +809,13 @@
       state.days = {};
     }
 
+    function getActivePhases() {
+      const active = state.phases.filter(p => p.isActive !== false);
+      return active.length ? active : state.phases.slice(0, 1);
+    }
+
     function ensureDayRecord(dateStr) {
-      const defaultPhaseId = state.phases[0]?.id || '';
+      const defaultPhaseId = getActivePhases()[0]?.id || state.phases[0]?.id || '';
       if (!state.days[dateStr]) {
         state.days[dateStr] = {
           phaseId: defaultPhaseId,
@@ -849,8 +865,9 @@
 
     function getPhaseById(phaseId) {
       return state.phases.find(x => x.id === phaseId)
+        || getActivePhases()[0]
         || state.phases[0]
-        || { id: '', code: '—', name: 'Sin fase configurada', p: 0, c: 0, g: 0, kcal: 0, isRest: false };
+        || { id: '', code: '—', name: 'Sin fase configurada', p: 0, c: 0, g: 0, kcal: 0, isRest: false, isActive: true };
     }
 
     function getGeaSemaphore(val, target, isClosed = false) {
@@ -1084,7 +1101,7 @@
           dailyLogs
         ] = await Promise.all([
           supabase.from('gea_profiles').select('*').eq('user_id', currentUser.id).maybeSingle(),
-          selectAll('gea_phases', 'id,code,name,p,c,g,kcal,is_rest'),
+          selectAll('gea_phases', '*'),
           selectAll('gea_foods', 'id,name,category,p,c,g,kcal,default_grams'),
           selectAll('gea_packs', 'id,name'),
           selectAll('gea_pack_items', 'pack_id,position,food_id,grams'),
@@ -1198,16 +1215,49 @@
           noticeEl.classList.add('hidden');
         }
 
-        state.phases = phases.map(row => ({
-          id: row.id,
-          code: row.code,
-          name: row.name,
-          p: Number(row.p),
-          c: Number(row.c),
-          g: Number(row.g),
-          kcal: Number(row.kcal),
-          isRest: row.is_rest
-        }));
+        let savedPhasePrefs = Array.isArray(profileRes.data?.weight_plan?.phases_prefs)
+          ? profileRes.data.weight_plan.phases_prefs
+          : null;
+        if (!savedPhasePrefs) {
+          try {
+            const localRaw = localStorage.getItem('gea_phases_prefs_' + currentUser.id);
+            if (localRaw) savedPhasePrefs = JSON.parse(localRaw);
+          } catch (_) {}
+        }
+        const prefMap = new Map(
+          (Array.isArray(savedPhasePrefs) ? savedPhasePrefs : []).map((item, idx) => [item.id, {
+            active: item.active !== false,
+            pos: typeof item.pos === 'number' ? item.pos : idx
+          }])
+        );
+
+        state.phases = phases
+          .map((row, idx) => {
+            const pref = prefMap.get(row.id);
+            const isActive = row.is_active !== undefined && row.is_active !== null
+              ? !!row.is_active
+              : (pref ? pref.active : true);
+            const pos = row.position !== undefined && row.position !== null
+              ? Number(row.position)
+              : (pref ? pref.pos : idx);
+            return {
+              id: row.id,
+              code: row.code,
+              name: row.name,
+              p: Number(row.p),
+              c: Number(row.c),
+              g: Number(row.g),
+              kcal: Number(row.kcal),
+              isRest: !!row.is_rest,
+              isActive,
+              position: pos
+            };
+          })
+          .sort((a, b) => a.position - b.position);
+
+        if (state.phases.length > 0 && !state.phases.some(p => p.isActive !== false)) {
+          state.phases[0].isActive = true;
+        }
 
         state.foods = sortByNameES(foods.map(row => ({
           id: row.id,
@@ -1279,6 +1329,25 @@
       ]);
 
       const nowIso = new Date().toISOString();
+      const phasesPrefs = state.phases.map((row, idx) => ({
+        id: row.id,
+        active: row.isActive !== false,
+        pos: idx
+      }));
+      try {
+        localStorage.setItem('gea_phases_prefs_' + userId, JSON.stringify(phasesPrefs));
+      } catch (_) {}
+
+      const nextWeightPlan = {
+        ...(state.weightPlan && typeof state.weightPlan === 'object' ? state.weightPlan : {}),
+        phases_prefs: phasesPrefs
+      };
+      state.weightPlan = nextWeightPlan;
+      await supabase
+        .from('gea_profiles')
+        .update({ weight_plan: nextWeightPlan, updated_at: nowIso })
+        .eq('user_id', userId);
+
       const phaseRows = state.phases.map(row => ({
         user_id: userId, id: row.id, code: row.code, name: row.name,
         p: row.p, c: row.c, g: row.g, kcal: row.kcal,
@@ -1697,18 +1766,32 @@
         `${phase.p}P · ${phase.c}C · ${phase.g}G · ${phase.kcal} kcal`;
 
       const phaseSelectorEl = document.getElementById('dayPhaseSelector');
-      const phaseCount = Math.max(1, state.phases.length);
-      phaseSelectorEl.style.gridTemplateColumns = phaseCount <= 4
-        ? `repeat(${phaseCount}, minmax(0, 1fr))`
-        : `repeat(${phaseCount}, minmax(78px, 1fr))`;
-      phaseSelectorEl.classList.toggle('overflow-x-auto', phaseCount > 4);
-      phaseSelectorEl.classList.toggle('no-scrollbar', phaseCount > 4);
+      const visiblePhases = [...getActivePhases()];
+      if (phase?.id && !visiblePhases.some(p => p.id === phase.id)) {
+        visiblePhases.push(phase);
+      }
+      const phaseCount = Math.max(1, visiblePhases.length);
+      const isScrollablePhases = phaseCount > 4;
 
-      phaseSelectorEl.innerHTML = state.phases.map(ph => {
+      if (isScrollablePhases) {
+        phaseSelectorEl.style.gridTemplateColumns = 'none';
+        phaseSelectorEl.style.gridAutoFlow = 'column';
+        phaseSelectorEl.style.gridAutoColumns = 'calc((100% - 0.75rem) / 4)';
+      } else {
+        phaseSelectorEl.style.gridAutoFlow = '';
+        phaseSelectorEl.style.gridAutoColumns = '';
+        phaseSelectorEl.style.gridTemplateColumns = `repeat(${phaseCount}, minmax(0, 1fr))`;
+      }
+      phaseSelectorEl.classList.toggle('overflow-x-auto', isScrollablePhases);
+      phaseSelectorEl.classList.toggle('no-scrollbar', isScrollablePhases);
+      phaseSelectorEl.classList.toggle('phase-scroll-track', isScrollablePhases);
+      document.getElementById('phaseScrollHint')?.classList.toggle('hidden', !isScrollablePhases);
+
+      phaseSelectorEl.innerHTML = visiblePhases.map(ph => {
         const active = ph.id === phase.id;
         const shortName = ph.name.replace(/^Día de\s+/i, '');
         return `
-          <button onclick="window.setDayPhase('${ph.id}')" class="py-1.5 px-1 rounded-lg text-center transition active:scale-95 min-w-0 ${
+          <button data-phase-btn="${escapeHtml(ph.id)}" onclick="window.setDayPhase('${ph.id}')" class="py-1.5 px-1 rounded-lg text-center transition active:scale-95 min-w-0 ${
             active
               ? 'bg-geaYellow text-geaNavy font-extrabold shadow-sm'
               : 'text-slate-300 hover:text-white hover:bg-white/[0.06] font-semibold'
@@ -1718,6 +1801,16 @@
           </button>
         `;
       }).join('');
+
+      if (isScrollablePhases) {
+        requestAnimationFrame(() => {
+          const activeBtn = phaseSelectorEl.querySelector(`[data-phase-btn="${CSS.escape(phase.id)}"]`);
+          if (activeBtn) {
+            const targetLeft = activeBtn.offsetLeft - (phaseSelectorEl.clientWidth - activeBtn.offsetWidth) / 2;
+            phaseSelectorEl.scrollTo({ left: Math.max(0, targetLeft), behavior: 'smooth' });
+          }
+        });
+      }
 
       const lipidBanner = document.getElementById('lipidAlertBanner');
       if (totals.g > phase.g * 1.05) {
@@ -2920,11 +3013,13 @@
       const greenRate = last30.length ? Math.round((greenDays30 / last30.length) * 100) : 0;
 
       const phaseBreakdown = (state.phases.length ? state.phases : [])
-        .map(ph => {
-          const code = ph.code || ph.name[0] || '?';
-          const cnt = last30.filter(x => x.phase.id === ph.id).length;
-          return `${cnt}${escapeHtml(code)}`;
-        })
+        .map(ph => ({
+          ph,
+          code: ph.code || ph.name[0] || '?',
+          cnt: last30.filter(x => x.phase.id === ph.id).length
+        }))
+        .filter(item => item.ph.isActive !== false || item.cnt > 0)
+        .map(item => `${item.cnt}${escapeHtml(item.code)}`)
         .join(' · ');
 
       document.getElementById('calendarStatsPanel').innerHTML = `
@@ -4074,34 +4169,58 @@
     // ---------------------------------------------------------
 
     function renderFasesAndSupplements() {
-      document.getElementById('phasesConfigList').innerHTML = state.phases.map(ph => `
-        <div class="gea-card rounded-2xl p-3.5 space-y-2.5">
-          <div class="flex items-center justify-between">
-            <div class="flex items-center gap-2">
-              <span class="w-7 h-7 rounded-lg bg-geaYellow text-geaNavy font-mono font-extrabold text-xs flex items-center justify-center">${escapeHtml(ph.code || ph.name[0])}</span>
-              <div>
-                <h4 class="font-extrabold text-sm text-white">${escapeHtml(ph.name)}</h4>
-                <span class="text-[10px] text-slate-400">${ph.isRest ? 'Modo Descanso' : 'Modo Carga (Activa Pre y Post)'}</span>
+      const activeTotal = state.phases.filter(p => p.isActive !== false).length;
+      document.getElementById('phasesConfigList').innerHTML = state.phases.map((ph, idx) => {
+        const isActive = ph.isActive !== false;
+        const isFirst = idx === 0;
+        const isLast = idx === state.phases.length - 1;
+        return `
+        <div class="gea-card rounded-2xl p-3 space-y-2.5 transition ${isActive ? '' : 'opacity-65'}">
+          <div class="flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2 min-w-0">
+              <div class="flex flex-col gap-0.5 shrink-0">
+                <button type="button" onclick="window.movePhaseOrder(${idx}, -1)" ${isFirst ? 'disabled' : ''} aria-label="Subir fase" class="w-6 h-5 rounded-md bg-white/[0.06] hover:bg-white/15 text-slate-300 disabled:opacity-25 disabled:pointer-events-none flex items-center justify-center active:scale-95">
+                  <i class="fa-solid fa-chevron-up text-[9px]"></i>
+                </button>
+                <button type="button" onclick="window.movePhaseOrder(${idx}, 1)" ${isLast ? 'disabled' : ''} aria-label="Bajar fase" class="w-6 h-5 rounded-md bg-white/[0.06] hover:bg-white/15 text-slate-300 disabled:opacity-25 disabled:pointer-events-none flex items-center justify-center active:scale-95">
+                  <i class="fa-solid fa-chevron-down text-[9px]"></i>
+                </button>
+              </div>
+              <span class="w-7 h-7 rounded-lg ${isActive ? 'bg-geaYellow text-geaNavy' : 'bg-white/10 text-slate-300'} font-mono font-extrabold text-xs flex items-center justify-center shrink-0">${escapeHtml(ph.code || ph.name[0])}</span>
+              <div class="min-w-0">
+                <div class="flex items-center gap-1.5">
+                  <h4 class="font-bold text-[13.5px] sm:text-sm text-white truncate">${escapeHtml(ph.name)}</h4>
+                </div>
+                <span class="text-[10.5px] text-slate-400 block truncate">${ph.isRest ? 'Modo Descanso' : 'Modo Carga (Pre + Post)'}</span>
               </div>
             </div>
-            <div class="flex items-center gap-1.5">
-              <button onclick="window.openPhaseEditorModal('${ph.id}')" class="w-8 h-8 rounded-xl bg-white/10 text-geaYellow flex items-center justify-center">
+            <div class="flex items-center gap-1 shrink-0">
+              <button type="button" onclick="window.togglePhaseActive('${ph.id}')" title="${isActive ? 'Ocultar de Hoy' : 'Mostrar en Hoy'}" class="h-8 px-2.5 rounded-xl border text-[10.5px] font-bold flex items-center gap-1 transition active:scale-95 ${
+                isActive
+                  ? 'bg-geaGreen/15 border-geaGreen/35 text-geaGreen'
+                  : 'bg-white/[0.05] border-white/10 text-slate-400 hover:text-white'
+              }">
+                <i class="fa-solid ${isActive ? 'fa-eye' : 'fa-eye-slash'} text-[10px]"></i>
+                <span>${isActive ? 'Activa' : 'Oculta'}</span>
+              </button>
+              <button type="button" onclick="window.openPhaseEditorModal('${ph.id}')" aria-label="Editar fase" class="w-8 h-8 rounded-xl bg-white/[0.08] hover:bg-white/15 text-geaYellow flex items-center justify-center active:scale-95">
                 <i class="fa-solid fa-pen text-xs"></i>
               </button>
               ${state.phases.length > 1 ? `
-              <button onclick="window.deletePhaseConfig('${ph.id}')" class="w-8 h-8 rounded-xl bg-geaRed/15 text-geaRed flex items-center justify-center">
+              <button type="button" onclick="window.deletePhaseConfig('${ph.id}')" aria-label="Eliminar fase" class="w-8 h-8 rounded-xl bg-geaRed/15 hover:bg-geaRed/25 text-geaRed flex items-center justify-center active:scale-95">
                 <i class="fa-solid fa-trash text-xs"></i>
               </button>` : ''}
             </div>
           </div>
-          <div class="grid grid-cols-4 gap-2 text-center font-mono text-xs bg-[#040B1A] p-2.5 rounded-xl border border-white/10">
+          <div class="grid grid-cols-4 gap-2 text-center font-mono text-xs bg-[#040B1A]/85 p-2 rounded-xl border border-white/[0.08]">
             <div><div class="text-[10px] text-slate-400">Proteína</div><div class="font-bold text-white">${ph.p}g</div></div>
             <div><div class="text-[10px] text-slate-400">Carbos</div><div class="font-bold text-white">${ph.c}g</div></div>
             <div><div class="text-[10px] text-slate-400">Grasas</div><div class="font-bold text-white">${ph.g}g</div></div>
             <div><div class="text-[10px] text-slate-400">Objetivo</div><div class="font-bold text-geaYellow">${ph.kcal} kcal</div></div>
           </div>
         </div>
-      `).join('');
+        `;
+      }).join('');
 
       document.getElementById('supplementsConfigList').innerHTML = state.supplements.length === 0
         ? '<p class="text-xs text-slate-400 italic py-4 text-center">Sin suplementos configurados.</p>'
@@ -4123,9 +4242,36 @@
         `).join('');
     }
 
+    window.movePhaseOrder = function(idx, delta) {
+      const targetIdx = idx + delta;
+      if (targetIdx < 0 || targetIdx >= state.phases.length) return;
+      const copy = [...state.phases];
+      const [moved] = copy.splice(idx, 1);
+      copy.splice(targetIdx, 0, moved);
+      state.phases = copy.map((p, i) => ({ ...p, position: i }));
+      scheduleSave('config');
+      renderAll();
+    };
+
+    window.togglePhaseActive = function(phaseId) {
+      const ph = state.phases.find(x => x.id === phaseId);
+      if (!ph) return;
+      const currentlyActive = ph.isActive !== false;
+      const activeCount = state.phases.filter(x => x.isActive !== false).length;
+      if (currentlyActive && activeCount <= 1) {
+        showToast('Debe quedar al menos 1 fase activa en Hoy');
+        return;
+      }
+      ph.isActive = !currentlyActive;
+      scheduleSave('config');
+      renderAll();
+      showToast(ph.isActive ? `«${ph.name}» visible en Hoy` : `«${ph.name}» oculta de Hoy`);
+    };
+
     window.openPhaseEditorModal = function(phaseId = null) {
       const existing = phaseId ? state.phases.find(x => x.id === phaseId) : null;
-      const ph = existing || { id: '', code: 'X', name: '', p: 175, c: 240, g: 50, kcal: 2110, isRest: false };
+      const ph = existing || { id: '', code: 'V', name: '', p: 170, c: 340, g: 70, kcal: 2670, isRest: true, isActive: true };
+      const isActiveChecked = ph.isActive !== false;
 
       window.openModal(
         existing ? `Editar Fase · ${escapeHtml(ph.name)}` : 'Nueva Fase de Macros',
@@ -4134,11 +4280,11 @@
           <div class="grid grid-cols-4 gap-2">
             <div class="col-span-3">
               <label class="text-xs text-slate-300 block mb-1">Nombre</label>
-              <input id="phEditName" type="text" value="${escapeHtml(ph.name)}" placeholder="Ej. Definición Fuerza Mayo" class="w-full px-3 py-2 rounded-xl bg-[#040B1A] border border-white/15 text-xs text-white" />
+              <input id="phEditName" type="text" value="${escapeHtml(ph.name)}" placeholder="Ej. Vacaciones 20k" class="w-full px-3 py-2 rounded-xl bg-[#040B1A] border border-white/15 text-xs text-white" />
             </div>
             <div>
               <label class="text-xs text-slate-300 block mb-1">Sigla</label>
-              <input id="phEditCode" maxlength="2" type="text" value="${escapeHtml(ph.code || 'F')}" class="w-full px-3 py-2 rounded-xl bg-[#040B1A] border border-white/15 text-xs font-mono text-center text-geaYellow uppercase" />
+              <input id="phEditCode" maxlength="3" type="text" value="${escapeHtml(ph.code || 'V')}" class="w-full px-3 py-2 rounded-xl bg-[#040B1A] border border-white/15 text-xs font-mono text-center text-geaYellow uppercase" />
             </div>
           </div>
           <div class="grid grid-cols-3 gap-2">
@@ -4159,10 +4305,16 @@
             <label class="text-xs text-geaYellow block mb-1">Kcal Totales</label>
             <input id="phEditKcal" type="number" value="${ph.kcal}" class="w-full px-3 py-2 rounded-xl bg-[#040B1A] border border-geaYellow/40 text-sm font-mono font-bold text-geaYellow" />
           </div>
-          <label class="flex items-center gap-2.5 p-2.5 rounded-xl bg-[#040B1A] border border-white/10 cursor-pointer">
-            <input id="phEditRest" type="checkbox" ${ph.isRest ? 'checked' : ''} class="w-4 h-4 accent-yellow-400" />
-            <span class="text-xs text-slate-200">Es día de Descanso</span>
-          </label>
+          <div class="space-y-2">
+            <label class="flex items-center gap-2.5 p-2.5 rounded-xl bg-[#040B1A] border border-white/10 cursor-pointer">
+              <input id="phEditRest" type="checkbox" ${ph.isRest ? 'checked' : ''} class="w-4 h-4 accent-yellow-400" />
+              <span class="text-xs text-slate-200">Modo Descanso (sin Pre / Post-entreno obligatorio)</span>
+            </label>
+            <label class="flex items-center gap-2.5 p-2.5 rounded-xl bg-[#040B1A] border border-white/10 cursor-pointer">
+              <input id="phEditActive" type="checkbox" ${isActiveChecked ? 'checked' : ''} class="w-4 h-4 accent-emerald-400" />
+              <span class="text-xs text-slate-200">Mostrar fase activa en Hoy</span>
+            </label>
+          </div>
           <button onclick="window.savePhaseFromModal('${existing ? existing.id : ''}')" class="w-full py-2.5 rounded-xl bg-geaYellow text-geaNavy font-extrabold text-xs">
             Guardar
           </button>
@@ -4181,6 +4333,14 @@
     window.savePhaseFromModal = function(existingId) {
       const name = (document.getElementById('phEditName')?.value || '').trim();
       if (!name) return;
+      let wantActive = !!document.getElementById('phEditActive')?.checked;
+      const otherActiveCount = state.phases.filter(x => x.id !== existingId && x.isActive !== false).length;
+      if (!wantActive && otherActiveCount === 0) {
+        wantActive = true;
+        showToast('Se mantiene activa porque debe haber al menos 1 fase en Hoy');
+      }
+
+      const existingObj = existingId ? state.phases.find(x => x.id === existingId) : null;
       const obj = {
         id: existingId || ('ph_' + Date.now()),
         code: (document.getElementById('phEditCode')?.value || name[0]).toUpperCase(),
@@ -4189,7 +4349,9 @@
         c: round0(document.getElementById('phEditC').value),
         g: round0(document.getElementById('phEditG').value),
         kcal: round0(document.getElementById('phEditKcal').value),
-        isRest: !!document.getElementById('phEditRest').checked
+        isRest: !!document.getElementById('phEditRest').checked,
+        isActive: wantActive,
+        position: existingObj ? existingObj.position : state.phases.length
       };
 
       if (existingId) {
@@ -4198,6 +4360,7 @@
       } else {
         state.phases.push(obj);
       }
+      state.phases = state.phases.map((p, i) => ({ ...p, position: i }));
       window.closeModal();
       scheduleSave('config');
       renderAll();
@@ -4212,7 +4375,10 @@
         'Eliminar fase',
         `¿Seguro que quieres eliminar el escalón de macros «${ph.name}»?`,
         () => {
-          state.phases = state.phases.filter(x => x.id !== id);
+          state.phases = state.phases.filter(x => x.id !== id).map((p, i) => ({ ...p, position: i }));
+          if (state.phases.length > 0 && !state.phases.some(p => p.isActive !== false)) {
+            state.phases[0].isActive = true;
+          }
           scheduleSave('config');
           renderAll();
           showToast('Fase eliminada');
