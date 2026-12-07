@@ -2067,8 +2067,10 @@
     const DEFAULT_GROQ_VISION_MODEL = 'meta-llama/llama-4-scout-17b-16e-instruct';
     const FALLBACK_GROQ_VISION_MODELS = [
       'meta-llama/llama-4-scout-17b-16e-instruct',
+      'qwen/qwen3.8-27b',
       'meta-llama/llama-4-maverick-17b-128e-instruct'
     ];
+    const FOOD_CATEGORIES = ['Hidratos', 'Proteínas', 'Grasas', 'Lácteos/Prot', 'Fruta/Verdura', 'Especial'];
 
     function getGroqApiKey() {
       try { return (localStorage.getItem(GROQ_KEY_STORAGE) || '').trim(); } catch (_) { return ''; }
@@ -2625,18 +2627,40 @@
       });
     }
 
-    window.openGroqSettingsModal = function(returnMealKey = null) {
+    window.returnFromGroqSettings = function(returnTarget = '') {
+      if (!returnTarget) {
+        window.closeModal();
+        return;
+      }
+      if (returnTarget.startsWith('__food__:')) {
+        const foodId = returnTarget.slice('__food__:'.length);
+        if (getGroqApiKey()) {
+          window.openFoodAiPhotoModal(foodId);
+        } else {
+          window.openFoodEditorModal(foodId || null);
+        }
+        return;
+      }
+      if (getGroqApiKey()) {
+        window.openAiPhotoModal(returnTarget);
+      } else {
+        window.openAddToMealHubModal(returnTarget);
+      }
+    };
+
+    window.openGroqSettingsModal = function(returnTarget = null) {
       const currentKey = getGroqApiKey();
       const currentModel = getGroqVisionModel();
+      const safeReturn = returnTarget || '';
 
       window.openModal(
         '<i class="fa-solid fa-wand-magic-sparkles text-geaYellow mr-1.5"></i> Configurar IA (Groq Vision)',
         `
         <div class="space-y-3">
-          ${returnMealKey ? `
-            <button type="button" onclick="window.openAiPhotoModal('${returnMealKey}')" class="text-[11px] font-bold text-slate-300 hover:text-geaYellow flex items-center gap-1.5">
+          ${safeReturn ? `
+            <button type="button" onclick="window.returnFromGroqSettings('${escapeHtml(safeReturn)}')" class="text-[11px] font-bold text-slate-300 hover:text-geaYellow flex items-center gap-1.5">
               <i class="fa-solid fa-arrow-left text-[10px] text-geaYellow"></i>
-              <span>Volver a Foto con IA</span>
+              <span>Volver</span>
             </button>
           ` : ''}
 
@@ -2659,19 +2683,20 @@
             <input id="groqModelInput" type="text" list="groqVisionModelsList" value="${escapeHtml(currentModel)}" class="w-full h-10 px-3 rounded-xl bg-[#040B1A] border border-white/15 font-mono text-xs text-white focus:border-geaYellow focus:outline-none" />
             <datalist id="groqVisionModelsList">
               <option value="meta-llama/llama-4-scout-17b-16e-instruct"></option>
+              <option value="qwen/qwen3.8-27b"></option>
               <option value="meta-llama/llama-4-maverick-17b-128e-instruct"></option>
             </datalist>
-            <p class="text-[10.5px] text-slate-400 mt-1">Si Groq actualiza el ID de un modelo, la app reintentará automáticamente con otro modelo multimodal activo.</p>
+            <p class="text-[10.5px] text-slate-400 mt-1">Si Groq actualiza el ID de un modelo, la app detectará y probará automáticamente modelos multimodales activos en tu cuenta.</p>
           </div>
 
           <p id="groqSettingsMsg" class="hidden text-xs rounded-xl border px-3 py-2"></p>
 
           <div class="flex gap-2 pt-1">
-            <button type="button" onclick="window.saveGroqSettings('${returnMealKey || ''}')" class="flex-1 py-2.5 rounded-xl bg-geaYellow text-geaNavy font-extrabold text-xs active:scale-95">
+            <button type="button" onclick="window.saveGroqSettings('${escapeHtml(safeReturn)}')" class="flex-1 py-2.5 rounded-xl bg-geaYellow text-geaNavy font-extrabold text-xs active:scale-95">
               Guardar en este iPhone
             </button>
             ${currentKey ? `
-              <button type="button" onclick="window.clearGroqSettings('${returnMealKey || ''}')" class="px-3.5 py-2.5 rounded-xl bg-geaRed/15 border border-geaRed/35 text-geaRed font-bold text-xs active:scale-95">
+              <button type="button" onclick="window.clearGroqSettings('${escapeHtml(safeReturn)}')" class="px-3.5 py-2.5 rounded-xl bg-geaRed/15 border border-geaRed/35 text-geaRed font-bold text-xs active:scale-95">
                 Borrar clave
               </button>
             ` : ''}
@@ -2679,9 +2704,18 @@
         </div>
         `
       );
+
+      if (currentKey) {
+        discoverActiveGroqVisionModels(currentKey).then(models => {
+          const dl = document.getElementById('groqVisionModelsList');
+          if (!dl || !models.length) return;
+          const allOpts = [...new Set([...models, ...FALLBACK_GROQ_VISION_MODELS])];
+          dl.innerHTML = allOpts.map(id => `<option value="${escapeHtml(id)}"></option>`).join('');
+        });
+      }
     };
 
-    window.saveGroqSettings = function(returnMealKey = '') {
+    window.saveGroqSettings = function(returnTarget = '') {
       const key = (document.getElementById('groqKeyInput')?.value || '').trim();
       const model = (document.getElementById('groqModelInput')?.value || '').trim() || DEFAULT_GROQ_VISION_MODEL;
       if (!key) {
@@ -2697,24 +2731,16 @@
       }
       updateGroqProfileBadge();
       showToast('Clave Groq guardada en este dispositivo');
-      if (returnMealKey) {
-        window.openAiPhotoModal(returnMealKey);
-      } else {
-        window.closeModal();
-      }
+      window.returnFromGroqSettings(returnTarget);
     };
 
-    window.clearGroqSettings = function(returnMealKey = '') {
+    window.clearGroqSettings = function(returnTarget = '') {
       try {
         localStorage.removeItem(GROQ_KEY_STORAGE);
       } catch (_) {}
       updateGroqProfileBadge();
       showToast('Clave Groq eliminada de este dispositivo');
-      if (returnMealKey) {
-        window.openAiPhotoModal(returnMealKey);
-      } else {
-        window.closeModal();
-      }
+      window.returnFromGroqSettings(returnTarget);
     };
 
     window.openAiPhotoModal = function(mealKey) {
@@ -2810,15 +2836,7 @@
       }
     };
 
-    async function callGroqVisionOnce(apiKey, model, dataUrl, userHint) {
-      const promptText = [
-        'Eres un nutricionista deportivo experto en estimación visual de raciones y macronutrientes.',
-        'Analiza la comida de la imagen teniendo en cuenta ingredientes visibles, tamaño de ración y grasas de cocinado/salsas habituales en restaurante.',
-        userHint ? `Contexto adicional proporcionado por el usuario: "${userHint}".` : '',
-        'Responde ÚNICAMENTE con un objeto JSON válido (sin texto fuera del JSON ni bloques markdown) con este esquema exacto:',
-        '{"name": "Nombre corto del plato en español", "portion_desc": "Ración estimada breve (ej. ~350g / 1 plato)", "p": 0, "c": 0, "g": 0, "kcal": 0}'
-      ].filter(Boolean).join('\n');
-
+    async function callGroqVisionPromptOnce(apiKey, model, dataUrl, promptText) {
       const response = await fetch('https://api.groq.com/openai/v1/chat/completions', {
         method: 'POST',
         headers: {
@@ -2853,18 +2871,81 @@
       return payload?.choices?.[0]?.message?.content || '';
     }
 
-    async function discoverActiveGroqVisionModel(apiKey) {
+    async function discoverActiveGroqVisionModels(apiKey) {
       try {
         const res = await fetch('https://api.groq.com/openai/v1/models', {
           headers: { 'Authorization': `Bearer ${apiKey}` }
         });
-        if (!res.ok) return null;
+        if (!res.ok) return [];
         const data = await res.json();
         const ids = (data?.data || []).map(m => m.id).filter(Boolean);
-        return ids.find(id => /scout|maverick|vision|vl|llava/i.test(id)) || null;
+        return ids.filter(id =>
+          /qwen3|scout|maverick|vision|vl|llava|pixtral|gemma-3|kimi/i.test(id) &&
+          !/whisper|tts|playai|guard|embed|orpheus/i.test(id)
+        );
       } catch (_) {
-        return null;
+        return [];
       }
+    }
+
+    async function executeGroqVisionWithFallback(apiKey, dataUrl, promptText) {
+      const candidateModels = [...new Set([getGroqVisionModel(), ...FALLBACK_GROQ_VISION_MODELS])];
+      const tried = new Set();
+      let lastError = null;
+
+      const tryModelList = async (models) => {
+        for (const modelId of models) {
+          if (!modelId || tried.has(modelId)) continue;
+          tried.add(modelId);
+          try {
+            const output = await callGroqVisionPromptOnce(apiKey, modelId, dataUrl, promptText);
+            try { localStorage.setItem(GROQ_MODEL_STORAGE, modelId); } catch (_) {}
+            return output;
+          } catch (err) {
+            lastError = err;
+            const isModelIssue =
+              err.status === 404 ||
+              err.status === 400 && /image|vision|content|multimodal|model/i.test(err.message || '') ||
+              /model|decommission|not exist|not supported|access/i.test(err.message || '') ||
+              /model/i.test(err.code || '');
+            if (!isModelIssue) throw err;
+          }
+        }
+        return null;
+      };
+
+      let rawOutput = await tryModelList(candidateModels);
+      if (rawOutput === null) {
+        const discovered = await discoverActiveGroqVisionModels(apiKey);
+        rawOutput = await tryModelList(discovered);
+      }
+      if (rawOutput === null && lastError) {
+        throw lastError;
+      }
+      return rawOutput || '';
+    }
+
+    function buildMealVisionPrompt(userHint) {
+      return [
+        'Eres un nutricionista deportivo experto en estimación visual de raciones y macronutrientes.',
+        'Analiza la comida de la imagen teniendo en cuenta ingredientes visibles, tamaño de ración y grasas de cocinado/salsas habituales en restaurante.',
+        userHint ? `Contexto adicional proporcionado por el usuario: "${userHint}".` : '',
+        'Responde ÚNICAMENTE con un objeto JSON válido (sin texto fuera del JSON ni bloques markdown) con este esquema exacto:',
+        '{"name": "Nombre corto del plato en español", "portion_desc": "Ración estimada breve (ej. ~350g / 1 plato)", "p": 0, "c": 0, "g": 0, "kcal": 0}'
+      ].filter(Boolean).join('\n');
+    }
+
+    function buildFoodPer100VisionPrompt(userHint) {
+      return [
+        'Eres un nutricionista deportivo experto en etiquetado nutricional y composición de alimentos.',
+        'Analiza la imagen para dar de alta un alimento en una despensa nutricional donde TODOS los macros se guardan POR CADA 100g (o 100ml).',
+        'Si la imagen muestra una tabla/etiqueta nutricional o envase, extrae con exactitud los valores por 100g (si la etiqueta solo da valores por ración, conviértelos a valores por 100g) y extrae el peso de ración habitual o unidad en gramos en default_grams.',
+        'Si la imagen muestra un alimento sin etiqueta, estima sus macronutrientes estándar por cada 100g y su ración habitual en gramos en default_grams.',
+        userHint ? `Contexto adicional proporcionado por el usuario: "${userHint}".` : '',
+        'Clasifica "category" OBLIGATORIAMENTE en una de estas 6 opciones exactas: "Hidratos", "Proteínas", "Grasas", "Lácteos/Prot", "Fruta/Verdura", "Especial".',
+        'Responde ÚNICAMENTE con un objeto JSON válido (sin texto fuera del JSON ni bloques markdown) con este esquema exacto:',
+        '{"name": "Nombre claro del alimento en español", "category": "Proteínas", "default_grams": 100, "p": 0, "c": 0, "g": 0, "kcal": 0}'
+      ].filter(Boolean).join('\n');
     }
 
     function parseGroqAiContent(content) {
@@ -2899,6 +2980,59 @@
       return null;
     }
 
+    function normalizeFoodCategory(rawCat, p, c, g) {
+      const norm = normalizeSearchText(rawCat || '');
+      const exact = FOOD_CATEGORIES.find(cat => normalizeSearchText(cat) === norm);
+      if (exact) return exact;
+      if (/lacteo|yogur|queso|leche|skyr|kefir/.test(norm)) return 'Lácteos/Prot';
+      if (/fruta|verdur|hortaliz|vegetal/.test(norm)) return 'Fruta/Verdura';
+      if (/prot|carne|pescad|ave|huevo|fiambre/.test(norm)) return 'Proteínas';
+      if (/hidrat|carb|cereal|pan|pasta|arroz|avena/.test(norm)) return 'Hidratos';
+      if (/gras|aceit|fruto|mantequill|aguacat/.test(norm)) return 'Grasas';
+      if (p >= c && p >= g * 1.5 && p > 0) return 'Proteínas';
+      if (c >= p && c >= g * 1.5 && c > 0) return 'Hidratos';
+      if (g > p && g > c) return 'Grasas';
+      return 'Especial';
+    }
+
+    function parseGroqFoodPer100Content(content) {
+      if (!content) return null;
+      const cleaned = String(content).replace(/```json|```/gi, '').trim();
+      const jsonMatch = cleaned.match(/\{[\s\S]*\}/);
+      if (jsonMatch) {
+        try {
+          const obj = JSON.parse(jsonMatch[0]);
+          const p = round1(Math.max(0, Number(obj.p ?? obj.protein ?? obj.proteinas ?? 0)));
+          const c = round1(Math.max(0, Number(obj.c ?? obj.carbs ?? obj.carbohidratos ?? 0)));
+          const g = round1(Math.max(0, Number(obj.g ?? obj.fat ?? obj.grasas ?? 0)));
+          const rawK = Number(obj.kcal ?? obj.calories ?? 0);
+          const kcal = round0(rawK > 0 ? rawK : Math.max(0, p * 4 + c * 4 + g * 9));
+          const rawDef = Number(obj.default_grams ?? obj.defGrams ?? obj.serving_grams ?? 100);
+          const defGrams = Math.min(1000, Math.max(5, round0(rawDef > 0 ? rawDef : 100)));
+          const cat = normalizeFoodCategory(obj.category || obj.cat, p, c, g);
+          return {
+            name: String(obj.name || obj.alimento || '').trim().slice(0, 65),
+            cat,
+            defGrams,
+            p, c, g, kcal
+          };
+        } catch (_) {}
+      }
+      const fallback = parseMacrosFromFreeText(cleaned);
+      if (fallback) {
+        return {
+          name: fallback.name || '',
+          cat: normalizeFoodCategory('', fallback.p, fallback.c, fallback.g),
+          defGrams: 100,
+          p: fallback.p,
+          c: fallback.c,
+          g: fallback.g,
+          kcal: fallback.kcal
+        };
+      }
+      return null;
+    }
+
     window.analyzeSelectedImageWithGroq = async function(mealKey) {
       const apiKey = getGroqApiKey();
       const dataUrl = window._pendingAiImageDataUrl;
@@ -2920,33 +3054,8 @@
         btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i><span>Analizando imagen en Groq...</span>';
       }
 
-      const candidateModels = [...new Set([getGroqVisionModel(), ...FALLBACK_GROQ_VISION_MODELS])];
-      let rawOutput = null;
-      let lastError = null;
-
       try {
-        for (const modelId of candidateModels) {
-          try {
-            rawOutput = await callGroqVisionOnce(apiKey, modelId, dataUrl, userHint);
-            try { localStorage.setItem(GROQ_MODEL_STORAGE, modelId); } catch (_) {}
-            break;
-          } catch (err) {
-            lastError = err;
-            const isModelIssue = err.status === 404 || /model|decommission|not exist|not supported/i.test(err.message || '') || /model/i.test(err.code || '');
-            if (!isModelIssue) throw err;
-          }
-        }
-
-        if (rawOutput === null) {
-          const discovered = await discoverActiveGroqVisionModel(apiKey);
-          if (discovered && !candidateModels.includes(discovered)) {
-            rawOutput = await callGroqVisionOnce(apiKey, discovered, dataUrl, userHint);
-            try { localStorage.setItem(GROQ_MODEL_STORAGE, discovered); } catch (_) {}
-          } else if (lastError) {
-            throw lastError;
-          }
-        }
-
+        const rawOutput = await executeGroqVisionWithFallback(apiKey, dataUrl, buildMealVisionPrompt(userHint));
         const parsed = parseGroqAiContent(rawOutput);
         if (!parsed) {
           throw new Error('Groq respondió pero no devolvió valores numéricos reconocibles. Prueba añadiendo una breve pista.');
@@ -3610,54 +3719,225 @@
         `).join('');
     };
 
-    window.openFoodEditorModal = function(foodId = null) {
+    window.openFoodEditorModal = function(foodId = null, aiPrefill = null) {
       const existing = foodId ? state.foods.find(x => x.id === foodId) : null;
-      const f = existing || { name: '', cat: 'Proteínas', p: '', c: '', g: '', kcal: '', defGrams: 100 };
+      const base = existing || { name: '', cat: 'Proteínas', p: '', c: '', g: '', kcal: '', defGrams: 100 };
+      const f = aiPrefill ? {
+        ...base,
+        name: aiPrefill.name || base.name || '',
+        cat: aiPrefill.cat || base.cat || 'Proteínas',
+        defGrams: aiPrefill.defGrams || base.defGrams || 100,
+        p: aiPrefill.p ?? base.p,
+        c: aiPrefill.c ?? base.c,
+        g: aiPrefill.g ?? base.g,
+        kcal: aiPrefill.kcal ?? base.kcal
+      } : base;
+      const existingIdStr = existing ? existing.id : '';
+      const hasGroq = !!getGroqApiKey();
 
       window.openModal(
-        existing ? 'Editar Alimento' : 'Nuevo Alimento (Valores por 100g)',
+        aiPrefill
+          ? `<i class="fa-solid fa-wand-magic-sparkles text-geaYellow mr-1"></i> Revisar Alimento IA (por 100g)`
+          : (existing ? 'Editar Alimento' : 'Nuevo Alimento (Valores por 100g)'),
         `
         <div class="space-y-3">
+          ${aiPrefill?.imagePreview ? `
+            <div class="p-2.5 rounded-2xl bg-[#040B1A] border border-geaYellow/35 flex items-center justify-between gap-3">
+              <div class="flex items-center gap-3 min-w-0">
+                <img src="${aiPrefill.imagePreview}" alt="Alimento" class="w-12 h-12 rounded-xl object-cover shrink-0 border border-white/10" />
+                <div class="min-w-0">
+                  <div class="text-[10.5px] uppercase tracking-wider font-bold text-geaYellow">Groq Vision · Precargado / 100g</div>
+                  <p class="text-[11.5px] text-slate-300 leading-snug mt-0.5">Revisa los valores y pulsa Guardar.</p>
+                </div>
+              </div>
+              <button type="button" onclick="window.openFoodAiPhotoModal('${existingIdStr}')" class="px-2.5 py-1.5 rounded-xl bg-white/10 hover:bg-white/15 text-[11px] font-bold text-geaYellow shrink-0 active:scale-95">
+                Repetir
+              </button>
+            </div>
+          ` : ''}
+
           <div>
             <label class="text-xs text-slate-300 block mb-1">Nombre del alimento</label>
-            <input id="fEditName" type="text" value="${escapeHtml(f.name)}" placeholder="Ej. Solomillo de pavo" class="w-full px-3 py-2 rounded-xl bg-[#040B1A] border border-white/15 text-xs text-white" />
+            <input id="fEditName" type="text" value="${escapeHtml(f.name)}" placeholder="Ej. Solomillo de pavo" class="w-full px-3 py-2 rounded-xl bg-[#040B1A] border border-white/15 text-xs text-white focus:border-geaYellow focus:outline-none" />
           </div>
           <div class="grid grid-cols-2 gap-2.5">
             <div>
               <label class="text-xs text-slate-300 block mb-1">Categoría</label>
-              <select id="fEditCat" class="w-full px-3 py-2 rounded-xl bg-[#040B1A] border border-white/15 text-xs text-white">
-                ${['Hidratos', 'Proteínas', 'Grasas', 'Lácteos/Prot', 'Fruta/Verdura', 'Especial'].map(c => `<option value="${c}" ${f.cat === c ? 'selected' : ''}>${c}</option>`).join('')}
+              <select id="fEditCat" class="w-full px-3 py-2 rounded-xl bg-[#040B1A] border border-white/15 text-xs text-white focus:border-geaYellow focus:outline-none">
+                ${FOOD_CATEGORIES.map(c => `<option value="${c}" ${f.cat === c ? 'selected' : ''}>${c}</option>`).join('')}
               </select>
             </div>
             <div>
               <label class="text-xs text-slate-300 block mb-1">Ración habitual (g)</label>
-              <input id="fEditDefG" type="number" value="${f.defGrams}" class="w-full px-3 py-2 rounded-xl bg-[#040B1A] border border-white/15 text-xs font-mono text-white" />
+              <input id="fEditDefG" type="number" value="${f.defGrams}" class="w-full px-3 py-2 rounded-xl bg-[#040B1A] border border-white/15 text-xs font-mono text-white focus:border-geaYellow focus:outline-none" />
             </div>
           </div>
           <div class="grid grid-cols-4 gap-2">
             <div>
               <label class="text-[11px] text-slate-300 block mb-1">P / 100g</label>
-              <input id="fEditP" oninput="window.autoCalcFoodModalKcal()" type="number" step="0.1" value="${f.p}" class="w-full px-2.5 py-2 rounded-xl bg-[#040B1A] border border-white/15 text-xs font-mono text-white" />
+              <input id="fEditP" oninput="window.autoCalcFoodModalKcal()" type="number" step="0.1" value="${f.p}" class="w-full px-2.5 py-2 rounded-xl bg-[#040B1A] border border-white/15 text-xs font-mono text-white focus:border-geaYellow focus:outline-none" />
             </div>
             <div>
               <label class="text-[11px] text-slate-300 block mb-1">C / 100g</label>
-              <input id="fEditC" oninput="window.autoCalcFoodModalKcal()" type="number" step="0.1" value="${f.c}" class="w-full px-2.5 py-2 rounded-xl bg-[#040B1A] border border-white/15 text-xs font-mono text-white" />
+              <input id="fEditC" oninput="window.autoCalcFoodModalKcal()" type="number" step="0.1" value="${f.c}" class="w-full px-2.5 py-2 rounded-xl bg-[#040B1A] border border-white/15 text-xs font-mono text-white focus:border-geaYellow focus:outline-none" />
             </div>
             <div>
               <label class="text-[11px] text-slate-300 block mb-1">G / 100g</label>
-              <input id="fEditG" oninput="window.autoCalcFoodModalKcal()" type="number" step="0.1" value="${f.g}" class="w-full px-2.5 py-2 rounded-xl bg-[#040B1A] border border-white/15 text-xs font-mono text-white" />
+              <input id="fEditG" oninput="window.autoCalcFoodModalKcal()" type="number" step="0.1" value="${f.g}" class="w-full px-2.5 py-2 rounded-xl bg-[#040B1A] border border-white/15 text-xs font-mono text-white focus:border-geaYellow focus:outline-none" />
             </div>
             <div>
               <label class="text-[11px] text-geaYellow block mb-1">Kcal/100g</label>
-              <input id="fEditKcal" type="number" value="${f.kcal}" class="w-full px-2.5 py-2 rounded-xl bg-[#040B1A] border border-geaYellow/40 text-xs font-mono text-geaYellow" />
+              <input id="fEditKcal" type="number" value="${f.kcal}" class="w-full px-2.5 py-2 rounded-xl bg-[#040B1A] border border-geaYellow/40 text-xs font-mono text-geaYellow focus:border-geaYellow focus:outline-none" />
             </div>
           </div>
-          <button onclick="window.saveFoodFromModal('${existing ? existing.id : ''}')" class="w-full py-2.5 rounded-xl bg-geaYellow text-geaNavy font-extrabold text-xs">
+          <button type="button" onclick="window.saveFoodFromModal('${existingIdStr}')" class="w-full py-2.5 rounded-xl bg-geaYellow text-geaNavy font-extrabold text-xs active:scale-[0.99] transition">
             Guardar
           </button>
+
+          <div class="pt-2.5 border-t border-white/10 space-y-2">
+            <div class="text-[10.5px] uppercase tracking-wider font-bold text-slate-400 text-center">O autocompletar con IA</div>
+            <button type="button" onclick="window.launchFoodAiFromEditor('${existingIdStr}')" class="w-full p-3.5 rounded-2xl text-left bg-[#040B1A] border border-geaYellow/35 hover:border-geaYellow hover:bg-geaYellow/[0.06] flex items-center justify-between gap-3 transition active:scale-[0.99]">
+              <div class="flex items-center gap-3 min-w-0">
+                <span class="w-11 h-11 rounded-2xl bg-geaYellow/15 border border-geaYellow/40 text-geaYellow flex items-center justify-center text-lg shrink-0">
+                  <i class="fa-solid fa-camera"></i>
+                </span>
+                <div class="min-w-0">
+                  <div class="font-extrabold text-sm text-white leading-tight">Foto con IA</div>
+                  <p class="text-[11px] text-slate-400 mt-0.5 leading-snug">Cámara o galería · Precarga macros por 100g</p>
+                </div>
+              </div>
+              <span class="text-[9.5px] font-mono px-2 py-0.5 rounded-md shrink-0 ${hasGroq ? 'bg-geaGreen/15 text-geaGreen border border-geaGreen/30' : 'bg-white/10 text-slate-300'}">${hasGroq ? 'Groq OK' : 'Config'}</span>
+            </button>
+          </div>
         </div>
         `
       );
+    };
+
+    window.launchFoodAiFromEditor = function(foodId = '') {
+      const typedName = (document.getElementById('fEditName')?.value || '').trim();
+      window.openFoodAiPhotoModal(foodId, typedName);
+    };
+
+    window.openFoodAiPhotoModal = function(foodId = '', initialHint = '') {
+      window._pendingAiImageDataUrl = null;
+      const apiKey = getGroqApiKey();
+      const returnKey = '__food__:' + (foodId || '');
+
+      if (!apiKey) {
+        window.openGroqSettingsModal(returnKey);
+        return;
+      }
+
+      const targetLabel = foodId ? 'Editar Alimento' : 'Nuevo Alimento';
+
+      window.openModal(
+        `<i class="fa-solid fa-camera text-geaYellow mr-1.5"></i> Foto con IA → <span class="text-geaYellow">${targetLabel}</span>`,
+        `
+        <div class="space-y-3">
+          <div class="flex items-center justify-between">
+            <button type="button" onclick="window.openFoodEditorModal(${foodId ? `'${escapeHtml(foodId)}'` : 'null'})" class="text-[11px] font-bold text-slate-300 hover:text-geaYellow flex items-center gap-1.5">
+              <i class="fa-solid fa-arrow-left text-[10px] text-geaYellow"></i>
+              <span>Volver a ${targetLabel}</span>
+            </button>
+            <button type="button" onclick="window.openGroqSettingsModal('${escapeHtml(returnKey)}')" class="text-[11px] font-mono text-slate-400 hover:text-geaYellow flex items-center gap-1">
+              <i class="fa-solid fa-gear text-[10px]"></i>
+              <span>API Groq</span>
+            </button>
+          </div>
+
+          <input id="groqFoodCameraInput" type="file" accept="image/*" capture="environment" class="hidden" onchange="window.handleAiImageSelected(event, '__food__')" />
+          <input id="groqFoodGalleryInput" type="file" accept="image/*" class="hidden" onchange="window.handleAiImageSelected(event, '__food__')" />
+
+          <div class="grid grid-cols-2 gap-3">
+            <button type="button" onclick="document.getElementById('groqFoodCameraInput').click()" class="min-h-[108px] p-4 rounded-2xl bg-[#040B1A] border border-geaYellow/45 hover:bg-geaYellow/10 flex flex-col items-center justify-center gap-2 text-center transition active:scale-[0.98]">
+              <span class="w-12 h-12 rounded-2xl bg-geaYellow text-geaNavy flex items-center justify-center text-xl shadow-md shadow-geaYellow/15">
+                <i class="fa-solid fa-camera"></i>
+              </span>
+              <span class="font-extrabold text-xs sm:text-sm text-white">Hacer Foto</span>
+            </button>
+
+            <button type="button" onclick="document.getElementById('groqFoodGalleryInput').click()" class="min-h-[108px] p-4 rounded-2xl bg-[#040B1A] border border-white/15 hover:border-geaYellow/40 hover:bg-white/[0.04] flex flex-col items-center justify-center gap-2 text-center transition active:scale-[0.98]">
+              <span class="w-12 h-12 rounded-2xl bg-white/10 text-geaYellow flex items-center justify-center text-xl">
+                <i class="fa-solid fa-images"></i>
+              </span>
+              <span class="font-extrabold text-xs sm:text-sm text-white">Elegir de Galería</span>
+            </button>
+          </div>
+
+          <div>
+            <label class="text-xs text-slate-300 block mb-1">Contexto opcional (nombre, marca o peso del envase)</label>
+            <input id="aiFoodHintInput" type="text" value="${escapeHtml(initialHint)}" placeholder="Ej. Tabla nutricional por 100g / Yogur griego tarrina 150g..." class="w-full h-10 px-3 rounded-xl bg-[#040B1A] border border-white/15 text-xs text-white placeholder-slate-500 focus:border-geaYellow focus:outline-none" />
+          </div>
+
+          <div id="aiPhotoPreviewPanel" class="hidden p-3 rounded-2xl bg-[#040B1A]/90 border border-geaYellow/30 space-y-3">
+            <div class="flex items-center gap-3">
+              <img id="aiPhotoPreviewImg" src="" alt="Vista previa" class="w-16 h-16 rounded-xl object-cover border border-white/15 shrink-0" />
+              <div class="min-w-0 flex-1">
+                <div class="text-xs font-bold text-white">Imagen comprimida lista</div>
+                <div id="aiPhotoCompressionMeta" class="text-[11px] font-mono text-geaGreen mt-0.5"></div>
+              </div>
+            </div>
+            <button id="aiAnalyzeSubmitBtn" type="button" onclick="window.analyzeFoodImageWithGroq('${escapeHtml(foodId || '')}')" class="w-full py-3 rounded-xl bg-geaYellow text-geaNavy font-extrabold text-xs sm:text-sm flex items-center justify-center gap-2 active:scale-[0.99] transition disabled:opacity-60">
+              <i class="fa-solid fa-wand-magic-sparkles"></i>
+              <span>Extraer Macros / 100g con Groq IA</span>
+            </button>
+          </div>
+
+          <p id="aiPhotoErrorMsg" class="hidden p-3 rounded-xl bg-geaRed/15 border border-geaRed/40 text-xs text-red-200 leading-relaxed"></p>
+        </div>
+        `
+      );
+    };
+
+    window.analyzeFoodImageWithGroq = async function(foodId = '') {
+      const apiKey = getGroqApiKey();
+      const dataUrl = window._pendingAiImageDataUrl;
+      const errEl = document.getElementById('aiPhotoErrorMsg');
+      const btn = document.getElementById('aiAnalyzeSubmitBtn');
+      const userHint = (document.getElementById('aiFoodHintInput')?.value || '').trim();
+
+      if (!apiKey) {
+        window.openGroqSettingsModal('__food__:' + (foodId || ''));
+        return;
+      }
+      if (!dataUrl) {
+        showToast('Selecciona o haz una foto primero');
+        return;
+      }
+      if (errEl) errEl.classList.add('hidden');
+      if (btn) {
+        btn.disabled = true;
+        btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i><span>Extrayendo valores por 100g...</span>';
+      }
+
+      try {
+        const rawOutput = await executeGroqVisionWithFallback(apiKey, dataUrl, buildFoodPer100VisionPrompt(userHint));
+        const parsed = parseGroqFoodPer100Content(rawOutput);
+        if (!parsed) {
+          throw new Error('Groq respondió pero no devolvió valores por 100g reconocibles. Prueba fotografiando más cerca la etiqueta o añadiendo una pista.');
+        }
+
+        if (!parsed.name && userHint) {
+          parsed.name = userHint.slice(0, 65);
+        }
+
+        window.openFoodEditorModal(foodId || null, {
+          ...parsed,
+          imagePreview: dataUrl
+        });
+      } catch (error) {
+        console.error('Error Groq Vision (Alimento):', error);
+        if (errEl) {
+          errEl.textContent = `Error Groq: ${error.message || 'No se pudo analizar la foto.'}`;
+          errEl.classList.remove('hidden');
+        }
+      } finally {
+        if (btn) {
+          btn.disabled = false;
+          btn.innerHTML = '<i class="fa-solid fa-wand-magic-sparkles"></i><span>Extraer Macros / 100g con Groq IA</span>';
+        }
+      }
     };
 
     window.autoCalcFoodModalKcal = function() {
