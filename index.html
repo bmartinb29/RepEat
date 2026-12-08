@@ -167,10 +167,12 @@
       height: calc(var(--visual-viewport-height, 100dvh) - var(--safe-top) - 16px);
     }
     #modalContent.modal-search #modalBody > div,
-    #modalContent.modal-search #modalFoodResults {
+    #modalContent.modal-search #modalFoodResults,
+    #modalContent.modal-search #modalPackResults {
       flex: 1;
     }
-    #modalContent.modal-search #modalFoodResults {
+    #modalContent.modal-search #modalFoodResults,
+    #modalContent.modal-search #modalPackResults {
       max-height: none;
     }
   </style>
@@ -362,12 +364,16 @@
         </div>
 
         <div id="pantryPacksView" class="hidden space-y-2.5">
-          <div class="gea-card rounded-2xl p-3 flex items-center justify-between gap-3">
-            <div>
-              <h3 class="text-sm font-bold text-white">Packs</h3>
+          <div class="flex gap-2">
+            <div class="relative flex-1">
+              <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-xs"></i>
+              <input id="pantryPackSearchInput" oninput="window.renderPantryPacks()" type="text" placeholder="Buscar pack..." class="w-full pl-9 pr-9 py-2.5 rounded-xl bg-[#001842] border border-white/15 text-xs sm:text-sm text-white placeholder-slate-400 focus:outline-none focus:border-geaYellow" />
+              <button type="button" onclick="window.clearSearch('pantryPackSearchInput', window.renderPantryPacks)" aria-label="Limpiar búsqueda" class="absolute right-2 top-1/2 -translate-y-1/2 w-7 h-7 rounded-lg text-slate-400 hover:text-white hover:bg-white/10 flex items-center justify-center search-clear-btn hidden">
+                <i class="fa-solid fa-xmark text-xs"></i>
+              </button>
             </div>
-            <button onclick="window.openPackEditorModal()" class="px-3.5 py-2.5 rounded-xl bg-geaYellow text-geaNavy font-extrabold text-xs shrink-0 active:scale-95">
-              <i class="fa-solid fa-plus mr-1"></i> Crear Pack
+            <button onclick="window.openPackEditorModal()" class="px-3.5 py-2.5 rounded-xl bg-geaYellow text-geaNavy font-extrabold text-xs flex items-center gap-1.5 shrink-0 active:scale-95">
+              <i class="fa-solid fa-plus"></i> Nuevo
             </button>
           </div>
           <div id="pantryPacksList" class="space-y-2"></div>
@@ -670,6 +676,20 @@
 
     const WEIGHT_PHASES = ['Volumen', 'Definición', 'Mini-cut', 'Mantenimiento'];
 
+    const FOOD_CATEGORIES = [
+      'Carnes y Huevos',
+      'Pescado y Marisco',
+      'Lácteos',
+      'Hidratos y Grano',
+      'Fruta y Verdura',
+      'Grasas y Frutos Secos',
+      'Platos Preparados',
+      'Snacks y Dulces',
+      'Salsas y Extras',
+      'Bebidas',
+      'Suplementos'
+    ];
+
     function getLocalISODate(d = new Date()) {
       const yr = d.getFullYear();
       const mo = String(d.getMonth() + 1).padStart(2, '0');
@@ -948,10 +968,62 @@
     };
 
     document.addEventListener('input', (event) => {
-      if (event.target?.id === 'pantrySearchInput' || event.target?.id === 'modalFoodSearch') {
+      if (event.target?.parentElement?.querySelector?.('.search-clear-btn')) {
         updateSearchClearButton(event.target);
       }
     });
+
+    function normalizeFoodCategory(rawCat, foodName = '', p = 0, c = 0, g = 0) {
+      const nc = normalizeSearchText(rawCat || '');
+      const nn = normalizeSearchText(foodName || '');
+      const exact = FOOD_CATEGORIES.find(cat => normalizeSearchText(cat) === nc);
+      if (exact) return exact;
+
+      if (/\b(?:suplement\w*|whey|isolat\w*|isolad\w*|casein\w*|creatin\w*|maltodextrin\w*|amilopectin\w*|ciclodextrin\w*|isoton\w*|electrolit\w*|gel\s+energet\w*|geles|proteina\s+en\s+polvo|iso\s+whey)\b|barrita\w*\s+prot\w*/.test(nn) || nc.includes('suplement')) {
+        return 'Suplementos';
+      }
+      if (/\b(?:bebida\w*|zumos?|refrescos?|cervezas?|vinos?|alcohol|cafes?|infusion\w*|kombucha|coca[\s-]?cola|aquarius|sprite|fanta)\b/.test(nn) || nc.includes('bebida')) {
+        return 'Bebidas';
+      }
+      if (/\b(?:pescad\w*|marisc\w*|salmon\w*|atun\w*|bonito|merluza\w*|bacalao|lubina|dorada|sardina\w*|caballa|anchoa\w*|boqueron\w*|trucha|emperador|gamba\w*|langostin\w*|pulpo|calamar\w*|sepia|mejillon\w*|almeja\w*|berberecho\w*|surimi)\b/.test(nn) || nc.includes('pescad')) {
+        return 'Pescado y Marisco';
+      }
+      if (/\b(?:lacteo\w*|yogur\w*|skyr|queso\w*|mozzarella|parmesan\w*|cottage|fiocchi|requeson|ricotta|cuajada|kefir|leche|burrata|provolone|gouda|cheddar|feta)\b/.test(nn)) {
+        return 'Lácteos';
+      }
+      if (/\b(?:plato\w*|receta\w*|pizzas?|lasana\w*|canelon\w*|sushi|ramen|hamburgues\w*|bocadillo\w*|sandwich\w*|empanad\w*|croqueta\w*|paella|risotto|carbonara|bolonesa|poke|kebab|burrito\w*|fajita\w*|tacos?)\b|tortilla\s+de\s+patata/.test(nn) || nc.includes('plato') || nc.includes('preparad')) {
+        return 'Platos Preparados';
+      }
+      if (/\b(?:salsas?|condiment\w*|especias?|alinos?|mayonesa|ketchup|mostaza|teriyaki|pesto|vinagre|caldos?|guacamole|hummus)\b|tomate\s+(?:frito|tamizado|triturado)/.test(nn) || nc.includes('salsa')) {
+        return 'Salsas y Extras';
+      }
+      if (/\b(?:snacks?|dulces?|postres?|bolleria|chocolat\w*|cacao|galleta\w*|helado\w*|gelato\w*|tiramisu|tartas?|bizcocho\w*|croissant\w*|miel|mermelada\w*|azucar|sirope\w*|nutella|chips|palomita\w*|gominola\w*|turron\w*|barrita\w*)\b/.test(nn) || nc.includes('snack') || nc.includes('dulce')) {
+        return 'Snacks y Dulces';
+      }
+      if (/\b(?:aceite\w*|aove|oliva|nuez|nueces|almendra\w*|cacahuet\w*|pistacho\w*|anacardo\w*|avellana\w*|semilla\w*|chia|lino|sesamo|mantequilla|aguacate\w*|tahini)\b|frutos?\s+secos?/.test(nn)) {
+        return 'Grasas y Frutos Secos';
+      }
+      if (/\b(?:frutas?|verdur\w*|hortaliz\w*|vegetal\w*|banana\w*|platano\w*|manzana\w*|peras?|naranja\w*|mandarina\w*|fresa\w*|arandan\w*|frambues\w*|kiwis?|mangos?|pinas?|sandia\w*|melon\w*|uvas?|datil\w*|higos?|melocoton\w*|tomates?|lechuga\w*|espinaca\w*|brocoli|calabacin\w*|berenjena\w*|pimiento\w*|cebolla\w*|zanahoria\w*|pepino\w*|champinon\w*|setas?|esparrago\w*|ensalada\w*)\b/.test(nn)) {
+        return 'Fruta y Verdura';
+      }
+      if (/\b(?:carnes?|aves?|fiambre\w*|embutid\w*|pollo|pavo|ternera|vaca|buey|cerdo|lomo|solomillo|pechuga\w*|jamon\w*|bresaola|cecina|chorizo|salchich\w*|bacon|panceta|conejo|cordero|huevos?|claras?|tofu|seitan|tempeh)\b/.test(nn)) {
+        return 'Carnes y Huevos';
+      }
+      if (/\b(?:hidrat\w*|cereal\w*|granos?|legumbr\w*|tubercul\w*|arroz|pasta\w*|macarron\w*|espagueti\w*|tallarin\w*|fideo\w*|pan|panes|tostada\w*|avena|harina\w*|patata\w*|boniato\w*|batata\w*|quinoa|cuscus|lenteja\w*|garbanzo\w*|alubia\w*|frijol\w*|tortita\w*|maiz|gnocchi|noqui\w*)\b/.test(nn)) {
+        return 'Hidratos y Grano';
+      }
+
+      if (nc === 'lacteos/prot') return 'Lácteos';
+      if (nc === 'fruta/verdura') return 'Fruta y Verdura';
+      if (nc === 'grasas') return 'Grasas y Frutos Secos';
+      if (nc === 'proteinas') return 'Carnes y Huevos';
+      if (nc === 'hidratos') return 'Hidratos y Grano';
+
+      if (p >= 18 && p >= c && p >= g * 1.5) return 'Carnes y Huevos';
+      if (c >= 20 && c >= p && c >= g * 1.5) return 'Hidratos y Grano';
+      if (g >= 18 && g > p && g > c) return 'Grasas y Frutos Secos';
+      return 'Platos Preparados';
+    }
 
     function findFoodSmart(idCandidate, keyword) {
       const normalizedKeyword = normalizeSearchText(keyword);
@@ -1298,16 +1370,21 @@
           state.phases[0].isActive = true;
         }
 
-        state.foods = sortByNameES(foods.map(row => ({
-          id: row.id,
-          name: row.name,
-          cat: row.category,
-          p: Number(row.p),
-          c: Number(row.c),
-          g: Number(row.g),
-          kcal: Number(row.kcal),
-          defGrams: Number(row.default_grams)
-        })));
+        state.foods = sortByNameES(foods.map(row => {
+          const p = Number(row.p);
+          const c = Number(row.c);
+          const g = Number(row.g);
+          return {
+            id: row.id,
+            name: row.name,
+            cat: normalizeFoodCategory(row.category, row.name, p, c, g),
+            p,
+            c,
+            g,
+            kcal: Number(row.kcal),
+            defGrams: Number(row.default_grams)
+          };
+        }));
 
         state.packs = sortByNameES(packs.map(pack => ({
           id: pack.id,
@@ -1708,7 +1785,7 @@
       document.getElementById('modalBody').innerHTML = htmlContent;
       document.getElementById('modalContent').classList.toggle(
         'modal-search',
-        !!document.getElementById('modalFoodResults')
+        !!(document.getElementById('modalFoodResults') || document.getElementById('modalPackResults'))
       );
       document.getElementById('modalOverlay').classList.remove('hidden');
       document.body.classList.add('modal-open');
@@ -1995,7 +2072,7 @@
                         <div class="text-[13px] font-semibold text-white leading-snug truncate">${escapeHtml(it.name)}</div>
                         <div class="text-[11px] font-mono text-geaYellow mt-0.5 truncate">
                           ${it.isQuick
-                            ? `<span class="inline-flex items-center gap-1"><i class="fa-solid ${it.source === 'ai' ? 'fa-camera' : 'fa-bolt'} text-[9.5px]"></i><span>${escapeHtml(it.portionDesc || (it.source === 'ai' ? 'Foto IA' : 'Entrada rápida'))}</span></span>`
+                            ? `<span class="inline-flex items-center gap-1"><i class="fa-solid ${it.source === 'ai' ? 'fa-camera' : 'fa-bolt'} text-[9.5px]"></i><span>${it.grams}g</span>${it.aiRefSummary ? `<span class="text-slate-400">· Ref: ${escapeHtml(it.aiRefSummary)}</span>` : (it.portionDesc && it.portionDesc !== 'Foto IA' && it.portionDesc !== 'Entrada rápida' ? `<span class="text-slate-400">· ${escapeHtml(it.portionDesc)}</span>` : '')}</span>`
                             : `${it.grams}g`}
                         </div>
                       </div>
@@ -2070,7 +2147,6 @@
       'qwen/qwen3.8-27b',
       'meta-llama/llama-4-maverick-17b-128e-instruct'
     ];
-    const FOOD_CATEGORIES = ['Hidratos', 'Proteínas', 'Grasas', 'Lácteos/Prot', 'Fruta/Verdura', 'Especial'];
 
     function getGroqApiKey() {
       try { return (localStorage.getItem(GROQ_KEY_STORAGE) || '').trim(); } catch (_) { return ''; }
@@ -2229,16 +2305,53 @@
 
     window.openAddPackToMealModal = function(mealKey) {
       const slot = MEAL_SLOTS.find(s => s.key === mealKey);
-      const sortedPacks = sortByNameES(state.packs);
-      const html = sortedPacks.length === 0
-        ? '<p class="text-xs text-slate-400 italic py-4 text-center">No hay packs configurados en Despensa.</p>'
+      window.openModal(
+        `Cargar Pack → <span class="text-geaYellow">${slot.label}</span>`,
+        `
+        <div class="space-y-3">
+          <div class="flex items-center justify-between">
+            <button type="button" onclick="window.openAddToMealHubModal('${mealKey}')" class="text-[11px] font-bold text-slate-300 hover:text-geaYellow flex items-center gap-1.5">
+              <i class="fa-solid fa-arrow-left text-[10px] text-geaYellow"></i>
+              <span>Volver a opciones</span>
+            </button>
+          </div>
+          <div class="relative">
+            <input id="modalPackSearch" oninput="window.filterModalPackList('${mealKey}')" type="text" placeholder="Buscar pack..." class="w-full pl-3.5 pr-10 py-2.5 rounded-xl bg-[#040B1A] border border-white/15 text-xs text-white focus:border-geaYellow focus:outline-none" />
+            <button type="button" onclick="window.clearSearch('modalPackSearch', () => window.filterModalPackList('${mealKey}'))" aria-label="Limpiar búsqueda" class="absolute right-2 top-1/2 -translate-y-1/2 w-7 h-7 rounded-lg text-slate-400 hover:text-white hover:bg-white/10 flex items-center justify-center search-clear-btn hidden">
+              <i class="fa-solid fa-xmark text-xs"></i>
+            </button>
+          </div>
+          <div id="modalPackResults" class="space-y-2 max-h-80 overflow-y-auto pr-1"></div>
+        </div>
+        `
+      );
+      window.filterModalPackList(mealKey);
+    };
+
+    window.filterModalPackList = function(mealKey) {
+      const q = normalizeSearchText(document.getElementById('modalPackSearch')?.value);
+      const sortedPacks = sortByNameES(state.packs).filter(pk => {
+        if (!q) return true;
+        if (normalizeSearchText(pk.name).includes(q)) return true;
+        return pk.items.some(pi => {
+          const fd = state.foods.find(x => x.id === pi.foodId);
+          return fd && normalizeSearchText(fd.name).includes(q);
+        });
+      });
+      const container = document.getElementById('modalPackResults');
+      if (!container) return;
+
+      container.innerHTML = sortedPacks.length === 0
+        ? `<p class="text-xs text-slate-400 italic py-4 text-center">${state.packs.length === 0 ? 'No hay packs configurados en Despensa.' : 'No se encontraron packs.'}</p>`
         : sortedPacks.map(pk => {
             let p = 0, c = 0, g = 0, k = 0;
+            const ingNames = [];
             pk.items.forEach(pi => {
               const fd = state.foods.find(x => x.id === pi.foodId);
               if (fd) {
                 const f = pi.grams / 100;
                 p += fd.p * f; c += fd.c * f; g += fd.g * f; k += fd.kcal * f;
+                ingNames.push(fd.name);
               }
             });
             return `
@@ -2246,29 +2359,14 @@
                 <div class="min-w-0">
                   <div class="font-bold text-xs text-white truncate">${escapeHtml(pk.name)}</div>
                   <div class="text-[10px] font-mono text-geaYellow mt-0.5">${round1(p)}P · ${round1(c)}C · ${round1(g)}G · ${round0(k)} kcal</div>
-                  <div class="text-[10px] text-slate-400 mt-0.5">${pk.items.length} ingredientes desglosables</div>
+                  <div class="text-[10px] text-slate-400 mt-0.5 truncate">${escapeHtml(ingNames.join(' + ') || `${pk.items.length} ingredientes`)}</div>
                 </div>
-                <button onclick="window.insertPackIntoMeal('${mealKey}', '${pk.id}')" class="px-3 py-2 rounded-xl bg-geaYellow text-geaNavy font-extrabold text-xs shrink-0">
+                <button onclick="window.insertPackIntoMeal('${mealKey}', '${pk.id}')" class="px-3 py-2 rounded-xl bg-geaYellow text-geaNavy font-extrabold text-xs shrink-0 active:scale-95">
                   Cargar
                 </button>
               </div>
             `;
           }).join('');
-
-      window.openModal(
-        `Cargar Pack → <span class="text-geaYellow">${slot.label}</span>`,
-        `
-        <div class="space-y-2.5">
-          <div class="flex items-center justify-between pb-0.5">
-            <button type="button" onclick="window.openAddToMealHubModal('${mealKey}')" class="text-[11px] font-bold text-slate-300 hover:text-geaYellow flex items-center gap-1.5">
-              <i class="fa-solid fa-arrow-left text-[10px] text-geaYellow"></i>
-              <span>Volver a opciones</span>
-            </button>
-          </div>
-          ${html}
-        </div>
-        `
-      );
     };
 
     window.insertPackIntoMeal = function(mealKey, packId) {
@@ -2372,11 +2470,33 @@
       if (!slot) return;
       const isAiReview = prefill?.source === 'ai';
       const defaultName = prefill?.name || '';
-      const defaultPortion = prefill?.portionDesc || '';
-      const defaultP = prefill?.p ?? '';
-      const defaultC = prefill?.c ?? '';
-      const defaultG = prefill?.g ?? '';
-      const defaultKcal = prefill?.kcal ?? '';
+      const initGrams = round1(Math.max(1, Number(prefill?.estimatedGrams || prefill?.grams || 100)));
+      const hasPrefillMacros = prefill && (prefill.p !== undefined || prefill.c !== undefined || prefill.g !== undefined || prefill.kcal !== undefined);
+      const defaultP = hasPrefillMacros ? round1(Number(prefill.p || 0)) : '';
+      const defaultC = hasPrefillMacros ? round1(Number(prefill.c || 0)) : '';
+      const defaultG = hasPrefillMacros ? round1(Number(prefill.g || 0)) : '';
+      const defaultKcal = hasPrefillMacros
+        ? round0(Number(prefill.kcal ?? (Number(defaultP || 0) * 4 + Number(defaultC || 0) * 4 + Number(defaultG || 0) * 9)))
+        : '';
+      const aiRefSummary = prefill?.aiRefSummary || (isAiReview ? `${prefill?.portionDesc || 'Ración estimada'} (~${initGrams}g)` : '');
+      const defaultCat = normalizeFoodCategory(
+        prefill?.category || '',
+        defaultName,
+        hasPrefillMacros ? (Number(defaultP) * 100) / initGrams : 0,
+        hasPrefillMacros ? (Number(defaultC) * 100) / initGrams : 0,
+        hasPrefillMacros ? (Number(defaultG) * 100) / initGrams : 0
+      );
+
+      window._qmState = {
+        baseGrams: initGrams,
+        aiRefSummary,
+        customKcal: false,
+        userPickedCat: !!prefill?.category,
+        p100: hasPrefillMacros ? (Number(defaultP) * 100) / initGrams : 0,
+        c100: hasPrefillMacros ? (Number(defaultC) * 100) / initGrams : 0,
+        g100: hasPrefillMacros ? (Number(defaultG) * 100) / initGrams : 0,
+        kcal100: hasPrefillMacros ? (Number(defaultKcal) * 100) / initGrams : 0
+      };
 
       window.openModal(
         `${isAiReview ? '<i class="fa-solid fa-wand-magic-sparkles text-geaYellow mr-1"></i> Revisar Estimación IA' : '<i class="fa-solid fa-bolt text-geaYellow mr-1"></i> Entrada Rápida'} → <span class="text-geaYellow">${escapeHtml(slot.label)}</span>`,
@@ -2389,12 +2509,20 @@
             </button>
           </div>
 
-          ${isAiReview && prefill?.imagePreview ? `
-            <div class="p-2.5 rounded-2xl bg-[#040B1A] border border-geaYellow/35 flex items-center gap-3">
-              <img src="${prefill.imagePreview}" alt="Plato" class="w-14 h-14 rounded-xl object-cover shrink-0 border border-white/10" />
-              <div class="min-w-0">
-                <div class="text-[11px] uppercase tracking-wider font-bold text-geaYellow">Groq Vision · Precargado</div>
-                <p class="text-xs text-slate-300 leading-snug mt-0.5">Revisa o retoca cualquier cifra antes de guardarlo en ${escapeHtml(slot.label)}.</p>
+          ${isAiReview ? `
+            <div class="p-3 rounded-2xl bg-[#040B1A] border border-geaYellow/40 flex items-start gap-3">
+              ${prefill?.imagePreview ? `<img src="${prefill.imagePreview}" alt="Plato" class="w-14 h-14 rounded-xl object-cover shrink-0 border border-white/10 mt-0.5" />` : ''}
+              <div class="min-w-0 flex-1">
+                <div class="text-[10.5px] uppercase tracking-wider font-bold text-geaYellow flex items-center gap-1">
+                  <i class="fa-solid fa-circle-info text-[10px]"></i>
+                  <span>Referencia estimada por IA</span>
+                </div>
+                <p class="text-xs text-white font-semibold leading-snug mt-0.5">
+                  Se han cargado macros para: <span class="text-geaYellow">${escapeHtml(aiRefSummary)}</span>
+                </p>
+                <p class="text-[11px] text-slate-400 leading-snug mt-1">
+                  Edita los <strong class="text-slate-200">Gramos (g)</strong> consumidos (o toca ¼ · ½ · ¾) y los macros se recalcularán automáticamente.
+                </p>
               </div>
             </div>
           ` : `
@@ -2406,33 +2534,48 @@
                 </button>
               </div>
               <textarea id="qmPasteInput" rows="2" oninput="window.handleQuickPasteInput(this.value)" placeholder="Ej. Pizza Margherita: 38g P, 92g C, 24g G (736 kcal)" class="w-full p-2.5 rounded-xl bg-[#001842]/70 border border-white/15 text-xs text-white placeholder-slate-500 focus:border-geaYellow focus:outline-none"></textarea>
-              <p id="qmParseFeedback" class="hidden text-[11px] font-mono"></p>
+              <p id="qmParseFeedback" class="hidden text-[11px] font-mono leading-snug"></p>
             </div>
           `}
 
-          <div class="grid grid-cols-3 gap-2">
-            <div class="col-span-2">
-              <label class="text-xs text-slate-300 block mb-1">Plato / Concepto</label>
-              <input id="qmName" type="text" value="${escapeHtml(defaultName)}" placeholder="Ej. Pizza Napolitana" class="w-full h-10 px-3 rounded-xl bg-[#040B1A] border border-white/15 text-xs text-white focus:border-geaYellow focus:outline-none" />
+          <div>
+            <label class="text-xs text-slate-300 block mb-1">Plato / Alimento</label>
+            <input id="qmName" oninput="window.onQuickNameInput(this.value)" type="text" value="${escapeHtml(defaultName)}" placeholder="Ej. Pizza Napolitana" class="w-full h-10 px-3 rounded-xl bg-[#040B1A] border border-white/15 text-xs text-white focus:border-geaYellow focus:outline-none" />
+          </div>
+
+          <div class="grid grid-cols-2 gap-2.5">
+            <div>
+              <div class="flex items-center justify-between mb-1">
+                <label class="text-xs text-slate-300">Gramos (g)</label>
+                <div class="flex items-center gap-1">
+                  <button type="button" onclick="window.scaleQuickMacroGrams(0.25)" class="px-1.5 py-0.5 rounded bg-white/10 hover:bg-white/20 text-[10px] font-mono font-bold text-geaYellow active:scale-95">¼</button>
+                  <button type="button" onclick="window.scaleQuickMacroGrams(0.5)" class="px-1.5 py-0.5 rounded bg-white/10 hover:bg-white/20 text-[10px] font-mono font-bold text-geaYellow active:scale-95">½</button>
+                  <button type="button" onclick="window.scaleQuickMacroGrams(0.75)" class="px-1.5 py-0.5 rounded bg-white/10 hover:bg-white/20 text-[10px] font-mono font-bold text-geaYellow active:scale-95">¾</button>
+                  <button type="button" onclick="window.scaleQuickMacroGrams(1)" class="px-1.5 py-0.5 rounded bg-white/10 hover:bg-white/20 text-[10px] font-mono font-bold text-slate-200 active:scale-95">1×</button>
+                </div>
+              </div>
+              <input id="qmGrams" oninput="window.onQuickGramsChange()" type="number" step="1" min="1" value="${initGrams}" class="w-full h-10 px-3 rounded-xl bg-[#040B1A] border border-geaYellow/45 font-mono text-xs font-bold text-geaYellow text-center focus:border-geaYellow focus:outline-none" />
             </div>
             <div>
-              <label class="text-xs text-slate-300 block mb-1">Ración / Nota</label>
-              <input id="qmPortion" type="text" value="${escapeHtml(defaultPortion)}" placeholder="Ej. 1 plato" class="w-full h-10 px-2.5 rounded-xl bg-[#040B1A] border border-white/15 text-xs text-white focus:border-geaYellow focus:outline-none" />
+              <label class="text-xs text-slate-300 block mb-1">Categoría (Despensa)</label>
+              <select id="qmCat" onchange="if(window._qmState) window._qmState.userPickedCat = true;" class="w-full h-10 px-2.5 rounded-xl bg-[#040B1A] border border-white/15 text-xs text-white focus:border-geaYellow focus:outline-none">
+                ${FOOD_CATEGORIES.map(c => `<option value="${c}" ${defaultCat === c ? 'selected' : ''}>${c}</option>`).join('')}
+              </select>
             </div>
           </div>
 
           <div class="grid grid-cols-4 gap-2">
             <div>
               <label class="text-[11px] text-slate-300 block mb-1">P (g)</label>
-              <input id="qmP" oninput="window.onQuickMacroChange()" type="number" step="0.1" min="0" value="${defaultP}" placeholder="0" class="w-full h-10 px-2 rounded-xl bg-[#040B1A] border border-white/15 text-center font-mono text-xs text-white focus:border-geaYellow focus:outline-none" />
+              <input id="qmP" oninput="window.onQuickMacroChange(false)" type="number" step="0.1" min="0" value="${defaultP}" placeholder="0" class="w-full h-10 px-2 rounded-xl bg-[#040B1A] border border-white/15 text-center font-mono text-xs text-white focus:border-geaYellow focus:outline-none" />
             </div>
             <div>
               <label class="text-[11px] text-slate-300 block mb-1">C (g)</label>
-              <input id="qmC" oninput="window.onQuickMacroChange()" type="number" step="0.1" min="0" value="${defaultC}" placeholder="0" class="w-full h-10 px-2 rounded-xl bg-[#040B1A] border border-white/15 text-center font-mono text-xs text-white focus:border-geaYellow focus:outline-none" />
+              <input id="qmC" oninput="window.onQuickMacroChange(false)" type="number" step="0.1" min="0" value="${defaultC}" placeholder="0" class="w-full h-10 px-2 rounded-xl bg-[#040B1A] border border-white/15 text-center font-mono text-xs text-white focus:border-geaYellow focus:outline-none" />
             </div>
             <div>
               <label class="text-[11px] text-slate-300 block mb-1">G (g)</label>
-              <input id="qmG" oninput="window.onQuickMacroChange()" type="number" step="0.1" min="0" value="${defaultG}" placeholder="0" class="w-full h-10 px-2 rounded-xl bg-[#040B1A] border border-white/15 text-center font-mono text-xs text-white focus:border-geaYellow focus:outline-none" />
+              <input id="qmG" oninput="window.onQuickMacroChange(false)" type="number" step="0.1" min="0" value="${defaultG}" placeholder="0" class="w-full h-10 px-2 rounded-xl bg-[#040B1A] border border-white/15 text-center font-mono text-xs text-white focus:border-geaYellow focus:outline-none" />
             </div>
             <div>
               <label class="text-[11px] text-geaYellow block mb-1">Kcal</label>
@@ -2442,13 +2585,58 @@
 
           <div id="qmLiveBalanceBox" class="p-2.5 rounded-xl bg-[#040B1A]/85 border border-white/[0.08] text-[11px] font-mono text-slate-300"></div>
 
-          <button type="button" onclick="window.confirmQuickMacroEntry('${mealKey}', '${isAiReview ? 'ai' : 'manual'}')" class="w-full py-3 rounded-xl bg-geaYellow text-geaNavy font-extrabold text-xs sm:text-sm active:scale-[0.99] transition">
-            Añadir a ${escapeHtml(slot.label)}
-          </button>
+          <div class="space-y-2 pt-0.5">
+            <button type="button" onclick="window.confirmQuickMacroEntry('${mealKey}', '${isAiReview ? 'ai' : 'manual'}', false)" class="w-full py-3 rounded-xl bg-geaYellow text-geaNavy font-extrabold text-xs sm:text-sm active:scale-[0.99] transition">
+              Añadir a ${escapeHtml(slot.label)}
+            </button>
+            <button type="button" onclick="window.confirmQuickMacroEntry('${mealKey}', '${isAiReview ? 'ai' : 'manual'}', true)" class="w-full py-2.5 rounded-xl bg-geaGreen/15 hover:bg-geaGreen/25 border border-geaGreen/45 text-geaGreen font-extrabold text-xs flex items-center justify-center gap-1.5 active:scale-[0.99] transition">
+              <i class="fa-solid fa-basket-shopping text-[11px]"></i>
+              <span>Añadir a ${escapeHtml(slot.label)} y Despensa</span>
+            </button>
+          </div>
         </div>
         `
       );
-      window.onQuickMacroChange(defaultKcal !== '');
+      window.renderQuickLiveBalance();
+    };
+
+    window.onQuickNameInput = function(val) {
+      const st = window._qmState;
+      if (!st || st.userPickedCat) return;
+      const catEl = document.getElementById('qmCat');
+      if (catEl) {
+        catEl.value = normalizeFoodCategory('', val, st.p100, st.c100, st.g100);
+      }
+    };
+
+    window.scaleQuickMacroGrams = function(multiplier) {
+      const st = window._qmState;
+      const gramsEl = document.getElementById('qmGrams');
+      if (!st || !gramsEl) return;
+      const base = st.baseGrams > 0 ? st.baseGrams : (Number(gramsEl.value) || 100);
+      gramsEl.value = Math.max(1, round0(base * multiplier));
+      window.onQuickGramsChange();
+    };
+
+    window.onQuickGramsChange = function() {
+      const st = window._qmState;
+      if (!st) return;
+      const grams = Math.max(0, Number(document.getElementById('qmGrams')?.value || 0));
+      const hasDensity = (st.p100 > 0 || st.c100 > 0 || st.g100 > 0 || st.kcal100 > 0);
+      if (hasDensity) {
+        const factor = grams / 100;
+        const nextP = round1(st.p100 * factor);
+        const nextC = round1(st.c100 * factor);
+        const nextG = round1(st.g100 * factor);
+        const nextKcal = st.customKcal
+          ? round0(st.kcal100 * factor)
+          : Math.round(nextP * 4 + nextC * 4 + nextG * 9);
+        document.getElementById('qmP').value = nextP;
+        document.getElementById('qmC').value = nextC;
+        document.getElementById('qmG').value = nextG;
+        document.getElementById('qmKcal').value = nextKcal;
+      }
+      window.renderQuickLiveBalance();
     };
 
     window.handleQuickPasteInput = function(text) {
@@ -2461,25 +2649,46 @@
       if (!parsed) {
         if (fb) {
           fb.textContent = 'No se detectaron etiquetas claras (usa ej. 35g P, 80g C, 20g G).';
-          fb.className = 'text-[11px] font-mono text-amber-300';
+          fb.className = 'text-[11px] font-mono text-amber-300 leading-snug';
         }
         return;
       }
+      const portionMatch = text.match(/\(~?\s*(\d{2,4})\s*(?:g|gr|gramos)\s*\)/i) || text.match(/\b(\d{2,4})\s*(?:g|gr|gramos)\s+de\b/i);
+      const detectedGrams = portionMatch ? Math.max(1, round0(Number(portionMatch[1]))) : 100;
+
       const nameInput = document.getElementById('qmName');
-      if (parsed.name && nameInput && !nameInput.value.trim()) {
-        nameInput.value = parsed.name;
-      } else if (parsed.name && nameInput) {
+      if (parsed.name && nameInput) {
         nameInput.value = parsed.name;
       }
+      const gramsEl = document.getElementById('qmGrams');
+      if (gramsEl) gramsEl.value = detectedGrams;
+
       document.getElementById('qmP').value = parsed.p;
       document.getElementById('qmC').value = parsed.c;
       document.getElementById('qmG').value = parsed.g;
       document.getElementById('qmKcal').value = parsed.kcal;
-      if (fb) {
-        fb.textContent = `Extraído: ${parsed.p}P · ${parsed.c}C · ${parsed.g}G · ${parsed.kcal} kcal`;
-        fb.className = 'text-[11px] font-mono text-geaGreen';
+
+      if (window._qmState) {
+        window._qmState.baseGrams = detectedGrams;
+        window._qmState.aiRefSummary = `${detectedGrams}g base`;
+        window._qmState.customKcal = true;
+        window._qmState.p100 = (parsed.p * 100) / detectedGrams;
+        window._qmState.c100 = (parsed.c * 100) / detectedGrams;
+        window._qmState.g100 = (parsed.g * 100) / detectedGrams;
+        window._qmState.kcal100 = (parsed.kcal * 100) / detectedGrams;
+        if (!window._qmState.userPickedCat) {
+          const catEl = document.getElementById('qmCat');
+          if (catEl) {
+            catEl.value = normalizeFoodCategory('', nameInput?.value || '', window._qmState.p100, window._qmState.c100, window._qmState.g100);
+          }
+        }
       }
-      window.onQuickMacroChange(true);
+
+      if (fb) {
+        fb.textContent = `Cargado para ${detectedGrams}g base (${parsed.p}P · ${parsed.c}C · ${parsed.g}G · ${parsed.kcal} kcal). Edita Gramos para reescalar.`;
+        fb.className = 'text-[11px] font-mono text-geaGreen leading-snug';
+      }
+      window.renderQuickLiveBalance();
     };
 
     window.pasteClipboardToQuickMacros = async function() {
@@ -2510,9 +2719,36 @@
         kcalInput.value = (p || c || g) ? Math.round(p * 4 + c * 4 + g * 9) : '';
       }
       const k = Math.max(0, Number(kcalInput?.value || Math.round(p * 4 + c * 4 + g * 9)));
+      const grams = Math.max(0, Number(document.getElementById('qmGrams')?.value || 0));
 
+      if (window._qmState) {
+        window._qmState.customKcal = !!keepCustomKcal;
+        if (grams > 0) {
+          window._qmState.p100 = (p * 100) / grams;
+          window._qmState.c100 = (c * 100) / grams;
+          window._qmState.g100 = (g * 100) / grams;
+          window._qmState.kcal100 = (k * 100) / grams;
+        }
+        if (!window._qmState.userPickedCat) {
+          const catEl = document.getElementById('qmCat');
+          const nm = document.getElementById('qmName')?.value || '';
+          if (catEl) {
+            catEl.value = normalizeFoodCategory('', nm, window._qmState.p100, window._qmState.c100, window._qmState.g100);
+          }
+        }
+      }
+      window.renderQuickLiveBalance();
+    };
+
+    window.renderQuickLiveBalance = function() {
       const box = document.getElementById('qmLiveBalanceBox');
       if (!box) return;
+      const p = Math.max(0, Number(document.getElementById('qmP')?.value || 0));
+      const c = Math.max(0, Number(document.getElementById('qmC')?.value || 0));
+      const g = Math.max(0, Number(document.getElementById('qmG')?.value || 0));
+      const kcalInput = document.getElementById('qmKcal');
+      const k = Math.max(0, Number(kcalInput?.value || Math.round(p * 4 + c * 4 + g * 9)));
+
       const rec = ensureDayRecord(state.currentDate);
       const phase = getPhaseById(rec.phaseId);
       const totals = calcDayTotals(rec);
@@ -2536,9 +2772,14 @@
       `;
     };
 
-    window.confirmQuickMacroEntry = function(mealKey, source = 'manual') {
+    window.confirmQuickMacroEntry = function(mealKey, source = 'manual', alsoSaveToPantry = false) {
       const slot = MEAL_SLOTS.find(s => s.key === mealKey);
       if (!slot) return;
+      const grams = round1(Math.max(0, Number(document.getElementById('qmGrams')?.value || 0)));
+      if (grams <= 0) {
+        showToast('Indica una cantidad en gramos mayor a 0');
+        return;
+      }
       const p = round1(Math.max(0, Number(document.getElementById('qmP')?.value || 0)));
       const c = round1(Math.max(0, Number(document.getElementById('qmC')?.value || 0)));
       const g = round1(Math.max(0, Number(document.getElementById('qmG')?.value || 0)));
@@ -2554,8 +2795,6 @@
 
       const name = (document.getElementById('qmName')?.value || '').trim()
         || (source === 'ai' ? `Plato IA (${slot.label})` : `Entrada rápida (${slot.label})`);
-      const portionDesc = (document.getElementById('qmPortion')?.value || '').trim()
-        || (source === 'ai' ? 'Foto IA' : 'Entrada rápida');
 
       const rec = ensureDayRecord(state.currentDate);
       const phase = getPhaseById(rec.phaseId);
@@ -2565,25 +2804,88 @@
         return;
       }
 
+      const factor = grams / 100;
+
+      if (alsoSaveToPantry) {
+        const foodP100 = round1(p / factor);
+        const foodC100 = round1(c / factor);
+        const foodG100 = round1(g / factor);
+        const foodKcal100 = round0(kcal / factor);
+        const selectedCat = document.getElementById('qmCat')?.value || normalizeFoodCategory('', name, foodP100, foodC100, foodG100);
+        const defGrams = Math.max(1, round0(grams));
+
+        const existingIdx = state.foods.findIndex(f => normalizeSearchText(f.name) === normalizeSearchText(name));
+        let savedFoodId = '';
+        if (existingIdx >= 0) {
+          savedFoodId = state.foods[existingIdx].id;
+          state.foods[existingIdx] = {
+            ...state.foods[existingIdx],
+            name,
+            cat: selectedCat,
+            defGrams,
+            p: foodP100,
+            c: foodC100,
+            g: foodG100,
+            kcal: foodKcal100
+          };
+        } else {
+          savedFoodId = 'f_' + Date.now();
+          state.foods.push({
+            id: savedFoodId,
+            name,
+            cat: selectedCat,
+            defGrams,
+            p: foodP100,
+            c: foodC100,
+            g: foodG100,
+            kcal: foodKcal100
+          });
+        }
+        state.foods = sortByNameES(state.foods);
+
+        rec.meals[mealKey].push({
+          uid: crypto.randomUUID(),
+          foodId: savedFoodId,
+          name,
+          grams,
+          p100: Number((p / factor).toFixed(4)),
+          c100: Number((c / factor).toFixed(4)),
+          g100: Number((g / factor).toFixed(4)),
+          kcal100: Number((kcal / factor).toFixed(4))
+        });
+
+        state.collapsedMeals[mealKey] = false;
+        window.closeModal();
+        scheduleSave('config');
+        scheduleSave('logs');
+        renderAll();
+        showToast(`«${name}» añadido a ${slot.label} y Despensa`);
+        return;
+      }
+
+      const aiRefSummary = window._qmState?.aiRefSummary || '';
+      const baseGrams = window._qmState?.baseGrams || grams;
+
       rec.meals[mealKey].push({
         uid: crypto.randomUUID(),
         foodId: 'quick_' + Date.now(),
         isQuick: true,
         source,
-        portionDesc,
+        aiRefSummary,
+        baseGrams,
         name,
-        grams: 100,
-        p100: p,
-        c100: c,
-        g100: g,
-        kcal100: kcal
+        grams,
+        p100: Number((p / factor).toFixed(4)),
+        c100: Number((c / factor).toFixed(4)),
+        g100: Number((g / factor).toFixed(4)),
+        kcal100: Number((kcal / factor).toFixed(4))
       });
 
       state.collapsedMeals[mealKey] = false;
       window.closeModal();
       scheduleSave('logs');
       renderHoy();
-      showToast(`${name} (${kcal} kcal) añadido`);
+      showToast(`${name} (${grams}g · ${kcal} kcal) añadido`);
     };
 
     // ---------------------------------------------------------
@@ -2790,7 +3092,7 @@
 
           <div>
             <label class="text-xs text-slate-300 block mb-1">Contexto opcional para afinar la IA</label>
-            <input id="aiDishHintInput" type="text" placeholder="Ej. Media pizza diavola / 200g pasta carbonara sin nata..." class="w-full h-10 px-3 rounded-xl bg-[#040B1A] border border-white/15 text-xs text-white placeholder-slate-500 focus:border-geaYellow focus:outline-none" />
+            <textarea id="aiDishHintInput" rows="3" placeholder="Ej. Me he comido media pizza diavola de masa fina / 200g de pasta carbonara sin nata..." class="w-full min-h-[84px] p-3 rounded-xl bg-[#040B1A] border border-white/15 text-xs leading-relaxed text-white placeholder-slate-500 focus:border-geaYellow focus:outline-none resize-y"></textarea>
           </div>
 
           <div id="aiPhotoPreviewPanel" class="hidden p-3 rounded-2xl bg-[#040B1A]/90 border border-geaYellow/30 space-y-3">
@@ -2926,25 +3228,29 @@
     }
 
     function buildMealVisionPrompt(userHint) {
+      const catListStr = FOOD_CATEGORIES.map(c => `"${c}"`).join(', ');
       return [
         'Eres un nutricionista deportivo experto en estimación visual de raciones y macronutrientes.',
-        'Analiza la comida de la imagen teniendo en cuenta ingredientes visibles, tamaño de ración y grasas de cocinado/salsas habituales en restaurante.',
-        userHint ? `Contexto adicional proporcionado por el usuario: "${userHint}".` : '',
+        'Analiza la comida de la imagen teniendo en cuenta ingredientes visibles, tamaño real de la ración fotografiada y grasas de cocinado/salsas habituales en restaurante.',
+        userHint ? `Contexto adicional prioritario proporcionado por el usuario: "${userHint}".` : '',
+        `Clasifica "category" en una de estas opciones exactas: ${catListStr}.`,
+        'Indica en "portion_desc" QUÉ referencia has estimado (ej. "1 pizza entera", "1 plato mediano de pasta", "2 rebanadas") y en "estimated_grams" el peso total estimado en gramos de esa referencia.',
         'Responde ÚNICAMENTE con un objeto JSON válido (sin texto fuera del JSON ni bloques markdown) con este esquema exacto:',
-        '{"name": "Nombre corto del plato en español", "portion_desc": "Ración estimada breve (ej. ~350g / 1 plato)", "p": 0, "c": 0, "g": 0, "kcal": 0}'
+        '{"name": "Nombre corto del plato en español", "category": "Platos Preparados", "portion_desc": "1 pizza entera", "estimated_grams": 400, "p": 0, "c": 0, "g": 0, "kcal": 0}'
       ].filter(Boolean).join('\n');
     }
 
     function buildFoodPer100VisionPrompt(userHint) {
+      const catListStr = FOOD_CATEGORIES.map(c => `"${c}"`).join(', ');
       return [
         'Eres un nutricionista deportivo experto en etiquetado nutricional y composición de alimentos.',
         'Analiza la imagen para dar de alta un alimento en una despensa nutricional donde TODOS los macros se guardan POR CADA 100g (o 100ml).',
         'Si la imagen muestra una tabla/etiqueta nutricional o envase, extrae con exactitud los valores por 100g (si la etiqueta solo da valores por ración, conviértelos a valores por 100g) y extrae el peso de ración habitual o unidad en gramos en default_grams.',
         'Si la imagen muestra un alimento sin etiqueta, estima sus macronutrientes estándar por cada 100g y su ración habitual en gramos en default_grams.',
         userHint ? `Contexto adicional proporcionado por el usuario: "${userHint}".` : '',
-        'Clasifica "category" OBLIGATORIAMENTE en una de estas 6 opciones exactas: "Hidratos", "Proteínas", "Grasas", "Lácteos/Prot", "Fruta/Verdura", "Especial".',
+        `Clasifica "category" OBLIGATORIAMENTE en una de estas opciones exactas: ${catListStr}.`,
         'Responde ÚNICAMENTE con un objeto JSON válido (sin texto fuera del JSON ni bloques markdown) con este esquema exacto:',
-        '{"name": "Nombre claro del alimento en español", "category": "Proteínas", "default_grams": 100, "p": 0, "c": 0, "g": 0, "kcal": 0}'
+        '{"name": "Nombre claro del alimento en español", "category": "Carnes y Huevos", "default_grams": 100, "p": 0, "c": 0, "g": 0, "kcal": 0}'
       ].filter(Boolean).join('\n');
     }
 
@@ -2955,13 +3261,30 @@
       if (jsonMatch) {
         try {
           const obj = JSON.parse(jsonMatch[0]);
+          const name = String(obj.name || obj.plato || 'Plato analizado IA').trim().slice(0, 60);
+          const portionDesc = String(obj.portion_desc || obj.racion || 'Ración en foto').trim().slice(0, 50);
+          let estimatedGrams = round0(Number(obj.estimated_grams ?? obj.grams ?? obj.peso_gramos ?? 0));
+          if (!estimatedGrams || estimatedGrams <= 0) {
+            const gMatch = portionDesc.match(/(\d+(?:[.,]\d+)?)\s*(?:g|gr|gramos|ml)\b/i);
+            if (gMatch) estimatedGrams = round0(parseFloat(gMatch[1].replace(',', '.')));
+          }
+          if (!estimatedGrams || estimatedGrams <= 0) estimatedGrams = 100;
+
+          const hasGramsInDesc = /\b\d+\s*(?:g|gr|gramos|ml)\b/i.test(portionDesc);
+          const aiRefSummary = hasGramsInDesc ? portionDesc : `${portionDesc} (~${estimatedGrams}g)`;
+
           const p = round1(Math.max(0, Number(obj.p ?? obj.protein ?? obj.proteinas ?? 0)));
           const c = round1(Math.max(0, Number(obj.c ?? obj.carbs ?? obj.carbohidratos ?? 0)));
           const g = round1(Math.max(0, Number(obj.g ?? obj.fat ?? obj.grasas ?? 0)));
           const kcal = round0(Math.max(0, Number(obj.kcal ?? obj.calories ?? (p * 4 + c * 4 + g * 9))));
+          const factor = estimatedGrams / 100;
+          const category = normalizeFoodCategory(obj.category || obj.cat || '', name, p / factor, c / factor, g / factor);
           return {
-            name: String(obj.name || obj.plato || 'Plato analizado IA').trim().slice(0, 60),
-            portionDesc: String(obj.portion_desc || obj.racion || 'Foto IA').trim().slice(0, 40),
+            name,
+            category,
+            portionDesc,
+            estimatedGrams,
+            aiRefSummary,
             p, c, g, kcal
           };
         } catch (_) {}
@@ -2970,7 +3293,10 @@
       if (fallback) {
         return {
           name: fallback.name || 'Plato analizado IA',
-          portionDesc: 'Foto IA',
+          category: normalizeFoodCategory('', fallback.name, fallback.p, fallback.c, fallback.g),
+          portionDesc: 'Ración estimada',
+          estimatedGrams: 100,
+          aiRefSummary: 'Ración estimada (~100g base)',
           p: fallback.p,
           c: fallback.c,
           g: fallback.g,
@@ -2980,21 +3306,6 @@
       return null;
     }
 
-    function normalizeFoodCategory(rawCat, p, c, g) {
-      const norm = normalizeSearchText(rawCat || '');
-      const exact = FOOD_CATEGORIES.find(cat => normalizeSearchText(cat) === norm);
-      if (exact) return exact;
-      if (/lacteo|yogur|queso|leche|skyr|kefir/.test(norm)) return 'Lácteos/Prot';
-      if (/fruta|verdur|hortaliz|vegetal/.test(norm)) return 'Fruta/Verdura';
-      if (/prot|carne|pescad|ave|huevo|fiambre/.test(norm)) return 'Proteínas';
-      if (/hidrat|carb|cereal|pan|pasta|arroz|avena/.test(norm)) return 'Hidratos';
-      if (/gras|aceit|fruto|mantequill|aguacat/.test(norm)) return 'Grasas';
-      if (p >= c && p >= g * 1.5 && p > 0) return 'Proteínas';
-      if (c >= p && c >= g * 1.5 && c > 0) return 'Hidratos';
-      if (g > p && g > c) return 'Grasas';
-      return 'Especial';
-    }
-
     function parseGroqFoodPer100Content(content) {
       if (!content) return null;
       const cleaned = String(content).replace(/```json|```/gi, '').trim();
@@ -3002,6 +3313,7 @@
       if (jsonMatch) {
         try {
           const obj = JSON.parse(jsonMatch[0]);
+          const name = String(obj.name || obj.alimento || '').trim().slice(0, 65);
           const p = round1(Math.max(0, Number(obj.p ?? obj.protein ?? obj.proteinas ?? 0)));
           const c = round1(Math.max(0, Number(obj.c ?? obj.carbs ?? obj.carbohidratos ?? 0)));
           const g = round1(Math.max(0, Number(obj.g ?? obj.fat ?? obj.grasas ?? 0)));
@@ -3009,9 +3321,9 @@
           const kcal = round0(rawK > 0 ? rawK : Math.max(0, p * 4 + c * 4 + g * 9));
           const rawDef = Number(obj.default_grams ?? obj.defGrams ?? obj.serving_grams ?? 100);
           const defGrams = Math.min(1000, Math.max(5, round0(rawDef > 0 ? rawDef : 100)));
-          const cat = normalizeFoodCategory(obj.category || obj.cat, p, c, g);
+          const cat = normalizeFoodCategory(obj.category || obj.cat, name, p, c, g);
           return {
-            name: String(obj.name || obj.alimento || '').trim().slice(0, 65),
+            name,
             cat,
             defGrams,
             p, c, g, kcal
@@ -3022,7 +3334,7 @@
       if (fallback) {
         return {
           name: fallback.name || '',
-          cat: normalizeFoodCategory('', fallback.p, fallback.c, fallback.g),
+          cat: normalizeFoodCategory('', fallback.name, fallback.p, fallback.c, fallback.g),
           defGrams: 100,
           p: fallback.p,
           c: fallback.c,
@@ -3091,36 +3403,60 @@
 
       if (item.isQuick) {
         const m = calcItemMacros(item);
+        const curGrams = round1(Math.max(1, Number(item.grams || 100)));
+        const baseGrams = round1(Math.max(1, Number(item.baseGrams || curGrams)));
+        const refInfo = item.aiRefSummary || (item.portionDesc && item.portionDesc !== 'Foto IA' && item.portionDesc !== 'Entrada rápida' ? item.portionDesc : '');
+
+        window._editQuickState = {
+          baseGrams,
+          p100: Number(item.p100 || 0),
+          c100: Number(item.c100 || 0),
+          g100: Number(item.g100 || 0),
+          kcal100: Number(item.kcal100 || 0),
+          customKcal: false
+        };
+
         window.openModal(
           `Editar Entrada · <span class="text-geaYellow">${escapeHtml(item.name)}</span>`,
           `
           <div class="space-y-3">
-            <div class="grid grid-cols-3 gap-2">
-              <div class="col-span-2">
-                <label class="text-xs text-slate-300 block mb-1">Plato / Concepto</label>
-                <input id="editQuickName" type="text" value="${escapeHtml(item.name)}" class="w-full h-10 px-3 rounded-xl bg-[#040B1A] border border-white/15 text-xs text-white focus:border-geaYellow focus:outline-none" />
+            ${refInfo ? `
+              <div class="p-2.5 rounded-xl bg-[#040B1A] border border-geaYellow/35 text-xs text-slate-300">
+                Referencia original IA: <strong class="text-geaYellow">${escapeHtml(refInfo)}</strong>
               </div>
-              <div>
-                <label class="text-xs text-slate-300 block mb-1">Ración / Nota</label>
-                <input id="editQuickPortion" type="text" value="${escapeHtml(item.portionDesc || '')}" class="w-full h-10 px-2.5 rounded-xl bg-[#040B1A] border border-white/15 text-xs text-white focus:border-geaYellow focus:outline-none" />
+            ` : ''}
+            <div>
+              <label class="text-xs text-slate-300 block mb-1">Plato / Alimento</label>
+              <input id="editQuickName" type="text" value="${escapeHtml(item.name)}" class="w-full h-10 px-3 rounded-xl bg-[#040B1A] border border-white/15 text-xs text-white focus:border-geaYellow focus:outline-none" />
+            </div>
+            <div>
+              <div class="flex items-center justify-between mb-1">
+                <label class="text-xs text-slate-300">Gramos consumidos (g)</label>
+                <div class="flex items-center gap-1">
+                  <button type="button" onclick="window.scaleEditQuickGrams(0.25)" class="px-1.5 py-0.5 rounded bg-white/10 hover:bg-white/20 text-[10px] font-mono font-bold text-geaYellow">¼</button>
+                  <button type="button" onclick="window.scaleEditQuickGrams(0.5)" class="px-1.5 py-0.5 rounded bg-white/10 hover:bg-white/20 text-[10px] font-mono font-bold text-geaYellow">½</button>
+                  <button type="button" onclick="window.scaleEditQuickGrams(0.75)" class="px-1.5 py-0.5 rounded bg-white/10 hover:bg-white/20 text-[10px] font-mono font-bold text-geaYellow">¾</button>
+                  <button type="button" onclick="window.scaleEditQuickGrams(1)" class="px-1.5 py-0.5 rounded bg-white/10 hover:bg-white/20 text-[10px] font-mono font-bold text-slate-200">1×</button>
+                </div>
               </div>
+              <input id="editQuickGrams" oninput="window.onEditQuickGramsChange()" type="number" step="1" min="1" value="${curGrams}" class="w-full h-10 px-3 rounded-xl bg-[#040B1A] border border-geaYellow/45 text-center font-mono text-xs font-bold text-geaYellow focus:border-geaYellow focus:outline-none" />
             </div>
             <div class="grid grid-cols-4 gap-2">
               <div>
                 <label class="text-[11px] text-slate-300 block mb-1">P (g)</label>
-                <input id="editQuickP" oninput="window.autoCalcEditQuickKcal()" type="number" step="0.1" value="${m.p}" class="w-full h-10 px-2 rounded-xl bg-[#040B1A] border border-white/15 text-center font-mono text-xs text-white" />
+                <input id="editQuickP" oninput="window.autoCalcEditQuickKcal(false)" type="number" step="0.1" value="${m.p}" class="w-full h-10 px-2 rounded-xl bg-[#040B1A] border border-white/15 text-center font-mono text-xs text-white" />
               </div>
               <div>
                 <label class="text-[11px] text-slate-300 block mb-1">C (g)</label>
-                <input id="editQuickC" oninput="window.autoCalcEditQuickKcal()" type="number" step="0.1" value="${m.c}" class="w-full h-10 px-2 rounded-xl bg-[#040B1A] border border-white/15 text-center font-mono text-xs text-white" />
+                <input id="editQuickC" oninput="window.autoCalcEditQuickKcal(false)" type="number" step="0.1" value="${m.c}" class="w-full h-10 px-2 rounded-xl bg-[#040B1A] border border-white/15 text-center font-mono text-xs text-white" />
               </div>
               <div>
                 <label class="text-[11px] text-slate-300 block mb-1">G (g)</label>
-                <input id="editQuickG" oninput="window.autoCalcEditQuickKcal()" type="number" step="0.1" value="${m.g}" class="w-full h-10 px-2 rounded-xl bg-[#040B1A] border border-white/15 text-center font-mono text-xs text-white" />
+                <input id="editQuickG" oninput="window.autoCalcEditQuickKcal(false)" type="number" step="0.1" value="${m.g}" class="w-full h-10 px-2 rounded-xl bg-[#040B1A] border border-white/15 text-center font-mono text-xs text-white" />
               </div>
               <div>
                 <label class="text-[11px] text-geaYellow block mb-1">Kcal</label>
-                <input id="editQuickKcal" type="number" step="1" value="${m.kcal}" class="w-full h-10 px-2 rounded-xl bg-[#040B1A] border border-geaYellow/45 text-center font-mono text-xs font-bold text-geaYellow" />
+                <input id="editQuickKcal" oninput="window.autoCalcEditQuickKcal(true)" type="number" step="1" value="${m.kcal}" class="w-full h-10 px-2 rounded-xl bg-[#040B1A] border border-geaYellow/45 text-center font-mono text-xs font-bold text-geaYellow" />
               </div>
             </div>
             <div class="flex gap-2">
@@ -3158,34 +3494,74 @@
       );
     };
 
-    window.autoCalcEditQuickKcal = function() {
+    window.scaleEditQuickGrams = function(mult) {
+      const st = window._editQuickState;
+      const el = document.getElementById('editQuickGrams');
+      if (!st || !el) return;
+      el.value = Math.max(1, round0(st.baseGrams * mult));
+      window.onEditQuickGramsChange();
+    };
+
+    window.onEditQuickGramsChange = function() {
+      const st = window._editQuickState;
+      if (!st) return;
+      const grams = Math.max(0, Number(document.getElementById('editQuickGrams')?.value || 0));
+      const factor = grams / 100;
+      const nextP = round1(st.p100 * factor);
+      const nextC = round1(st.c100 * factor);
+      const nextG = round1(st.g100 * factor);
+      const nextK = st.customKcal ? round0(st.kcal100 * factor) : Math.round(nextP * 4 + nextC * 4 + nextG * 9);
+      document.getElementById('editQuickP').value = nextP;
+      document.getElementById('editQuickC').value = nextC;
+      document.getElementById('editQuickG').value = nextG;
+      document.getElementById('editQuickKcal').value = nextK;
+    };
+
+    window.autoCalcEditQuickKcal = function(keepCustomKcal = false) {
       const p = Math.max(0, Number(document.getElementById('editQuickP')?.value || 0));
       const c = Math.max(0, Number(document.getElementById('editQuickC')?.value || 0));
       const g = Math.max(0, Number(document.getElementById('editQuickG')?.value || 0));
       const kcalEl = document.getElementById('editQuickKcal');
-      if (kcalEl) kcalEl.value = Math.round(p * 4 + c * 4 + g * 9);
+      if (kcalEl && !keepCustomKcal) {
+        kcalEl.value = Math.round(p * 4 + c * 4 + g * 9);
+      }
+      const k = Math.max(0, Number(kcalEl?.value || Math.round(p * 4 + c * 4 + g * 9)));
+      const grams = Math.max(0, Number(document.getElementById('editQuickGrams')?.value || 0));
+      if (window._editQuickState) {
+        window._editQuickState.customKcal = !!keepCustomKcal;
+        if (grams > 0) {
+          window._editQuickState.p100 = (p * 100) / grams;
+          window._editQuickState.c100 = (c * 100) / grams;
+          window._editQuickState.g100 = (g * 100) / grams;
+          window._editQuickState.kcal100 = (k * 100) / grams;
+        }
+      }
     };
 
     window.saveEditedQuickMealItem = function(mealKey, idx) {
       const rec = ensureDayRecord(state.currentDate);
       const item = rec.meals[mealKey]?.[idx];
       if (!item) return;
+      const grams = round1(Math.max(0, Number(document.getElementById('editQuickGrams')?.value || 0)));
+      if (grams <= 0) {
+        showToast('Indica una cantidad en gramos mayor a 0');
+        return;
+      }
       const name = (document.getElementById('editQuickName')?.value || '').trim() || item.name;
-      const portionDesc = (document.getElementById('editQuickPortion')?.value || '').trim();
       const p = round1(Math.max(0, Number(document.getElementById('editQuickP')?.value || 0)));
       const c = round1(Math.max(0, Number(document.getElementById('editQuickC')?.value || 0)));
       const g = round1(Math.max(0, Number(document.getElementById('editQuickG')?.value || 0)));
       const kcal = round0(Math.max(0, Number(document.getElementById('editQuickKcal')?.value || (p * 4 + c * 4 + g * 9))));
+      const factor = grams / 100;
 
       rec.meals[mealKey][idx] = {
         ...item,
         name,
-        portionDesc,
-        grams: 100,
-        p100: p,
-        c100: c,
-        g100: g,
-        kcal100: kcal
+        grams,
+        p100: Number((p / factor).toFixed(4)),
+        c100: Number((c / factor).toFixed(4)),
+        g100: Number((g / factor).toFixed(4)),
+        kcal100: Number((kcal / factor).toFixed(4))
       };
       scheduleSave('logs');
       window.closeModal();
@@ -3676,7 +4052,10 @@
     }
 
     window.renderPantryFoods = function() {
-      const categories = ['Todos', 'Hidratos', 'Proteínas', 'Grasas', 'Lácteos/Prot', 'Fruta/Verdura', 'Especial'];
+      if (state.selectedCategory !== 'Todos' && !FOOD_CATEGORIES.includes(state.selectedCategory)) {
+        state.selectedCategory = 'Todos';
+      }
+      const categories = ['Todos', ...FOOD_CATEGORIES];
       document.getElementById('pantryCategoryPills').innerHTML = categories.map(cat => {
         const active = state.selectedCategory === cat;
         return `
@@ -3721,11 +4100,11 @@
 
     window.openFoodEditorModal = function(foodId = null, aiPrefill = null) {
       const existing = foodId ? state.foods.find(x => x.id === foodId) : null;
-      const base = existing || { name: '', cat: 'Proteínas', p: '', c: '', g: '', kcal: '', defGrams: 100 };
+      const base = existing || { name: '', cat: FOOD_CATEGORIES[0], p: '', c: '', g: '', kcal: '', defGrams: 100 };
       const f = aiPrefill ? {
         ...base,
         name: aiPrefill.name || base.name || '',
-        cat: aiPrefill.cat || base.cat || 'Proteínas',
+        cat: aiPrefill.cat || base.cat || FOOD_CATEGORIES[0],
         defGrams: aiPrefill.defGrams || base.defGrams || 100,
         p: aiPrefill.p ?? base.p,
         c: aiPrefill.c ?? base.c,
@@ -3866,8 +4245,8 @@
           </div>
 
           <div>
-            <label class="text-xs text-slate-300 block mb-1">Contexto opcional (nombre, marca o peso del envase)</label>
-            <input id="aiFoodHintInput" type="text" value="${escapeHtml(initialHint)}" placeholder="Ej. Tabla nutricional por 100g / Yogur griego tarrina 150g..." class="w-full h-10 px-3 rounded-xl bg-[#040B1A] border border-white/15 text-xs text-white placeholder-slate-500 focus:border-geaYellow focus:outline-none" />
+            <label class="text-xs text-slate-300 block mb-1">Contexto opcional para afinar la IA (nombre, marca o peso del envase)</label>
+            <textarea id="aiFoodHintInput" rows="3" placeholder="Ej. Tabla nutricional por 100g / Yogur griego 0% tarrina de 150g..." class="w-full min-h-[84px] p-3 rounded-xl bg-[#040B1A] border border-white/15 text-xs leading-relaxed text-white placeholder-slate-500 focus:border-geaYellow focus:outline-none resize-y">${escapeHtml(initialHint)}</textarea>
           </div>
 
           <div id="aiPhotoPreviewPanel" class="hidden p-3 rounded-2xl bg-[#040B1A]/90 border border-geaYellow/30 space-y-3">
@@ -3989,9 +4368,26 @@
       );
     };
 
-    function renderPantryPacks() {
-      const sortedPacks = sortByNameES(state.packs);
-      document.getElementById('pantryPacksList').innerHTML = sortedPacks.map(pk => {
+    window.renderPantryPacks = function() {
+      const q = normalizeSearchText(document.getElementById('pantryPackSearchInput')?.value);
+      const sortedPacks = sortByNameES(state.packs).filter(pk => {
+        if (!q) return true;
+        if (normalizeSearchText(pk.name).includes(q)) return true;
+        return pk.items.some(pi => {
+          const fd = state.foods.find(x => x.id === pi.foodId);
+          return fd && normalizeSearchText(fd.name).includes(q);
+        });
+      });
+
+      const listEl = document.getElementById('pantryPacksList');
+      if (!listEl) return;
+
+      if (sortedPacks.length === 0) {
+        listEl.innerHTML = `<div class="gea-card rounded-2xl p-5 text-xs text-slate-400 italic text-center">${state.packs.length === 0 ? 'No tienes packs creados todavía.' : 'No hay packs que coincidan con tu búsqueda.'}</div>`;
+        return;
+      }
+
+      listEl.innerHTML = sortedPacks.map(pk => {
         let p = 0, c = 0, g = 0, k = 0;
         const ingNames = pk.items.map(pi => {
           const fd = state.foods.find(x => x.id === pi.foodId);
@@ -4023,6 +4419,10 @@
           </div>
         `;
       }).join('');
+    };
+
+    function renderPantryPacks() {
+      window.renderPantryPacks();
     }
 
     window.openPackEditorModal = function(packId = null) {
