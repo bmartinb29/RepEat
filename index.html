@@ -97,6 +97,39 @@
     .phase-scroll-track > button {
       scroll-snap-align: start;
     }
+    .pantry-viewport:not(.hidden) {
+      display: flex;
+      flex-direction: column;
+      height: calc(100dvh - var(--safe-top) - var(--safe-bottom) - 100px);
+      overflow: hidden;
+    }
+    .pantry-subview:not(.hidden) {
+      display: flex;
+      flex-direction: column;
+      flex: 1;
+      min-height: 0;
+    }
+    .pantry-scroll-list {
+      flex: 1;
+      min-height: 0;
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      overscroll-behavior-y: contain;
+      padding-bottom: 0.75rem;
+    }
+    @keyframes laserScan {
+      0%, 100% { top: 18%; opacity: 0.55; }
+      50% { top: 78%; opacity: 1; }
+    }
+    .barcode-laser {
+      position: absolute;
+      left: 10%;
+      right: 10%;
+      height: 2px;
+      background: #ffd100;
+      box-shadow: 0 0 10px 2px rgba(255, 209, 0, 0.75);
+      animation: laserScan 1.9s ease-in-out infinite;
+    }
 
     /* Normalización y centrado (horizontal y vertical) de campos date en iOS Safari */
     input[type="date"] {
@@ -335,37 +368,43 @@
       <!-- ========================================== -->
       <!-- PESTAÑA 2: DESPENSA (ALIMENTOS Y PACKS)    -->
       <!-- ========================================== -->
-      <section id="tab-despensa" class="hidden space-y-2.5 animate-view">
-        <div class="gea-card rounded-2xl p-1 grid grid-cols-2 gap-1">
-          <button id="subtabBtnFoods" onclick="window.switchPantrySubtab('foods')" class="py-2.5 rounded-xl font-bold text-xs transition bg-geaYellow text-geaNavy">
+      <section id="tab-despensa" class="hidden pantry-viewport gap-2.5 animate-view">
+        <div class="gea-card rounded-2xl p-1 grid grid-cols-2 gap-1 shrink-0">
+          <button id="subtabBtnFoods" onclick="window.switchPantrySubtab('foods')" class="py-2 rounded-xl font-bold text-xs transition bg-geaYellow text-geaNavy shadow-sm">
             <i class="fa-solid fa-drumstick-bite mr-1"></i> Alimentos (<span id="foodsCountLabel">0</span>)
           </button>
-          <button id="subtabBtnPacks" onclick="window.switchPantrySubtab('packs')" class="py-2.5 rounded-xl font-bold text-xs transition text-slate-300 hover:bg-white/5">
+          <button id="subtabBtnPacks" onclick="window.switchPantrySubtab('packs')" class="py-2 rounded-xl font-semibold text-xs transition text-slate-300 hover:text-white hover:bg-white/[0.06]">
             <i class="fa-solid fa-boxes-stacked mr-1"></i> Packs (<span id="packsCountLabel">0</span>)
           </button>
         </div>
 
-        <div id="pantryFoodsView" class="space-y-2.5">
-          <div class="flex gap-2">
-            <div class="relative flex-1">
+        <div id="pantryFoodsView" class="pantry-subview gap-2.5">
+          <div class="flex gap-2 shrink-0">
+            <div class="relative flex-1 min-w-0">
               <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-xs"></i>
               <input id="pantrySearchInput" oninput="window.renderPantryFoods()" type="text" placeholder="Buscar alimento..." class="w-full pl-9 pr-9 py-2.5 rounded-xl bg-[#001842] border border-white/15 text-xs sm:text-sm text-white placeholder-slate-400 focus:outline-none focus:border-geaYellow" />
               <button type="button" onclick="window.clearSearch('pantrySearchInput', window.renderPantryFoods)" aria-label="Limpiar búsqueda" class="absolute right-2 top-1/2 -translate-y-1/2 w-7 h-7 rounded-lg text-slate-400 hover:text-white hover:bg-white/10 flex items-center justify-center search-clear-btn hidden">
                 <i class="fa-solid fa-xmark text-xs"></i>
               </button>
             </div>
+            <button onclick="window.openBarcodeScannerModal('__food__')" title="Escanear código de barras" aria-label="Escanear código de barras" class="px-3 py-2.5 rounded-xl bg-white/[0.08] hover:bg-white/15 border border-geaYellow/35 text-geaYellow font-extrabold text-xs flex items-center justify-center shrink-0 active:scale-95">
+              <i class="fa-solid fa-barcode text-sm"></i>
+            </button>
             <button onclick="window.openFoodEditorModal()" class="px-3.5 py-2.5 rounded-xl bg-geaYellow text-geaNavy font-extrabold text-xs flex items-center gap-1.5 shrink-0 active:scale-95">
               <i class="fa-solid fa-plus"></i> Nuevo
             </button>
           </div>
 
-          <div id="pantryCategoryPills" class="flex gap-1.5 overflow-x-auto no-scrollbar pb-1"></div>
-          <div id="pantryFoodsList" class="gea-list-group divide-y divide-white/[0.07]"></div>
+          <div id="pantryCategoryPills" class="flex gap-1.5 overflow-x-auto no-scrollbar pb-0.5 shrink-0"></div>
+
+          <div data-scroll-area="pantry-foods" class="pantry-scroll-list no-scrollbar">
+            <div id="pantryFoodsList" class="gea-list-group divide-y divide-white/[0.07]"></div>
+          </div>
         </div>
 
-        <div id="pantryPacksView" class="hidden space-y-2.5">
-          <div class="flex gap-2">
-            <div class="relative flex-1">
+        <div id="pantryPacksView" class="hidden pantry-subview gap-2.5">
+          <div class="flex gap-2 shrink-0">
+            <div class="relative flex-1 min-w-0">
               <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-xs"></i>
               <input id="pantryPackSearchInput" oninput="window.renderPantryPacks()" type="text" placeholder="Buscar pack..." class="w-full pl-9 pr-9 py-2.5 rounded-xl bg-[#001842] border border-white/15 text-xs sm:text-sm text-white placeholder-slate-400 focus:outline-none focus:border-geaYellow" />
               <button type="button" onclick="window.clearSearch('pantryPackSearchInput', window.renderPantryPacks)" aria-label="Limpiar búsqueda" class="absolute right-2 top-1/2 -translate-y-1/2 w-7 h-7 rounded-lg text-slate-400 hover:text-white hover:bg-white/10 flex items-center justify-center search-clear-btn hidden">
@@ -376,7 +415,10 @@
               <i class="fa-solid fa-plus"></i> Nuevo
             </button>
           </div>
-          <div id="pantryPacksList" class="space-y-2"></div>
+
+          <div data-scroll-area="pantry-packs" class="pantry-scroll-list no-scrollbar">
+            <div id="pantryPacksList" class="space-y-2"></div>
+          </div>
         </div>
       </section>
 
@@ -384,7 +426,7 @@
       <!-- PESTAÑA 3: CALENDARIO Y ESTADÍSTICAS       -->
       <!-- ========================================== -->
       <section id="tab-calendario" class="hidden space-y-2.5 animate-view">
-        <div id="calendarStatsPanel" class="grid grid-cols-2 gap-2"></div>
+        <div id="calendarStatsPanel" class="grid grid-cols-3 gap-1.5 sm:gap-2"></div>
 
         <div class="gea-card rounded-2xl p-2.5 sm:p-3.5">
           <div class="flex items-center justify-between mb-3">
@@ -433,8 +475,9 @@
 
           <div id="weightChartContainer" class="w-full overflow-hidden rounded-xl bg-[#040B1A] border border-white/10 p-2"></div>
 
-          <div class="flex items-center justify-center gap-4 text-[11px] text-slate-300 pt-1">
+          <div class="flex flex-wrap items-center justify-center gap-x-3.5 gap-y-1 text-[11px] text-slate-300 pt-1">
             <span class="flex items-center gap-1.5"><span class="w-3 h-1 bg-geaYellow rounded"></span> Peso Real</span>
+            <span class="flex items-center gap-1.5"><span class="w-3 h-1 bg-geaGreen rounded"></span> Tendencia</span>
             <span id="weightGoalLegend" class="flex items-center gap-1.5"><span class="w-3 h-0.5 border-t border-dashed border-sky-400"></span> Senda Teórica</span>
           </div>
         </div>
@@ -667,28 +710,35 @@
     // =========================================================
 
     const MEAL_SLOTS = [
-      { key: 'desayuno', label: 'Desayuno', icon: 'fa-mug-hot' },
-      { key: 'comida', label: 'Comida', icon: 'fa-utensils' },
-      { key: 'pre', label: 'Pre-entreno', icon: 'fa-bolt', peri: true, warning: 'Prohibido azúcares rápidos densos (dátiles/miel) para evitar hipoglucemia reactiva.' },
-      { key: 'post', label: 'Post-entreno', icon: 'fa-flask', peri: true },
-      { key: 'cena', label: 'Cena', icon: 'fa-moon' }
+      { key: 'desayuno', label: 'Desayuno', icon: 'fa-mug-hot', mode: 'all' },
+      { key: 'comida', label: 'Comida', icon: 'fa-utensils', mode: 'all' },
+      { key: 'merienda', label: 'Merienda', icon: 'fa-apple-whole', mode: 'rest' },
+      { key: 'pre', label: 'Pre-entreno', icon: 'fa-bolt', peri: true, mode: 'load', warning: 'Prohibido azúcares rápidos densos (dátiles/miel) para evitar hipoglucemia reactiva.' },
+      { key: 'post', label: 'Post-entreno', icon: 'fa-flask', peri: true, mode: 'load' },
+      { key: 'cena', label: 'Cena', icon: 'fa-moon', mode: 'all' }
     ];
+
+    function getMealSlotsForPhase(phase) {
+      const isRest = !!phase?.isRest;
+      return MEAL_SLOTS.filter(s => s.mode === 'all' || (isRest ? s.mode === 'rest' : s.mode === 'load'));
+    }
 
     const WEIGHT_PHASES = ['Volumen', 'Definición', 'Mini-cut', 'Mantenimiento'];
 
     const FOOD_CATEGORIES = [
+      'Bebidas',
       'Carnes y Huevos',
-      'Pescado y Marisco',
-      'Lácteos',
-      'Hidratos y Grano',
       'Fruta y Verdura',
       'Grasas y Frutos Secos',
+      'Hidratos y Grano',
+      'Lácteos',
+      'Legumbres',
+      'Pescado y Marisco',
       'Platos Preparados',
-      'Snacks y Dulces',
       'Salsas y Extras',
-      'Bebidas',
+      'Snacks y Dulces',
       'Suplementos'
-    ];
+    ].sort((a, b) => a.localeCompare(b, 'es', { sensitivity: 'base' }));
 
     function getLocalISODate(d = new Date()) {
       const yr = d.getFullYear();
@@ -801,6 +851,7 @@
       collapsedMeals: {
         desayuno: true,
         comida: true,
+        merienda: true,
         pre: true,
         post: true,
         cena: true
@@ -847,12 +898,12 @@
       if (!state.days[dateStr]) {
         state.days[dateStr] = {
           phaseId: defaultPhaseId,
-          meals: { desayuno: [], comida: [], pre: [], post: [], cena: [] },
+          meals: { desayuno: [], comida: [], merienda: [], pre: [], post: [], cena: [] },
           supplements: {}
         };
       }
       const rec = state.days[dateStr];
-      if (!rec.meals) rec.meals = { desayuno: [], comida: [], pre: [], post: [], cena: [] };
+      if (!rec.meals) rec.meals = { desayuno: [], comida: [], merienda: [], pre: [], post: [], cena: [] };
       MEAL_SLOTS.forEach(s => { if (!Array.isArray(rec.meals[s.key])) rec.meals[s.key] = []; });
       if (!rec.supplements) rec.supplements = {};
       return rec;
@@ -860,6 +911,16 @@
 
     function round1(n) { return Math.round((Number(n) || 0) * 10) / 10; }
     function round0(n) { return Math.round(Number(n) || 0); }
+
+    function calcConsistentKcal(p, c, g, fallbackKcal = 0) {
+      const pn = Math.max(0, Number(p || 0));
+      const cn = Math.max(0, Number(c || 0));
+      const gn = Math.max(0, Number(g || 0));
+      if (pn > 0 || cn > 0 || gn > 0) {
+        return Math.round(pn * 4 + cn * 4 + gn * 9);
+      }
+      return round0(Math.max(0, Number(fallbackKcal || 0)));
+    }
 
     function normalizeSearchText(value) {
       return String(value || '')
@@ -1009,7 +1070,10 @@
       if (/\b(?:carnes?|aves?|fiambre\w*|embutid\w*|pollo|pavo|ternera|vaca|buey|cerdo|lomo|solomillo|pechuga\w*|jamon\w*|bresaola|cecina|chorizo|salchich\w*|bacon|panceta|conejo|cordero|huevos?|claras?|tofu|seitan|tempeh)\b/.test(nn)) {
         return 'Carnes y Huevos';
       }
-      if (/\b(?:hidrat\w*|cereal\w*|granos?|legumbr\w*|tubercul\w*|arroz|pasta\w*|macarron\w*|espagueti\w*|tallarin\w*|fideo\w*|pan|panes|tostada\w*|avena|harina\w*|patata\w*|boniato\w*|batata\w*|quinoa|cuscus|lenteja\w*|garbanzo\w*|alubia\w*|frijol\w*|tortita\w*|maiz|gnocchi|noqui\w*)\b/.test(nn)) {
+      if (/\b(?:legumbr\w*|lenteja\w*|garbanzo\w*|alubia\w*|judia\w*|habichuela\w*|frijol\w*|edamame\w*|habas?|guisante\w*|azuki\w*|altramuz|altramuces)\b|soja\s+texturizada/.test(nn) || nc.includes('legumbr')) {
+        return 'Legumbres';
+      }
+      if (/\b(?:hidrat\w*|cereal\w*|granos?|tubercul\w*|arroz|pasta\w*|macarron\w*|espagueti\w*|tallarin\w*|fideo\w*|pan|panes|tostada\w*|avena|harina\w*|patata\w*|boniato\w*|batata\w*|quinoa|cuscus|tortita\w*|maiz|gnocchi|noqui\w*)\b/.test(nn)) {
         return 'Hidratos y Grano';
       }
 
@@ -1409,11 +1473,24 @@
           phaseSelect.value = activeStage.phaseType;
         }
 
-        state.days = Object.fromEntries(dailyLogs.map(row => [row.log_date, {
-          phaseId: row.phase_id,
-          meals: row.meals || {},
-          supplements: row.supplements || {}
-        }]));
+        state.days = Object.fromEntries(dailyLogs.map(row => {
+          const meals = row.meals ? { ...row.meals } : {};
+          const ph = state.phases.find(p => p.id === row.phase_id);
+          if (ph?.isRest) {
+            const legacyPre = Array.isArray(meals.pre) ? meals.pre : [];
+            const legacyPost = Array.isArray(meals.post) ? meals.post : [];
+            if ((legacyPre.length || legacyPost.length) && (!Array.isArray(meals.merienda) || meals.merienda.length === 0)) {
+              meals.merienda = [...legacyPre, ...legacyPost];
+              meals.pre = [];
+              meals.post = [];
+            }
+          }
+          return [row.log_date, {
+            phaseId: row.phase_id,
+            meals,
+            supplements: row.supplements || {}
+          }];
+        }));
 
         cloudReady = true;
         renderAll();
@@ -1725,10 +1802,12 @@
     const pullThreshold = 78;
 
     document.addEventListener('touchstart', (event) => {
+      const innerScroll = event.target?.closest?.('[data-scroll-area]');
       if (
         !currentUser ||
         pullRefreshRunning ||
         window.scrollY > 0 ||
+        (innerScroll && innerScroll.scrollTop > 0) ||
         !document.getElementById('modalOverlay').classList.contains('hidden') ||
         !document.getElementById('confirmOverlay').classList.contains('hidden') ||
         ['INPUT', 'TEXTAREA', 'SELECT', 'BUTTON'].includes(event.target.tagName)
@@ -1738,7 +1817,8 @@
     }, { passive: true });
 
     document.addEventListener('touchmove', (event) => {
-      if (pullStartY === null || window.scrollY > 0) return;
+      const innerScroll = event.target?.closest?.('[data-scroll-area]');
+      if (pullStartY === null || window.scrollY > 0 || (innerScroll && innerScroll.scrollTop > 0)) return;
       const delta = event.touches[0].clientY - pullStartY;
       if (delta <= 0) {
         pullDistance = 0;
@@ -1780,7 +1860,24 @@
       window.scrollTo({ top: 0, behavior: 'smooth' });
     };
 
+    function stopActiveMediaResources() {
+      if (window._barcodeScanTimer) {
+        clearInterval(window._barcodeScanTimer);
+        window._barcodeScanTimer = null;
+      }
+      if (window._activeBarcodeStream) {
+        try { window._activeBarcodeStream.getTracks().forEach(t => t.stop()); } catch (_) {}
+        window._activeBarcodeStream = null;
+      }
+      if (window._activeSpeechRec) {
+        try { window._activeSpeechRec.abort(); } catch (_) {}
+        window._activeSpeechRec = null;
+      }
+      window._isDictating = false;
+    }
+
     window.openModal = function(title, htmlContent) {
+      stopActiveMediaResources();
       document.getElementById('modalTitle').innerHTML = title;
       document.getElementById('modalBody').innerHTML = htmlContent;
       document.getElementById('modalContent').classList.toggle(
@@ -1794,6 +1891,7 @@
     };
 
     window.closeModal = function() {
+      stopActiveMediaResources();
       document.getElementById('modalOverlay').classList.add('hidden');
       document.body.classList.remove('modal-open');
     };
@@ -1847,7 +1945,28 @@
 
     window.setDayPhase = function(phaseId) {
       const rec = ensureDayRecord(state.currentDate);
+      const nextPhase = getPhaseById(phaseId);
       rec.phaseId = phaseId;
+
+      if (nextPhase.isRest) {
+        const movedItems = [...(rec.meals.pre || []), ...(rec.meals.post || [])];
+        if (movedItems.length > 0) {
+          rec.meals.merienda = [...(rec.meals.merienda || []), ...movedItems];
+          rec.meals.pre = [];
+          rec.meals.post = [];
+          state.collapsedMeals.merienda = false;
+          showToast('Alimentos de Pre/Post movidos a Merienda');
+        }
+      } else {
+        const movedRest = [...(rec.meals.merienda || [])];
+        if (movedRest.length > 0) {
+          rec.meals.post = [...(rec.meals.post || []), ...movedRest];
+          rec.meals.merienda = [];
+          state.collapsedMeals.post = false;
+          showToast('Alimentos de Merienda movidos a Post-entreno');
+        }
+      }
+
       scheduleSave('logs');
       renderHoy();
     };
@@ -1870,8 +1989,11 @@
     };
 
     window.toggleAllMealsCollapse = function() {
-      const anyExpanded = MEAL_SLOTS.some(s => !state.collapsedMeals[s.key]);
-      MEAL_SLOTS.forEach(s => { state.collapsedMeals[s.key] = anyExpanded; });
+      const rec = ensureDayRecord(state.currentDate);
+      const phase = getPhaseById(rec.phaseId);
+      const visibleSlots = getMealSlotsForPhase(phase);
+      const anyExpanded = visibleSlots.some(s => !state.collapsedMeals[s.key]);
+      visibleSlots.forEach(s => { state.collapsedMeals[s.key] = anyExpanded; });
       renderHoy();
     };
 
@@ -2039,13 +2161,14 @@
             `;
           }).join('');
 
-      const anyExpanded = MEAL_SLOTS.some(s => !state.collapsedMeals[s.key]);
+      const visibleMealSlots = getMealSlotsForPhase(phase);
+      const anyExpanded = visibleMealSlots.some(s => !state.collapsedMeals[s.key]);
       document.getElementById('toggleAllMealsBtn').textContent = anyExpanded ? 'Colapsar todas' : 'Expandir todas';
 
-      document.getElementById('mealsContainer').innerHTML = MEAL_SLOTS.map(slot => {
+      document.getElementById('mealsContainer').innerHTML = visibleMealSlots.map(slot => {
         const items = rec.meals[slot.key] || [];
         const isCollapsed = !!state.collapsedMeals[slot.key];
-        const isOptionalRest = phase.isRest && slot.peri;
+        const isOptionalRest = false;
         let mP = 0, mC = 0, mG = 0, mK = 0;
         items.forEach(it => {
           const m = calcItemMacros(it);
@@ -2072,7 +2195,7 @@
                         <div class="text-[13px] font-semibold text-white leading-snug truncate">${escapeHtml(it.name)}</div>
                         <div class="text-[11px] font-mono text-geaYellow mt-0.5 truncate">
                           ${it.isQuick
-                            ? `<span class="inline-flex items-center gap-1"><i class="fa-solid ${it.source === 'ai' ? 'fa-camera' : 'fa-bolt'} text-[9.5px]"></i><span>${it.grams}g</span>${it.aiRefSummary ? `<span class="text-slate-400">· Ref: ${escapeHtml(it.aiRefSummary)}</span>` : (it.portionDesc && it.portionDesc !== 'Foto IA' && it.portionDesc !== 'Entrada rápida' ? `<span class="text-slate-400">· ${escapeHtml(it.portionDesc)}</span>` : '')}</span>`
+                            ? `<span class="inline-flex items-center gap-1"><i class="fa-solid ${it.source === 'ai' ? 'fa-camera' : it.source === 'barcode' ? 'fa-barcode' : 'fa-bolt'} text-[9.5px]"></i><span>${it.grams}g</span>${it.aiRefSummary ? `<span class="text-slate-400">· Ref: ${escapeHtml(it.aiRefSummary)}</span>` : (it.portionDesc && it.portionDesc !== 'Foto IA' && it.portionDesc !== 'Entrada rápida' ? `<span class="text-slate-400">· ${escapeHtml(it.portionDesc)}</span>` : '')}</span>`
                             : `${it.grams}g`}
                         </div>
                       </div>
@@ -2173,48 +2296,64 @@
       window.openModal(
         `Añadir en <span class="text-geaYellow">${escapeHtml(slot.label)}</span>`,
         `
-        <div class="grid grid-cols-2 gap-3">
-          <button type="button" onclick="window.openAddFoodToMealModal('${mealKey}')" class="min-h-[124px] p-4 rounded-2xl text-left bg-[#040B1A] border border-geaYellow/40 hover:bg-geaYellow/10 flex flex-col justify-between transition active:scale-[0.98]">
-            <span class="w-11 h-11 rounded-2xl bg-geaYellow text-geaNavy flex items-center justify-center text-lg shadow-md shadow-geaYellow/15">
+        <div class="grid grid-cols-2 gap-2.5">
+          <button type="button" onclick="window.openAddFoodToMealModal('${mealKey}')" class="min-h-[112px] p-3.5 rounded-2xl text-left bg-[#040B1A] border border-geaYellow/40 hover:bg-geaYellow/10 flex flex-col justify-between transition active:scale-[0.98]">
+            <span class="w-10 h-10 rounded-2xl bg-geaYellow text-geaNavy flex items-center justify-center text-base shadow-md shadow-geaYellow/15">
               <i class="fa-solid fa-drumstick-bite"></i>
             </span>
-            <div class="mt-3">
-              <div class="font-extrabold text-sm text-white leading-tight">Alimento</div>
-              <p class="text-[11px] text-slate-400 mt-1 leading-snug">Buscar en tu despensa por gramos</p>
+            <div class="mt-2.5">
+              <div class="font-extrabold text-sm text-white leading-tight">Alimentos</div>
+              <p class="text-[11px] text-slate-400 mt-0.5 leading-snug">Buscar en tu despensa por gramos</p>
             </div>
           </button>
 
-          <button type="button" onclick="window.openAddPackToMealModal('${mealKey}')" class="min-h-[124px] p-4 rounded-2xl text-left bg-[#040B1A] border border-white/15 hover:border-geaYellow/40 hover:bg-white/[0.04] flex flex-col justify-between transition active:scale-[0.98]">
-            <span class="w-11 h-11 rounded-2xl bg-sky-500/15 border border-sky-400/30 text-sky-300 flex items-center justify-center text-lg">
+          <button type="button" onclick="window.openAddPackToMealModal('${mealKey}')" class="min-h-[112px] p-3.5 rounded-2xl text-left bg-[#040B1A] border border-white/15 hover:border-geaYellow/40 hover:bg-white/[0.04] flex flex-col justify-between transition active:scale-[0.98]">
+            <span class="w-10 h-10 rounded-2xl bg-sky-500/15 border border-sky-400/30 text-sky-300 flex items-center justify-center text-base">
               <i class="fa-solid fa-boxes-stacked"></i>
             </span>
-            <div class="mt-3">
-              <div class="font-extrabold text-sm text-white leading-tight">Pack</div>
-              <p class="text-[11px] text-slate-400 mt-1 leading-snug">Cargar combo completo en 1 toque</p>
+            <div class="mt-2.5">
+              <div class="font-extrabold text-sm text-white leading-tight">Packs</div>
+              <p class="text-[11px] text-slate-400 mt-0.5 leading-snug">Añadir combo completo en 1 toque</p>
             </div>
           </button>
 
-          <button type="button" onclick="window.openQuickMacroModal('${mealKey}')" class="min-h-[124px] p-4 rounded-2xl text-left bg-[#040B1A] border border-white/15 hover:border-geaYellow/40 hover:bg-white/[0.04] flex flex-col justify-between transition active:scale-[0.98]">
-            <span class="w-11 h-11 rounded-2xl bg-geaGreen/15 border border-geaGreen/35 text-geaGreen flex items-center justify-center text-lg">
-              <i class="fa-solid fa-bolt"></i>
-            </span>
-            <div class="mt-3">
-              <div class="font-extrabold text-sm text-white leading-tight">Entrada Rápida</div>
-              <p class="text-[11px] text-slate-400 mt-1 leading-snug">Macros a mano o pegar texto de IA</p>
-            </div>
-          </button>
-
-          <button type="button" onclick="window.openAiPhotoModal('${mealKey}')" class="min-h-[124px] p-4 rounded-2xl text-left bg-[#040B1A] border border-geaYellow/35 hover:border-geaYellow hover:bg-geaYellow/[0.06] flex flex-col justify-between transition active:scale-[0.98] relative">
+          <button type="button" onclick="window.openAiPhotoModal('${mealKey}')" class="min-h-[112px] p-3.5 rounded-2xl text-left bg-[#040B1A] border border-geaYellow/35 hover:border-geaYellow hover:bg-geaYellow/[0.06] flex flex-col justify-between transition active:scale-[0.98] relative">
             <div class="w-full flex items-start justify-between">
-              <span class="w-11 h-11 rounded-2xl bg-geaYellow/15 border border-geaYellow/40 text-geaYellow flex items-center justify-center text-lg">
+              <span class="w-10 h-10 rounded-2xl bg-geaYellow/15 border border-geaYellow/40 text-geaYellow flex items-center justify-center text-base">
                 <i class="fa-solid fa-camera"></i>
               </span>
               <span class="text-[9.5px] font-mono px-1.5 py-0.5 rounded-md ${hasGroq ? 'bg-geaGreen/15 text-geaGreen border border-geaGreen/30' : 'bg-white/10 text-slate-300'}">${hasGroq ? 'Groq OK' : 'Config'}</span>
             </div>
-            <div class="mt-3">
+            <div class="mt-2.5">
               <div class="font-extrabold text-sm text-white leading-tight">Foto con IA</div>
-              <p class="text-[11px] text-slate-400 mt-1 leading-snug">Cámara o galería y revisión previa</p>
+              <p class="text-[11px] text-slate-400 mt-0.5 leading-snug">Plato o carta con desglose editable</p>
             </div>
+          </button>
+
+          <button type="button" onclick="window.openBarcodeScannerModal('${mealKey}')" class="min-h-[112px] p-3.5 rounded-2xl text-left bg-[#040B1A] border border-white/15 hover:border-geaYellow/40 hover:bg-white/[0.04] flex flex-col justify-between transition active:scale-[0.98]">
+            <div class="w-full flex items-start justify-between">
+              <span class="w-10 h-10 rounded-2xl bg-purple-500/15 border border-purple-400/35 text-purple-300 flex items-center justify-center text-base">
+                <i class="fa-solid fa-barcode"></i>
+              </span>
+              <span class="text-[9.5px] font-mono px-1.5 py-0.5 rounded-md bg-white/10 text-slate-300">EAN</span>
+            </div>
+            <div class="mt-2.5">
+              <div class="font-extrabold text-sm text-white leading-tight">Barcode</div>
+              <p class="text-[11px] text-slate-400 mt-0.5 leading-snug">Escanear producto (OpenFoodFacts)</p>
+            </div>
+          </button>
+
+          <button type="button" onclick="window.openQuickMacroModal('${mealKey}')" class="col-span-2 p-3.5 rounded-2xl text-left bg-[#040B1A] border border-white/15 hover:border-geaYellow/40 hover:bg-white/[0.04] flex items-center justify-between gap-3 transition active:scale-[0.99]">
+            <div class="flex items-center gap-3 min-w-0">
+              <span class="w-10 h-10 rounded-2xl bg-geaGreen/15 border border-geaGreen/35 text-geaGreen flex items-center justify-center text-base shrink-0">
+                <i class="fa-solid fa-microphone-lines"></i>
+              </span>
+              <div class="min-w-0">
+                <div class="font-extrabold text-sm text-white leading-tight">Entrada Manual / Voz</div>
+                <p class="text-[11px] text-slate-400 mt-0.5 leading-snug">Macros directos, pegar texto IA o multientrada por voz</p>
+              </div>
+            </div>
+            <i class="fa-solid fa-chevron-right text-xs text-slate-500 shrink-0"></i>
           </button>
         </div>
         `
@@ -2306,7 +2445,7 @@
     window.openAddPackToMealModal = function(mealKey) {
       const slot = MEAL_SLOTS.find(s => s.key === mealKey);
       window.openModal(
-        `Cargar Pack → <span class="text-geaYellow">${slot.label}</span>`,
+        `Añadir Pack → <span class="text-geaYellow">${slot.label}</span>`,
         `
         <div class="space-y-3">
           <div class="flex items-center justify-between">
@@ -2362,7 +2501,7 @@
                   <div class="text-[10px] text-slate-400 mt-0.5 truncate">${escapeHtml(ingNames.join(' + ') || `${pk.items.length} ingredientes`)}</div>
                 </div>
                 <button onclick="window.insertPackIntoMeal('${mealKey}', '${pk.id}')" class="px-3 py-2 rounded-xl bg-geaYellow text-geaNavy font-extrabold text-xs shrink-0 active:scale-95">
-                  Cargar
+                  Añadir
                 </button>
               </div>
             `;
@@ -2392,11 +2531,11 @@
       window.closeModal();
       scheduleSave('logs');
       renderHoy();
-      showToast(`Pack «${pack.name}» cargado`);
+      showToast(`Pack «${pack.name}» añadido`);
     };
 
     // ---------------------------------------------------------
-    // OPCIÓN 3: ENTRADA RÁPIDA (MANUAL + PEGAR TEXTO IA)
+    // ENTRADA MANUAL / MULTIENTRADA POR VOZ + DESGLOSE DE INGREDIENTES (CON AOVE)
     // ---------------------------------------------------------
 
     function parseMacrosFromFreeText(rawText) {
@@ -2454,7 +2593,7 @@
       const finalP = p ?? 0;
       const finalC = c ?? 0;
       const finalG = g ?? 0;
-      const finalKcal = kcalRaw !== null ? round0(kcalRaw) : round0(finalP * 4 + finalC * 4 + finalG * 9);
+      const finalKcal = calcConsistentKcal(finalP, finalC, finalG, kcalRaw ?? 0);
 
       return {
         name: nameCandidate.slice(0, 60),
@@ -2465,20 +2604,93 @@
       };
     }
 
+    function normalizeBreakdownItems(rawItems) {
+      if (!Array.isArray(rawItems)) return [];
+      return rawItems
+        .map(it => {
+          const name = String(it.name || it.ingrediente || '').trim().slice(0, 60);
+          const grams = round1(Math.max(1, Number(it.grams ?? it.gramos ?? 100)));
+          const hasPer100 = it.p100 !== undefined && it.c100 !== undefined && it.g100 !== undefined;
+          let p, c, g, p100, c100, g100;
+          if (hasPer100) {
+            p100 = Math.max(0, Number(it.p100 || 0));
+            c100 = Math.max(0, Number(it.c100 || 0));
+            g100 = Math.max(0, Number(it.g100 || 0));
+            const f = grams / 100;
+            p = round1(p100 * f);
+            c = round1(c100 * f);
+            g = round1(g100 * f);
+          } else {
+            p = round1(Math.max(0, Number(it.p ?? it.protein ?? 0)));
+            c = round1(Math.max(0, Number(it.c ?? it.carbs ?? 0)));
+            g = round1(Math.max(0, Number(it.g ?? it.fat ?? 0)));
+            const f = grams / 100;
+            p100 = f > 0 ? p / f : 0;
+            c100 = f > 0 ? c / f : 0;
+            g100 = f > 0 ? g / f : 0;
+          }
+          const kcal = calcConsistentKcal(p, c, g, it.kcal ?? 0);
+          const kcal100 = (grams / 100) > 0 ? kcal / (grams / 100) : 0;
+          const isHiddenFat = !!(
+            it.isHiddenFat ||
+            it.is_hidden_fat ||
+            /\b(?:aove|aceite|mantequilla|grasa\s+cocin|alino|oleo)\b/i.test(normalizeSearchText(name))
+          );
+          return {
+            uid: it.uid || crypto.randomUUID(),
+            foodId: it.foodId || '',
+            name: name || 'Ingrediente',
+            grams,
+            baseGrams: round1(Number(it.baseGrams || grams)),
+            p100,
+            c100,
+            g100,
+            kcal100,
+            isHiddenFat
+          };
+        })
+        .filter(x => x.grams > 0);
+    }
+
     window.openQuickMacroModal = function(mealKey, prefill = null) {
       const slot = MEAL_SLOTS.find(s => s.key === mealKey);
       if (!slot) return;
-      const isAiReview = prefill?.source === 'ai';
+      const source = prefill?.source || 'manual';
+      const isAiReview = source === 'ai';
+      const isBarcodeReview = source === 'barcode';
       const defaultName = prefill?.name || '';
-      const initGrams = round1(Math.max(1, Number(prefill?.estimatedGrams || prefill?.grams || 100)));
-      const hasPrefillMacros = prefill && (prefill.p !== undefined || prefill.c !== undefined || prefill.g !== undefined || prefill.kcal !== undefined);
-      const defaultP = hasPrefillMacros ? round1(Number(prefill.p || 0)) : '';
-      const defaultC = hasPrefillMacros ? round1(Number(prefill.c || 0)) : '';
-      const defaultG = hasPrefillMacros ? round1(Number(prefill.g || 0)) : '';
-      const defaultKcal = hasPrefillMacros
-        ? round0(Number(prefill.kcal ?? (Number(defaultP || 0) * 4 + Number(defaultC || 0) * 4 + Number(defaultG || 0) * 9)))
+      const breakdownItems = normalizeBreakdownItems(prefill?.items || []);
+
+      let initGrams = round1(Math.max(1, Number(prefill?.estimatedGrams || prefill?.grams || 100)));
+      let hasPrefillMacros = prefill && (prefill.p !== undefined || prefill.c !== undefined || prefill.g !== undefined || prefill.kcal !== undefined);
+      let defaultP = hasPrefillMacros ? round1(Number(prefill.p || 0)) : '';
+      let defaultC = hasPrefillMacros ? round1(Number(prefill.c || 0)) : '';
+      let defaultG = hasPrefillMacros ? round1(Number(prefill.g || 0)) : '';
+      let defaultKcal = hasPrefillMacros
+        ? calcConsistentKcal(defaultP, defaultC, defaultG, prefill.kcal ?? 0)
         : '';
-      const aiRefSummary = prefill?.aiRefSummary || (isAiReview ? `${prefill?.portionDesc || 'Ración estimada'} (~${initGrams}g)` : '');
+
+      if (breakdownItems.length > 0) {
+        let sumGms = 0, sumP = 0, sumC = 0, sumG = 0;
+        breakdownItems.forEach(bi => {
+          const f = bi.grams / 100;
+          sumGms += bi.grams;
+          sumP += bi.p100 * f;
+          sumC += bi.c100 * f;
+          sumG += bi.g100 * f;
+        });
+        initGrams = round1(Math.max(1, sumGms));
+        defaultP = round1(sumP);
+        defaultC = round1(sumC);
+        defaultG = round1(sumG);
+        defaultKcal = calcConsistentKcal(defaultP, defaultC, defaultG);
+        hasPrefillMacros = true;
+      }
+
+      const aiRefSummary = prefill?.aiRefSummary || (
+        isAiReview ? `${prefill?.portionDesc || 'Ración estimada'} (~${initGrams}g)` :
+        isBarcodeReview ? `${prefill?.portionDesc || 'Envase escaneado'} (${initGrams}g)` : ''
+      );
       const defaultCat = normalizeFoodCategory(
         prefill?.category || '',
         defaultName,
@@ -2488,65 +2700,98 @@
       );
 
       window._qmState = {
+        mealKey,
+        source,
         baseGrams: initGrams,
         aiRefSummary,
         customKcal: false,
         userPickedCat: !!prefill?.category,
+        breakdownOpen: breakdownItems.length > 0 && !isBarcodeReview,
+        saveMode: prefill?.saveMode || (source === 'voice' ? 'separate' : 'single'),
+        items: breakdownItems,
         p100: hasPrefillMacros ? (Number(defaultP) * 100) / initGrams : 0,
         c100: hasPrefillMacros ? (Number(defaultC) * 100) / initGrams : 0,
         g100: hasPrefillMacros ? (Number(defaultG) * 100) / initGrams : 0,
         kcal100: hasPrefillMacros ? (Number(defaultKcal) * 100) / initGrams : 0
       };
 
+      const modalHeading = isAiReview
+        ? '<i class="fa-solid fa-wand-magic-sparkles text-geaYellow mr-1"></i> Revisar Estimación IA'
+        : isBarcodeReview
+        ? '<i class="fa-solid fa-barcode text-geaYellow mr-1"></i> Producto Escaneado'
+        : '<i class="fa-solid fa-microphone-lines text-geaYellow mr-1"></i> Entrada Manual / Voz';
+
+      const backAction = isAiReview
+        ? `window.openAiPhotoModal('${mealKey}')`
+        : isBarcodeReview
+        ? `window.openBarcodeScannerModal('${mealKey}')`
+        : `window.openAddToMealHubModal('${mealKey}')`;
+      const backLabel = isAiReview ? 'Repetir foto' : isBarcodeReview ? 'Escanear otro' : 'Volver a opciones';
+
       window.openModal(
-        `${isAiReview ? '<i class="fa-solid fa-wand-magic-sparkles text-geaYellow mr-1"></i> Revisar Estimación IA' : '<i class="fa-solid fa-bolt text-geaYellow mr-1"></i> Entrada Rápida'} → <span class="text-geaYellow">${escapeHtml(slot.label)}</span>`,
+        `${modalHeading} → <span class="text-geaYellow">${escapeHtml(slot.label)}</span>`,
         `
         <div class="space-y-3">
           <div class="flex items-center justify-between">
-            <button type="button" onclick="${isAiReview ? `window.openAiPhotoModal('${mealKey}')` : `window.openAddToMealHubModal('${mealKey}')`}" class="text-[11px] font-bold text-slate-300 hover:text-geaYellow flex items-center gap-1.5">
+            <button type="button" onclick="${backAction}" class="text-[11px] font-bold text-slate-300 hover:text-geaYellow flex items-center gap-1.5">
               <i class="fa-solid fa-arrow-left text-[10px] text-geaYellow"></i>
-              <span>${isAiReview ? 'Repetir foto' : 'Volver a opciones'}</span>
+              <span>${backLabel}</span>
             </button>
           </div>
 
-          ${isAiReview ? `
+          ${(isAiReview || isBarcodeReview) ? `
             <div class="p-3 rounded-2xl bg-[#040B1A] border border-geaYellow/40 flex items-start gap-3">
               ${prefill?.imagePreview ? `<img src="${prefill.imagePreview}" alt="Plato" class="w-14 h-14 rounded-xl object-cover shrink-0 border border-white/10 mt-0.5" />` : ''}
               <div class="min-w-0 flex-1">
                 <div class="text-[10.5px] uppercase tracking-wider font-bold text-geaYellow flex items-center gap-1">
                   <i class="fa-solid fa-circle-info text-[10px]"></i>
-                  <span>Referencia estimada por IA</span>
+                  <span>${isBarcodeReview ? 'OpenFoodFacts · Verificado' : 'Referencia estimada por IA'}</span>
                 </div>
                 <p class="text-xs text-white font-semibold leading-snug mt-0.5">
-                  Se han cargado macros para: <span class="text-geaYellow">${escapeHtml(aiRefSummary)}</span>
+                  Macros cargados para: <span class="text-geaYellow">${escapeHtml(aiRefSummary)}</span>
                 </p>
                 <p class="text-[11px] text-slate-400 leading-snug mt-1">
-                  Edita los <strong class="text-slate-200">Gramos (g)</strong> consumidos (o toca ¼ · ½ · ¾) y los macros se recalcularán automáticamente.
+                  Ajusta los <strong class="text-slate-200">Gramos (g)</strong> o edita el <strong class="text-slate-200">desglose inferior</strong> (incluye grasas/AOVE) y todo recalculará al instante.
                 </p>
               </div>
             </div>
           ` : `
-            <div class="p-2.5 rounded-2xl bg-[#040B1A]/90 border border-white/10 space-y-2">
+            <div class="p-3 rounded-2xl bg-[#040B1A]/90 border border-white/10 space-y-2">
               <div class="flex items-center justify-between gap-2">
-                <span class="text-[11px] font-bold text-slate-300"><i class="fa-solid fa-paste text-geaYellow mr-1"></i> Pegar texto de IA (opcional)</span>
-                <button type="button" onclick="window.pasteClipboardToQuickMacros()" class="px-2.5 py-1 rounded-lg bg-white/10 hover:bg-white/15 text-[11px] font-bold text-geaYellow active:scale-95">
-                  Pegar portapapeles
+                <span class="text-[11px] font-bold text-slate-200 flex items-center gap-1.5">
+                  <i class="fa-solid fa-microphone-lines text-geaYellow"></i>
+                  <span>Multientrada por Voz o Pegar Texto IA</span>
+                </span>
+                <div class="flex items-center gap-1.5">
+                  <button id="qmVoiceBtn" type="button" onclick="window.toggleVoiceMultiDictation()" class="px-2.5 py-1 rounded-lg bg-geaGreen/15 border border-geaGreen/35 text-[11px] font-bold text-geaGreen flex items-center gap-1 active:scale-95">
+                    <i class="fa-solid fa-microphone text-[10px]"></i>
+                    <span>Dictar</span>
+                  </button>
+                  <button type="button" onclick="window.pasteClipboardToQuickMacros()" class="px-2 py-1 rounded-lg bg-white/10 hover:bg-white/15 text-[11px] font-bold text-geaYellow active:scale-95" title="Pegar del portapapeles">
+                    <i class="fa-solid fa-paste text-[10px]"></i>
+                  </button>
+                </div>
+              </div>
+              <textarea id="qmPasteInput" rows="2" oninput="window.handleQuickPasteInput(this.value)" placeholder="Dicta o escribe varios alimentos: «180g pollo, 200g arroz y 10g AOVE» o pega «Pizza: 38g P, 92g C, 24g G»" class="w-full min-h-[64px] p-2.5 rounded-xl bg-[#001842]/70 border border-white/15 text-xs leading-relaxed text-white placeholder-slate-500 focus:border-geaYellow focus:outline-none"></textarea>
+              <div class="flex items-center justify-between gap-2">
+                <p id="qmParseFeedback" class="hidden text-[11px] font-mono leading-snug flex-1"></p>
+                <button id="qmMultiParseBtn" type="button" onclick="window.processMultiFoodVoiceOrText()" class="ml-auto px-2.5 py-1.5 rounded-xl bg-white/10 hover:bg-white/15 border border-geaYellow/35 text-[11px] font-extrabold text-geaYellow flex items-center gap-1.5 active:scale-95">
+                  <i class="fa-solid fa-list-check text-[10px]"></i>
+                  <span>Desglosar alimentos</span>
                 </button>
               </div>
-              <textarea id="qmPasteInput" rows="2" oninput="window.handleQuickPasteInput(this.value)" placeholder="Ej. Pizza Margherita: 38g P, 92g C, 24g G (736 kcal)" class="w-full p-2.5 rounded-xl bg-[#001842]/70 border border-white/15 text-xs text-white placeholder-slate-500 focus:border-geaYellow focus:outline-none"></textarea>
-              <p id="qmParseFeedback" class="hidden text-[11px] font-mono leading-snug"></p>
             </div>
           `}
 
           <div>
             <label class="text-xs text-slate-300 block mb-1">Plato / Alimento</label>
-            <input id="qmName" oninput="window.onQuickNameInput(this.value)" type="text" value="${escapeHtml(defaultName)}" placeholder="Ej. Pizza Napolitana" class="w-full h-10 px-3 rounded-xl bg-[#040B1A] border border-white/15 text-xs text-white focus:border-geaYellow focus:outline-none" />
+            <input id="qmName" oninput="window.onQuickNameInput(this.value)" type="text" value="${escapeHtml(defaultName)}" placeholder="Ej. Pasta Carbonara / Pizza Napolitana" class="w-full h-10 px-3 rounded-xl bg-[#040B1A] border border-white/15 text-xs text-white focus:border-geaYellow focus:outline-none" />
           </div>
 
           <div class="grid grid-cols-2 gap-2.5">
             <div>
               <div class="flex items-center justify-between mb-1">
-                <label class="text-xs text-slate-300">Gramos (g)</label>
+                <label class="text-xs text-slate-300">Gramos totales (g)</label>
                 <div class="flex items-center gap-1">
                   <button type="button" onclick="window.scaleQuickMacroGrams(0.25)" class="px-1.5 py-0.5 rounded bg-white/10 hover:bg-white/20 text-[10px] font-mono font-bold text-geaYellow active:scale-95">¼</button>
                   <button type="button" onclick="window.scaleQuickMacroGrams(0.5)" class="px-1.5 py-0.5 rounded bg-white/10 hover:bg-white/20 text-[10px] font-mono font-bold text-geaYellow active:scale-95">½</button>
@@ -2563,6 +2808,9 @@
               </select>
             </div>
           </div>
+
+          <!-- PANEL OPCIONAL DE DESGLOSE POR INGREDIENTES + AOVE OCULTO -->
+          <div id="qmBreakdownWrapper" class="rounded-2xl bg-[#040B1A]/90 border border-white/10 overflow-hidden"></div>
 
           <div class="grid grid-cols-4 gap-2">
             <div>
@@ -2586,10 +2834,10 @@
           <div id="qmLiveBalanceBox" class="p-2.5 rounded-xl bg-[#040B1A]/85 border border-white/[0.08] text-[11px] font-mono text-slate-300"></div>
 
           <div class="space-y-2 pt-0.5">
-            <button type="button" onclick="window.confirmQuickMacroEntry('${mealKey}', '${isAiReview ? 'ai' : 'manual'}', false)" class="w-full py-3 rounded-xl bg-geaYellow text-geaNavy font-extrabold text-xs sm:text-sm active:scale-[0.99] transition">
+            <button type="button" onclick="window.confirmQuickMacroEntry('${mealKey}', '${source}', false)" class="w-full py-3 rounded-xl bg-geaYellow text-geaNavy font-extrabold text-xs sm:text-sm active:scale-[0.99] transition">
               Añadir a ${escapeHtml(slot.label)}
             </button>
-            <button type="button" onclick="window.confirmQuickMacroEntry('${mealKey}', '${isAiReview ? 'ai' : 'manual'}', true)" class="w-full py-2.5 rounded-xl bg-geaGreen/15 hover:bg-geaGreen/25 border border-geaGreen/45 text-geaGreen font-extrabold text-xs flex items-center justify-center gap-1.5 active:scale-[0.99] transition">
+            <button id="qmDualSavePantryBtn" type="button" onclick="window.confirmQuickMacroEntry('${mealKey}', '${source}', true)" class="w-full py-2.5 rounded-xl bg-geaGreen/15 hover:bg-geaGreen/25 border border-geaGreen/45 text-geaGreen font-extrabold text-xs flex items-center justify-center gap-1.5 active:scale-[0.99] transition">
               <i class="fa-solid fa-basket-shopping text-[11px]"></i>
               <span>Añadir a ${escapeHtml(slot.label)} y Despensa</span>
             </button>
@@ -2597,7 +2845,499 @@
         </div>
         `
       );
+      window.renderQuickBreakdownSection();
       window.renderQuickLiveBalance();
+    };
+
+    window.toggleQuickBreakdownOpen = function() {
+      if (!window._qmState) return;
+      window._qmState.breakdownOpen = !window._qmState.breakdownOpen;
+      window.renderQuickBreakdownSection();
+    };
+
+    window.setQuickSaveMode = function(mode) {
+      if (!window._qmState) return;
+      window._qmState.saveMode = mode;
+      window.renderQuickBreakdownSection();
+    };
+
+    window.renderQuickBreakdownSection = function() {
+      const wrap = document.getElementById('qmBreakdownWrapper');
+      const st = window._qmState;
+      if (!wrap || !st) return;
+
+      const count = st.items.length;
+      const dualBtn = document.getElementById('qmDualSavePantryBtn');
+      if (dualBtn) {
+        dualBtn.classList.toggle('hidden', count > 1 && st.saveMode === 'separate');
+      }
+
+      const rowsHtml = count === 0
+        ? `<p class="text-[11px] text-slate-400 italic py-2 text-center">Sin filas desglosadas. Pulsa + AOVE o + Ingrediente si quieres detallar componentes.</p>`
+        : st.items.map((it, idx) => {
+            const f = it.grams / 100;
+            const ip = round1(it.p100 * f);
+            const ic = round1(it.c100 * f);
+            const ig = round1(it.g100 * f);
+            const ik = calcConsistentKcal(ip, ic, ig, it.kcal100 * f);
+            return `
+              <div class="p-2 rounded-xl bg-[#001842]/55 border ${it.isHiddenFat ? 'border-geaAmber/40' : 'border-white/[0.07]'} space-y-1.5">
+                <div class="flex items-center gap-1.5">
+                  <input type="text" value="${escapeHtml(it.name)}" onchange="window.updateQuickBreakdownName(${idx}, this.value)" class="flex-1 min-w-0 h-8 px-2 rounded-lg bg-[#040B1A] border border-white/10 text-xs font-semibold text-white focus:border-geaYellow focus:outline-none" />
+                  ${it.isHiddenFat ? '<span class="text-[9.5px] font-bold px-1.5 py-0.5 rounded bg-geaAmber/15 text-amber-300 border border-geaAmber/30 shrink-0">Grasa oculta</span>' : ''}
+                  <div class="flex items-center gap-1 shrink-0">
+                    <input type="number" step="1" min="0" value="${it.grams}" oninput="window.updateQuickBreakdownGrams(${idx}, this.value)" class="w-16 h-8 px-1.5 rounded-lg bg-[#040B1A] border border-geaYellow/40 text-center font-mono text-xs font-bold text-geaYellow focus:outline-none" />
+                    <span class="text-[10px] text-slate-400">g</span>
+                  </div>
+                  <button type="button" onclick="window.removeQuickBreakdownRow(${idx})" aria-label="Quitar fila" class="w-7 h-7 rounded-lg bg-geaRed/15 text-geaRed hover:bg-geaRed/25 flex items-center justify-center shrink-0">
+                    <i class="fa-solid fa-xmark text-xs"></i>
+                  </button>
+                </div>
+                <div id="qmBrRowMacros_${idx}" class="text-[10.5px] font-mono text-slate-300 pl-1">
+                  ${ip}P · ${ic}C · ${ig}G · <span class="text-geaYellow font-bold">${ik} kcal</span>
+                </div>
+              </div>
+            `;
+          }).join('');
+
+      wrap.innerHTML = `
+        <button type="button" onclick="window.toggleQuickBreakdownOpen()" class="w-full px-3 py-2.5 flex items-center justify-between text-left hover:bg-white/[0.03] transition">
+          <div class="flex items-center gap-2 min-w-0">
+            <i class="fa-solid fa-layer-group text-geaYellow text-xs"></i>
+            <span class="text-xs font-bold text-slate-200 truncate">Desglose por ingredientes (opcional)</span>
+            <span class="text-[10.5px] font-mono px-1.5 py-0.5 rounded-md ${count > 0 ? 'bg-geaYellow/20 text-geaYellow font-bold' : 'bg-white/10 text-slate-400'}">${count}</span>
+          </div>
+          <i class="fa-solid fa-chevron-down text-[10px] text-slate-400 transition-transform ${st.breakdownOpen ? 'rotate-180' : ''}"></i>
+        </button>
+
+        ${st.breakdownOpen ? `
+          <div class="px-3 pb-3 pt-1.5 border-t border-white/[0.08] space-y-2.5">
+            <div class="flex flex-wrap items-center gap-1.5">
+              <button type="button" onclick="window.addQuickBreakdownPreset('AOVE / aceite cocinado', 5, 0, 0, 100, true)" class="px-2.5 py-1 rounded-lg bg-geaAmber/15 hover:bg-geaAmber/25 border border-geaAmber/35 text-[10.5px] font-bold text-amber-200 active:scale-95">
+                + AOVE 5g
+              </button>
+              <button type="button" onclick="window.addQuickBreakdownPreset('AOVE / aceite cocinado', 10, 0, 0, 100, true)" class="px-2.5 py-1 rounded-lg bg-geaAmber/15 hover:bg-geaAmber/25 border border-geaAmber/35 text-[10.5px] font-bold text-amber-200 active:scale-95">
+                + AOVE 10g
+              </button>
+              <button type="button" onclick="window.addQuickBreakdownFromPantryPrompt()" class="px-2.5 py-1 rounded-lg bg-white/10 hover:bg-white/15 border border-white/15 text-[10.5px] font-bold text-geaYellow active:scale-95">
+                + Ingrediente
+              </button>
+            </div>
+
+            <div class="space-y-1.5 max-h-56 overflow-y-auto pr-0.5">${rowsHtml}</div>
+
+            ${count > 1 ? `
+              <div class="grid grid-cols-2 gap-1 p-1 rounded-xl bg-[#001842]/70 border border-white/10 text-[10.5px]">
+                <button type="button" onclick="window.setQuickSaveMode('single')" class="py-1.5 px-2 rounded-lg font-bold transition ${st.saveMode === 'single' ? 'bg-geaYellow text-geaNavy' : 'text-slate-300 hover:text-white'}">
+                  1 plato agrupado
+                </button>
+                <button type="button" onclick="window.setQuickSaveMode('separate')" class="py-1.5 px-2 rounded-lg font-bold transition ${st.saveMode === 'separate' ? 'bg-geaYellow text-geaNavy' : 'text-slate-300 hover:text-white'}">
+                  Filas por separado (${count})
+                </button>
+              </div>
+            ` : ''}
+          </div>
+        ` : ''}
+      `;
+    };
+
+    function syncTotalsFromQuickBreakdown() {
+      const st = window._qmState;
+      if (!st || !st.items.length) return;
+      let sumGrams = 0, sumP = 0, sumC = 0, sumG = 0;
+      st.items.forEach(it => {
+        const f = it.grams / 100;
+        sumGrams += it.grams;
+        sumP += it.p100 * f;
+        sumC += it.c100 * f;
+        sumG += it.g100 * f;
+      });
+      sumGrams = Math.max(1, round1(sumGrams));
+      sumP = round1(sumP);
+      sumC = round1(sumC);
+      sumG = round1(sumG);
+      const sumKcal = calcConsistentKcal(sumP, sumC, sumG);
+
+      const gEl = document.getElementById('qmGrams');
+      const pEl = document.getElementById('qmP');
+      const cEl = document.getElementById('qmC');
+      const fEl = document.getElementById('qmG');
+      const kEl = document.getElementById('qmKcal');
+      if (gEl) gEl.value = sumGrams;
+      if (pEl) pEl.value = sumP;
+      if (cEl) cEl.value = sumC;
+      if (fEl) fEl.value = sumG;
+      if (kEl) kEl.value = sumKcal;
+
+      st.customKcal = false;
+      st.p100 = (sumP * 100) / sumGrams;
+      st.c100 = (sumC * 100) / sumGrams;
+      st.g100 = (sumG * 100) / sumGrams;
+      st.kcal100 = (sumKcal * 100) / sumGrams;
+      window.renderQuickLiveBalance();
+    }
+
+    window.updateQuickBreakdownName = function(idx, val) {
+      const st = window._qmState;
+      if (!st || !st.items[idx]) return;
+      const clean = (val || '').trim() || 'Ingrediente';
+      st.items[idx].name = clean;
+      const matched = state.foods.find(f => normalizeSearchText(f.name) === normalizeSearchText(clean));
+      if (matched) {
+        st.items[idx].foodId = matched.id;
+        st.items[idx].p100 = matched.p;
+        st.items[idx].c100 = matched.c;
+        st.items[idx].g100 = matched.g;
+        st.items[idx].kcal100 = matched.kcal;
+        syncTotalsFromQuickBreakdown();
+        window.renderQuickBreakdownSection();
+      }
+    };
+
+    window.updateQuickBreakdownGrams = function(idx, val) {
+      const st = window._qmState;
+      if (!st || !st.items[idx]) return;
+      const g = Math.max(0, round1(Number(val || 0)));
+      st.items[idx].grams = g;
+      const rowLabel = document.getElementById(`qmBrRowMacros_${idx}`);
+      if (rowLabel) {
+        const f = g / 100;
+        const ip = round1(st.items[idx].p100 * f);
+        const ic = round1(st.items[idx].c100 * f);
+        const ig = round1(st.items[idx].g100 * f);
+        const ik = calcConsistentKcal(ip, ic, ig);
+        rowLabel.innerHTML = `${ip}P · ${ic}C · ${ig}G · <span class="text-geaYellow font-bold">${ik} kcal</span>`;
+      }
+      syncTotalsFromQuickBreakdown();
+    };
+
+    window.removeQuickBreakdownRow = function(idx) {
+      const st = window._qmState;
+      if (!st || !st.items[idx]) return;
+      st.items.splice(idx, 1);
+      if (st.items.length > 0) {
+        st.baseGrams = round1(st.items.reduce((s, x) => s + x.grams, 0));
+        syncTotalsFromQuickBreakdown();
+      }
+      window.renderQuickBreakdownSection();
+    };
+
+    window.addQuickBreakdownPreset = function(name, grams, p100, c100, g100, isHiddenFat = false) {
+      const st = window._qmState;
+      if (!st) return;
+      if (st.items.length === 0) {
+        const curG = Math.max(1, Number(document.getElementById('qmGrams')?.value || 100));
+        const curP = Math.max(0, Number(document.getElementById('qmP')?.value || 0));
+        const curC = Math.max(0, Number(document.getElementById('qmC')?.value || 0));
+        const curF = Math.max(0, Number(document.getElementById('qmG')?.value || 0));
+        if (curP > 0 || curC > 0 || curF > 0) {
+          const baseName = (document.getElementById('qmName')?.value || '').trim() || 'Base del plato';
+          st.items.push({
+            uid: crypto.randomUUID(),
+            foodId: '',
+            name: baseName,
+            grams: curG,
+            baseGrams: curG,
+            p100: (curP * 100) / curG,
+            c100: (curC * 100) / curG,
+            g100: (curF * 100) / curG,
+            kcal100: (calcConsistentKcal(curP, curC, curF) * 100) / curG,
+            isHiddenFat: false
+          });
+        }
+      }
+      const fAove = findFoodSmart('f_aove', 'aove') || findFoodSmart('f_aceite', 'aceite de oliva');
+      const useP100 = isHiddenFat && fAove ? fAove.p : p100;
+      const useC100 = isHiddenFat && fAove ? fAove.c : c100;
+      const useG100 = isHiddenFat && fAove ? fAove.g : g100;
+      st.items.push({
+        uid: crypto.randomUUID(),
+        foodId: isHiddenFat && fAove ? fAove.id : '',
+        name: isHiddenFat && fAove ? fAove.name : name,
+        grams,
+        baseGrams: grams,
+        p100: useP100,
+        c100: useC100,
+        g100: useG100,
+        kcal100: calcConsistentKcal(useP100, useC100, useG100),
+        isHiddenFat
+      });
+      st.breakdownOpen = true;
+      st.baseGrams = round1(st.items.reduce((s, x) => s + x.grams, 0));
+      syncTotalsFromQuickBreakdown();
+      window.renderQuickBreakdownSection();
+    };
+
+    window.addQuickBreakdownFromPantryPrompt = function() {
+      const st = window._qmState;
+      if (!st) return;
+      const firstFood = sortByNameES(state.foods)[0];
+      st.items.push({
+        uid: crypto.randomUUID(),
+        foodId: firstFood?.id || '',
+        name: firstFood?.name || 'Nuevo ingrediente',
+        grams: firstFood?.defGrams || 50,
+        baseGrams: firstFood?.defGrams || 50,
+        p100: firstFood?.p ?? 10,
+        c100: firstFood?.c ?? 20,
+        g100: firstFood?.g ?? 5,
+        kcal100: firstFood?.kcal ?? 165,
+        isHiddenFat: false
+      });
+      st.breakdownOpen = true;
+      st.baseGrams = round1(st.items.reduce((s, x) => s + x.grams, 0));
+      syncTotalsFromQuickBreakdown();
+      window.renderQuickBreakdownSection();
+    };
+
+    // ---------------------------------------------------------
+    // MULTIENTRADA POR VOZ / TEXTO NATURAL
+    // ---------------------------------------------------------
+
+    window.toggleVoiceMultiDictation = function() {
+      const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+      const btn = document.getElementById('qmVoiceBtn');
+      const box = document.getElementById('qmPasteInput');
+      if (!SpeechRec) {
+        box?.focus();
+        showToast('Pulsa el icono de micrófono del teclado de tu iPhone para dictar');
+        return;
+      }
+      if (window._isDictating && window._activeSpeechRec) {
+        try { window._activeSpeechRec.stop(); } catch (_) {}
+        return;
+      }
+
+      const rec = new SpeechRec();
+      rec.lang = 'es-ES';
+      rec.continuous = false;
+      rec.interimResults = true;
+      window._activeSpeechRec = rec;
+      window._isDictating = true;
+      const prevText = box?.value ? box.value.trim() + ', ' : '';
+
+      if (btn) {
+        btn.className = 'px-2.5 py-1 rounded-lg bg-geaRed/20 border border-geaRed/50 text-[11px] font-bold text-red-200 flex items-center gap-1 animate-pulse';
+        btn.innerHTML = '<i class="fa-solid fa-stop text-[10px]"></i><span>Escuchando...</span>';
+      }
+
+      rec.onresult = (ev) => {
+        let transcript = '';
+        for (let i = 0; i < ev.results.length; i++) {
+          transcript += ev.results[i][0].transcript;
+        }
+        if (box) box.value = prevText + transcript;
+      };
+
+      rec.onerror = () => {
+        window._isDictating = false;
+        if (btn) {
+          btn.className = 'px-2.5 py-1 rounded-lg bg-geaGreen/15 border border-geaGreen/35 text-[11px] font-bold text-geaGreen flex items-center gap-1 active:scale-95';
+          btn.innerHTML = '<i class="fa-solid fa-microphone text-[10px]"></i><span>Dictar</span>';
+        }
+      };
+
+      rec.onend = () => {
+        window._isDictating = false;
+        window._activeSpeechRec = null;
+        if (btn) {
+          btn.className = 'px-2.5 py-1 rounded-lg bg-geaGreen/15 border border-geaGreen/35 text-[11px] font-bold text-geaGreen flex items-center gap-1 active:scale-95';
+          btn.innerHTML = '<i class="fa-solid fa-microphone text-[10px]"></i><span>Dictar</span>';
+        }
+        if (box?.value?.trim()) {
+          window.processMultiFoodVoiceOrText();
+        }
+      };
+
+      try {
+        rec.start();
+      } catch (_) {
+        window._isDictating = false;
+      }
+    };
+
+    function tryLocalMultiFoodMatch(rawText) {
+      if (!rawText || !state.foods.length) return null;
+      const segments = String(rawText)
+        .split(/(?:,|;|\+|\r?\n|\s+y\s+|\s+con\s+|\s+mas\s+|\s+más\s+)/i)
+        .map(s => s.trim())
+        .filter(Boolean);
+      if (!segments.length) return null;
+
+      const matchedItems = [];
+      for (const seg of segments) {
+        const gMatch = seg.match(/(\d+(?:[.,]\d+)?)\s*(?:g|gr|gramos|ml)\b/i) || seg.match(/^(\d+(?:[.,]\d+)?)\s+/);
+        const grams = gMatch ? round1(parseFloat(gMatch[1].replace(',', '.'))) : null;
+        let cleanName = seg
+          .replace(/(\d+(?:[.,]\d+)?)\s*(?:g|gr|gramos|ml)\b/gi, '')
+          .replace(/^\d+(?:[.,]\d+)?\s+/, '')
+          .replace(/\b(?:de|del|un|una|unos|unas)\b/gi, ' ')
+          .replace(/\s+/g, ' ')
+          .trim();
+        const q = normalizeSearchText(cleanName);
+        if (!q || q.length < 2) return null;
+
+        const candidates = state.foods
+          .map(f => {
+            const fn = normalizeSearchText(f.name);
+            let score = 0;
+            if (fn === q) score = 100;
+            else if (fn.startsWith(q) || q.startsWith(fn)) score = 85;
+            else if (fn.includes(q)) score = 70;
+            else {
+              const words = q.split(' ').filter(w => w.length >= 3);
+              const hits = words.filter(w => fn.includes(w)).length;
+              if (words.length && hits === words.length) score = 65;
+            }
+            return { food: f, score };
+          })
+          .filter(x => x.score > 0)
+          .sort((a, b) => b.score - a.score);
+
+        if (!candidates.length) return null;
+        const best = candidates[0].food;
+        const finalGrams = grams && grams > 0 ? grams : best.defGrams || 100;
+        matchedItems.push({
+          uid: crypto.randomUUID(),
+          foodId: best.id,
+          name: best.name,
+          grams: finalGrams,
+          baseGrams: finalGrams,
+          p100: best.p,
+          c100: best.c,
+          g100: best.g,
+          kcal100: best.kcal,
+          isHiddenFat: /\b(?:aove|aceite|mantequilla)\b/i.test(normalizeSearchText(best.name))
+        });
+      }
+      return matchedItems.length ? matchedItems : null;
+    }
+
+    async function callGroqTextJson(apiKey, promptText) {
+      const textModels = ['llama-3.3-70b-versatile', 'llama-3.1-8b-instant', getGroqVisionModel()];
+      let lastErr = null;
+      for (const model of [...new Set(textModels)]) {
+        try {
+          const res = await fetch('https://api.groq.com/openai/v1/chat/completions', {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              'Authorization': `Bearer ${apiKey}`
+            },
+            body: JSON.stringify({
+              model,
+              temperature: 0.1,
+              max_completion_tokens: 700,
+              messages: [{ role: 'user', content: promptText }]
+            })
+          });
+          const data = await res.json().catch(() => ({}));
+          if (!res.ok) throw new Error(data?.error?.message || `HTTP ${res.status}`);
+          return data?.choices?.[0]?.message?.content || '';
+        } catch (err) {
+          lastErr = err;
+        }
+      }
+      throw lastErr || new Error('No se pudo conectar con Groq.');
+    }
+
+    window.processMultiFoodVoiceOrText = async function() {
+      const text = (document.getElementById('qmPasteInput')?.value || '').trim();
+      const fb = document.getElementById('qmParseFeedback');
+      const btn = document.getElementById('qmMultiParseBtn');
+      if (!text) {
+        showToast('Escribe o dicta primero los alimentos');
+        return;
+      }
+
+      const localItems = tryLocalMultiFoodMatch(text);
+      if (localItems && window._qmState) {
+        window._qmState.items = localItems;
+        window._qmState.breakdownOpen = true;
+        window._qmState.saveMode = localItems.length > 1 ? 'separate' : 'single';
+        window._qmState.baseGrams = round1(localItems.reduce((s, x) => s + x.grams, 0));
+        const nameEl = document.getElementById('qmName');
+        if (nameEl && !nameEl.value.trim()) {
+          nameEl.value = localItems.map(x => x.name).join(' + ').slice(0, 60);
+        }
+        syncTotalsFromQuickBreakdown();
+        window.renderQuickBreakdownSection();
+        if (fb) {
+          fb.textContent = `${localItems.length} alimento(s) cruzados con tu Despensa.`;
+          fb.className = 'text-[11px] font-mono text-geaGreen leading-snug flex-1';
+        }
+        return;
+      }
+
+      const apiKey = getGroqApiKey();
+      if (!apiKey) {
+        const single = parseMacrosFromFreeText(text);
+        if (single) {
+          window.handleQuickPasteInput(text);
+          return;
+        }
+        showToast('Configura tu API Groq en Perfil → IA para frases libres fuera de tu Despensa');
+        return;
+      }
+
+      if (btn) {
+        btn.disabled = true;
+        btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin text-[10px]"></i><span>Analizando...</span>';
+      }
+      try {
+        const pantrySample = state.foods.slice(0, 80).map(f => `${f.name} (100g:${f.p}P,${f.c}C,${f.g}G; rac:${f.defGrams}g)`).join(' | ');
+        const prompt = [
+          'Eres un nutricionista deportivo. Extrae TODOS los alimentos o ingredientes mencionados por el usuario en su frase dictada o escrita.',
+          `Si un alimento coincide con alguno de su despensa, usa sus macros exactos: [${pantrySample}]. Si no está, estima sus macros reales para los gramos indicados.`,
+          `Frase del usuario: "${text}"`,
+          'Responde ÚNICAMENTE con un JSON válido (sin markdown) con este formato exacto:',
+          '{"title": "Resumen corto", "items": [{"name": "Nombre alimento", "grams": 150, "p": 0, "c": 0, "g": 0, "is_hidden_fat": false}]}'
+        ].join('\n');
+
+        const raw = await callGroqTextJson(apiKey, prompt);
+        const cleaned = String(raw).replace(/```json|```/gi, '').trim();
+        const m = cleaned.match(/\{[\s\S]*\}/);
+        if (!m) throw new Error('Formato no reconocido');
+        const obj = JSON.parse(m[0]);
+        const items = normalizeBreakdownItems(obj.items || []);
+        if (!items.length) throw new Error('No se detectaron alimentos');
+
+        items.forEach(it => {
+          const exact = state.foods.find(f => normalizeSearchText(f.name) === normalizeSearchText(it.name));
+          if (exact) {
+            it.foodId = exact.id;
+            it.p100 = exact.p;
+            it.c100 = exact.c;
+            it.g100 = exact.g;
+            it.kcal100 = exact.kcal;
+          }
+        });
+
+        if (window._qmState) {
+          window._qmState.items = items;
+          window._qmState.breakdownOpen = true;
+          window._qmState.saveMode = items.length > 1 ? 'separate' : 'single';
+          window._qmState.baseGrams = round1(items.reduce((s, x) => s + x.grams, 0));
+          const nameEl = document.getElementById('qmName');
+          if (nameEl) nameEl.value = String(obj.title || items.map(x => x.name).join(' + ')).slice(0, 60);
+          syncTotalsFromQuickBreakdown();
+          window.renderQuickBreakdownSection();
+        }
+        if (fb) {
+          fb.textContent = `${items.length} alimento(s) desglosados con éxito.`;
+          fb.className = 'text-[11px] font-mono text-geaGreen leading-snug flex-1';
+        }
+      } catch (err) {
+        if (fb) {
+          fb.textContent = `Error al desglosar: ${err.message || 'Inténtalo de nuevo'}`;
+          fb.className = 'text-[11px] font-mono text-geaRed leading-snug flex-1';
+        }
+      } finally {
+        if (btn) {
+          btn.disabled = false;
+          btn.innerHTML = '<i class="fa-solid fa-list-check text-[10px]"></i><span>Desglosar alimentos</span>';
+        }
+      }
     };
 
     window.onQuickNameInput = function(val) {
@@ -2613,6 +3353,15 @@
       const st = window._qmState;
       const gramsEl = document.getElementById('qmGrams');
       if (!st || !gramsEl) return;
+      if (st.items.length > 0) {
+        st.items.forEach(it => {
+          const base = it.baseGrams > 0 ? it.baseGrams : it.grams;
+          it.grams = Math.max(1, round1(base * multiplier));
+        });
+        syncTotalsFromQuickBreakdown();
+        window.renderQuickBreakdownSection();
+        return;
+      }
       const base = st.baseGrams > 0 ? st.baseGrams : (Number(gramsEl.value) || 100);
       gramsEl.value = Math.max(1, round0(base * multiplier));
       window.onQuickGramsChange();
@@ -2622,6 +3371,16 @@
       const st = window._qmState;
       if (!st) return;
       const grams = Math.max(0, Number(document.getElementById('qmGrams')?.value || 0));
+      if (st.items.length > 0 && grams > 0) {
+        const curSum = st.items.reduce((s, x) => s + x.grams, 0);
+        if (curSum > 0) {
+          const ratio = grams / curSum;
+          st.items.forEach(it => { it.grams = Math.max(1, round1(it.grams * ratio)); });
+          syncTotalsFromQuickBreakdown();
+          window.renderQuickBreakdownSection();
+          return;
+        }
+      }
       const hasDensity = (st.p100 > 0 || st.c100 > 0 || st.g100 > 0 || st.kcal100 > 0);
       if (hasDensity) {
         const factor = grams / 100;
@@ -2630,7 +3389,7 @@
         const nextG = round1(st.g100 * factor);
         const nextKcal = st.customKcal
           ? round0(st.kcal100 * factor)
-          : Math.round(nextP * 4 + nextC * 4 + nextG * 9);
+          : calcConsistentKcal(nextP, nextC, nextG);
         document.getElementById('qmP').value = nextP;
         document.getElementById('qmC').value = nextC;
         document.getElementById('qmG').value = nextG;
@@ -2648,8 +3407,8 @@
       const parsed = parseMacrosFromFreeText(text);
       if (!parsed) {
         if (fb) {
-          fb.textContent = 'No se detectaron etiquetas claras (usa ej. 35g P, 80g C, 20g G).';
-          fb.className = 'text-[11px] font-mono text-amber-300 leading-snug';
+          fb.textContent = 'Frase detectada: pulsa «Desglosar alimentos» para separar cantidades.';
+          fb.className = 'text-[11px] font-mono text-slate-300 leading-snug flex-1';
         }
         return;
       }
@@ -2663,19 +3422,20 @@
       const gramsEl = document.getElementById('qmGrams');
       if (gramsEl) gramsEl.value = detectedGrams;
 
+      const consistentKcal = calcConsistentKcal(parsed.p, parsed.c, parsed.g, parsed.kcal);
       document.getElementById('qmP').value = parsed.p;
       document.getElementById('qmC').value = parsed.c;
       document.getElementById('qmG').value = parsed.g;
-      document.getElementById('qmKcal').value = parsed.kcal;
+      document.getElementById('qmKcal').value = consistentKcal;
 
       if (window._qmState) {
         window._qmState.baseGrams = detectedGrams;
         window._qmState.aiRefSummary = `${detectedGrams}g base`;
-        window._qmState.customKcal = true;
+        window._qmState.customKcal = false;
         window._qmState.p100 = (parsed.p * 100) / detectedGrams;
         window._qmState.c100 = (parsed.c * 100) / detectedGrams;
         window._qmState.g100 = (parsed.g * 100) / detectedGrams;
-        window._qmState.kcal100 = (parsed.kcal * 100) / detectedGrams;
+        window._qmState.kcal100 = (consistentKcal * 100) / detectedGrams;
         if (!window._qmState.userPickedCat) {
           const catEl = document.getElementById('qmCat');
           if (catEl) {
@@ -2685,8 +3445,8 @@
       }
 
       if (fb) {
-        fb.textContent = `Cargado para ${detectedGrams}g base (${parsed.p}P · ${parsed.c}C · ${parsed.g}G · ${parsed.kcal} kcal). Edita Gramos para reescalar.`;
-        fb.className = 'text-[11px] font-mono text-geaGreen leading-snug';
+        fb.textContent = `Cargado para ${detectedGrams}g (${parsed.p}P · ${parsed.c}C · ${parsed.g}G · ${consistentKcal} kcal).`;
+        fb.className = 'text-[11px] font-mono text-geaGreen leading-snug flex-1';
       }
       window.renderQuickLiveBalance();
     };
@@ -2716,9 +3476,9 @@
       const g = Math.max(0, Number(document.getElementById('qmG')?.value || 0));
       const kcalInput = document.getElementById('qmKcal');
       if (kcalInput && !keepCustomKcal) {
-        kcalInput.value = (p || c || g) ? Math.round(p * 4 + c * 4 + g * 9) : '';
+        kcalInput.value = (p || c || g) ? calcConsistentKcal(p, c, g) : '';
       }
-      const k = Math.max(0, Number(kcalInput?.value || Math.round(p * 4 + c * 4 + g * 9)));
+      const k = Math.max(0, Number(kcalInput?.value || calcConsistentKcal(p, c, g)));
       const grams = Math.max(0, Number(document.getElementById('qmGrams')?.value || 0));
 
       if (window._qmState) {
@@ -2747,7 +3507,7 @@
       const c = Math.max(0, Number(document.getElementById('qmC')?.value || 0));
       const g = Math.max(0, Number(document.getElementById('qmG')?.value || 0));
       const kcalInput = document.getElementById('qmKcal');
-      const k = Math.max(0, Number(kcalInput?.value || Math.round(p * 4 + c * 4 + g * 9)));
+      const k = Math.max(0, Number(kcalInput?.value || calcConsistentKcal(p, c, g)));
 
       const rec = ensureDayRecord(state.currentDate);
       const phase = getPhaseById(rec.phaseId);
@@ -2775,6 +3535,58 @@
     window.confirmQuickMacroEntry = function(mealKey, source = 'manual', alsoSaveToPantry = false) {
       const slot = MEAL_SLOTS.find(s => s.key === mealKey);
       if (!slot) return;
+      const st = window._qmState;
+
+      // Modo filas por separado (multientrada por voz o desglose IA expandido)
+      if (!alsoSaveToPantry && st && st.items.length > 1 && st.saveMode === 'separate') {
+        const rec = ensureDayRecord(state.currentDate);
+        const phase = getPhaseById(rec.phaseId);
+        for (const bi of st.items) {
+          const ln = bi.name.toLowerCase();
+          if (mealKey === 'pre' && !phase.isRest && (ln.includes('dátil') || ln.includes('datil') || ln.includes('miel'))) {
+            showToast('Aviso: Azúcares rápidos densos bloqueados en Pre-entreno');
+            return;
+          }
+        }
+        st.items.forEach(bi => {
+          const f = bi.grams / 100;
+          const ip = round1(bi.p100 * f);
+          const ic = round1(bi.c100 * f);
+          const ig = round1(bi.g100 * f);
+          const ik = calcConsistentKcal(ip, ic, ig);
+          rec.meals[mealKey].push(
+            bi.foodId ? {
+              uid: crypto.randomUUID(),
+              foodId: bi.foodId,
+              name: bi.name,
+              grams: round1(bi.grams),
+              p100: Number(bi.p100.toFixed(4)),
+              c100: Number(bi.c100.toFixed(4)),
+              g100: Number(bi.g100.toFixed(4)),
+              kcal100: Number((ik / f).toFixed(4))
+            } : {
+              uid: crypto.randomUUID(),
+              foodId: 'quick_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+              isQuick: true,
+              source,
+              name: bi.name,
+              grams: round1(bi.grams),
+              baseGrams: round1(bi.grams),
+              p100: Number(bi.p100.toFixed(4)),
+              c100: Number(bi.c100.toFixed(4)),
+              g100: Number(bi.g100.toFixed(4)),
+              kcal100: Number((ik / f).toFixed(4))
+            }
+          );
+        });
+        state.collapsedMeals[mealKey] = false;
+        window.closeModal();
+        scheduleSave('logs');
+        renderHoy();
+        showToast(`${st.items.length} ingredientes añadidos a ${slot.label}`);
+        return;
+      }
+
       const grams = round1(Math.max(0, Number(document.getElementById('qmGrams')?.value || 0)));
       if (grams <= 0) {
         showToast('Indica una cantidad en gramos mayor a 0');
@@ -2784,9 +3596,9 @@
       const c = round1(Math.max(0, Number(document.getElementById('qmC')?.value || 0)));
       const g = round1(Math.max(0, Number(document.getElementById('qmG')?.value || 0)));
       const rawKcal = document.getElementById('qmKcal')?.value;
-      const kcal = rawKcal !== '' && rawKcal !== undefined
+      const kcal = (st?.customKcal && rawKcal !== '' && rawKcal !== undefined)
         ? round0(Math.max(0, Number(rawKcal)))
-        : round0(p * 4 + c * 4 + g * 9);
+        : calcConsistentKcal(p, c, g, rawKcal);
 
       if (p <= 0 && c <= 0 && g <= 0 && kcal <= 0) {
         showToast('Introduce al menos un macro o calorías');
@@ -2794,7 +3606,7 @@
       }
 
       const name = (document.getElementById('qmName')?.value || '').trim()
-        || (source === 'ai' ? `Plato IA (${slot.label})` : `Entrada rápida (${slot.label})`);
+        || (source === 'ai' ? `Plato IA (${slot.label})` : source === 'barcode' ? 'Producto escaneado' : `Entrada manual (${slot.label})`);
 
       const rec = ensureDayRecord(state.currentDate);
       const phase = getPhaseById(rec.phaseId);
@@ -2810,7 +3622,7 @@
         const foodP100 = round1(p / factor);
         const foodC100 = round1(c / factor);
         const foodG100 = round1(g / factor);
-        const foodKcal100 = round0(kcal / factor);
+        const foodKcal100 = calcConsistentKcal(foodP100, foodC100, foodG100, kcal / factor);
         const selectedCat = document.getElementById('qmCat')?.value || normalizeFoodCategory('', name, foodP100, foodC100, foodG100);
         const defGrams = Math.max(1, round0(grams));
 
@@ -2863,8 +3675,18 @@
         return;
       }
 
-      const aiRefSummary = window._qmState?.aiRefSummary || '';
-      const baseGrams = window._qmState?.baseGrams || grams;
+      const aiRefSummary = st?.aiRefSummary || '';
+      const baseGrams = st?.baseGrams || grams;
+      const savedBreakdown = (st?.items && st.items.length > 0)
+        ? st.items.map(bi => ({
+            name: bi.name,
+            grams: bi.grams,
+            p100: Number(bi.p100.toFixed(4)),
+            c100: Number(bi.c100.toFixed(4)),
+            g100: Number(bi.g100.toFixed(4)),
+            isHiddenFat: !!bi.isHiddenFat
+          }))
+        : undefined;
 
       rec.meals[mealKey].push({
         uid: crypto.randomUUID(),
@@ -2873,6 +3695,7 @@
         source,
         aiRefSummary,
         baseGrams,
+        breakdown: savedBreakdown,
         name,
         grams,
         p100: Number((p / factor).toFixed(4)),
@@ -2889,7 +3712,281 @@
     };
 
     // ---------------------------------------------------------
-    // OPCIÓN 4: FOTO CON IA (COMPRESIÓN CANVAS + GROQ VISION)
+    // ESCÁNER DE CÓDIGO DE BARRAS (OPEN FOOD FACTS + CÁMARA EN VIVO)
+    // ---------------------------------------------------------
+
+    window.openBarcodeScannerModal = function(targetKey = '__food__') {
+      const isFoodTarget = targetKey.startsWith('__food__');
+      const foodId = isFoodTarget && targetKey.includes(':') ? targetKey.split(':')[1] : '';
+      const slot = !isFoodTarget ? MEAL_SLOTS.find(s => s.key === targetKey) : null;
+      const targetTitle = isFoodTarget ? (foodId ? 'Editar Alimento' : 'Nuevo Alimento') : (slot?.label || 'Comida');
+      const backCall = isFoodTarget
+        ? `window.openFoodEditorModal(${foodId ? `'${escapeHtml(foodId)}'` : 'null'})`
+        : `window.openAddToMealHubModal('${escapeHtml(targetKey)}')`;
+
+      window.openModal(
+        `<i class="fa-solid fa-barcode text-geaYellow mr-1.5"></i> Escáner Barcode → <span class="text-geaYellow">${escapeHtml(targetTitle)}</span>`,
+        `
+        <div class="space-y-3">
+          <div class="flex items-center justify-between">
+            <button type="button" onclick="${backCall}" class="text-[11px] font-bold text-slate-300 hover:text-geaYellow flex items-center gap-1.5">
+              <i class="fa-solid fa-arrow-left text-[10px] text-geaYellow"></i>
+              <span>Volver</span>
+            </button>
+            <span class="text-[10px] font-mono text-slate-400">Open Food Facts Mundial</span>
+          </div>
+
+          <div id="barcodeViewportBox" class="relative w-full h-52 rounded-2xl bg-[#040B1A] border border-geaYellow/35 overflow-hidden flex items-center justify-center">
+            <video id="barcodeVideoEl" playsinline muted autoplay class="w-full h-full object-cover"></video>
+            <div class="barcode-laser pointer-events-none"></div>
+            <div class="absolute inset-x-8 inset-y-7 border-2 border-white/25 rounded-xl pointer-events-none"></div>
+            <div id="barcodeCamStatus" class="absolute bottom-2 inset-x-3 text-center text-[10.5px] font-mono px-2 py-1 rounded-lg bg-black/65 text-slate-200">
+              Iniciando cámara trasera...
+            </div>
+          </div>
+
+          <input id="barcodePhotoFallbackInput" type="file" accept="image/*" capture="environment" class="hidden" onchange="window.handleBarcodePhotoFallback(event, '${escapeHtml(targetKey)}')" />
+
+          <div class="grid grid-cols-[1fr_auto] gap-2">
+            <div class="flex gap-1.5">
+              <input id="barcodeManualInput" type="text" inputmode="numeric" pattern="[0-9]*" placeholder="O escribe el código EAN (ej. 8480000...)" class="flex-1 min-w-0 h-10 px-3 rounded-xl bg-[#040B1A] border border-white/15 font-mono text-xs text-white focus:border-geaYellow focus:outline-none" />
+              <button id="barcodeLookupBtn" type="button" onclick="window.lookupBarcodeProduct(document.getElementById('barcodeManualInput').value, '${escapeHtml(targetKey)}')" class="px-3.5 h-10 rounded-xl bg-geaYellow text-geaNavy font-extrabold text-xs shrink-0 active:scale-95">
+                Buscar
+              </button>
+            </div>
+            <button type="button" onclick="document.getElementById('barcodePhotoFallbackInput').click()" title="Leer desde foto" class="px-3 h-10 rounded-xl bg-white/10 hover:bg-white/15 border border-white/15 text-xs font-bold text-slate-200 flex items-center gap-1.5 shrink-0 active:scale-95">
+              <i class="fa-solid fa-camera text-geaYellow"></i>
+              <span>Foto</span>
+            </button>
+          </div>
+
+          <p id="barcodeErrorMsg" class="hidden p-2.5 rounded-xl bg-geaRed/15 border border-geaRed/40 text-xs text-red-200 leading-relaxed"></p>
+        </div>
+        `
+      );
+
+      window.startLiveBarcodeCamera(targetKey);
+    };
+
+    async function getZxingReader() {
+      if (window._zxingReaderInstance) return window._zxingReaderInstance;
+      const mod = await import('https://cdn.jsdelivr.net/npm/@zxing/library@0.21.3/+esm');
+      window._zxingReaderInstance = new mod.BrowserMultiFormatReader();
+      return window._zxingReaderInstance;
+    }
+
+    window.startLiveBarcodeCamera = async function(targetKey) {
+      const video = document.getElementById('barcodeVideoEl');
+      const statusEl = document.getElementById('barcodeCamStatus');
+      if (!video) return;
+
+      if (!navigator.mediaDevices?.getUserMedia) {
+        if (statusEl) statusEl.textContent = 'Cámara en vivo no disponible. Usa «Foto» o escribe el EAN.';
+        return;
+      }
+
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({
+          video: { facingMode: { ideal: 'environment' }, width: { ideal: 1280 }, height: { ideal: 720 } },
+          audio: false
+        });
+        if (!document.getElementById('barcodeVideoEl')) {
+          stream.getTracks().forEach(t => t.stop());
+          return;
+        }
+        window._activeBarcodeStream = stream;
+        video.srcObject = stream;
+        await video.play().catch(() => {});
+        if (statusEl) statusEl.textContent = 'Apunta al código de barras del envase';
+
+        let busy = false;
+        let nativeDetector = null;
+        if ('BarcodeDetector' in window) {
+          try {
+            nativeDetector = new window.BarcodeDetector({ formats: ['ean_13', 'ean_8', 'upc_a', 'upc_e', 'code_128'] });
+          } catch (_) {
+            try { nativeDetector = new window.BarcodeDetector(); } catch (_2) {}
+          }
+        }
+
+        let zxingReader = null;
+        if (!nativeDetector) {
+          getZxingReader().then(r => { zxingReader = r; }).catch(() => {});
+        }
+
+        const offCanvas = document.createElement('canvas');
+        window._barcodeScanTimer = setInterval(async () => {
+          if (busy || !video || video.readyState < 2) return;
+          busy = true;
+          try {
+            let detectedCode = '';
+            if (nativeDetector) {
+              const codes = await nativeDetector.detect(video);
+              if (codes && codes.length > 0 && codes[0].rawValue) {
+                detectedCode = String(codes[0].rawValue).trim();
+              }
+            } else if (zxingReader) {
+              offCanvas.width = video.videoWidth || 640;
+              offCanvas.height = video.videoHeight || 480;
+              const ctx = offCanvas.getContext('2d');
+              ctx.drawImage(video, 0, 0, offCanvas.width, offCanvas.height);
+              const img = new Image();
+              img.src = offCanvas.toDataURL('image/jpeg', 0.8);
+              await new Promise(r => { img.onload = r; img.onerror = r; });
+              const res = await zxingReader.decodeFromImageElement(img).catch(() => null);
+              if (res?.getText?.()) detectedCode = String(res.getText()).trim();
+            }
+
+            if (detectedCode && /^\d{6,14}$/.test(detectedCode)) {
+              stopActiveMediaResources();
+              const inp = document.getElementById('barcodeManualInput');
+              if (inp) inp.value = detectedCode;
+              window.lookupBarcodeProduct(detectedCode, targetKey);
+            }
+          } catch (_) {
+          } finally {
+            busy = false;
+          }
+        }, 420);
+      } catch (err) {
+        if (statusEl) statusEl.textContent = 'Permiso de cámara denegado. Usa «Foto» o introduce el EAN.';
+      }
+    };
+
+    window.handleBarcodePhotoFallback = async function(event, targetKey) {
+      const file = event.target?.files?.[0];
+      if (!file) return;
+      const errEl = document.getElementById('barcodeErrorMsg');
+      const statusEl = document.getElementById('barcodeCamStatus');
+      if (errEl) errEl.classList.add('hidden');
+      if (statusEl) statusEl.textContent = 'Leyendo código desde la foto...';
+
+      try {
+        const compressed = await compressImageForGroq(file, 1400, 0.85);
+        const img = new Image();
+        img.src = compressed.dataUrl;
+        await new Promise((res, rej) => { img.onload = res; img.onerror = rej; });
+
+        let code = '';
+        if ('BarcodeDetector' in window) {
+          try {
+            const det = new window.BarcodeDetector();
+            const found = await det.detect(img);
+            if (found?.[0]?.rawValue) code = String(found[0].rawValue).trim();
+          } catch (_) {}
+        }
+        if (!code) {
+          const reader = await getZxingReader();
+          const res = await reader.decodeFromImageElement(img).catch(() => null);
+          if (res?.getText?.()) code = String(res.getText()).trim();
+        }
+        if (!code) {
+          throw new Error('No se detectó un código nítido en la foto. Acércate más a las barras o escribe los números debajo.');
+        }
+        const inp = document.getElementById('barcodeManualInput');
+        if (inp) inp.value = code;
+        await window.lookupBarcodeProduct(code, targetKey);
+      } catch (err) {
+        if (errEl) {
+          errEl.textContent = err.message || 'No se pudo leer el código de barras.';
+          errEl.classList.remove('hidden');
+        }
+      }
+    };
+
+    window.lookupBarcodeProduct = async function(rawCode, targetKey = '__food__') {
+      const code = String(rawCode || '').replace(/\D+/g, '').trim();
+      const errEl = document.getElementById('barcodeErrorMsg');
+      const btn = document.getElementById('barcodeLookupBtn');
+      if (!code || code.length < 6) {
+        showToast('Introduce un código de barras válido');
+        return;
+      }
+      if (errEl) errEl.classList.add('hidden');
+      if (btn) {
+        btn.disabled = true;
+        btn.textContent = '...';
+      }
+
+      try {
+        const res = await fetch(`https://world.openfoodfacts.org/api/v2/product/${encodeURIComponent(code)}.json`);
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok || data.status !== 1 || !data.product) {
+          throw new Error(`Producto (${code}) no registrado en Open Food Facts. Puedes usar «Foto con IA» a la tabla nutricional.`);
+        }
+
+        const prod = data.product;
+        const nutr = prod.nutriments || {};
+        const baseName = String(prod.product_name_es || prod.product_name || prod.generic_name || 'Producto escaneado').trim();
+        const brand = String(prod.brands || '').split(',')[0].trim();
+        const fullName = (brand && !normalizeSearchText(baseName).includes(normalizeSearchText(brand))
+          ? `${baseName} (${brand})`
+          : baseName
+        ).slice(0, 65);
+
+        const p100 = round1(Math.max(0, Number(nutr.proteins_100g ?? nutr.proteins ?? 0)));
+        const c100 = round1(Math.max(0, Number(nutr.carbohydrates_100g ?? nutr.carbohydrates ?? 0)));
+        const g100 = round1(Math.max(0, Number(nutr.fat_100g ?? nutr.fat ?? 0)));
+        const rawKcal100 = Number(nutr['energy-kcal_100g'] ?? (nutr.energy_100g ? Number(nutr.energy_100g) / 4.184 : 0));
+        const kcal100 = calcConsistentKcal(p100, c100, g100, rawKcal100);
+
+        let servingGrams = round0(Number(prod.serving_quantity || 0));
+        if (!servingGrams || servingGrams <= 0 || servingGrams > 1000) servingGrams = 100;
+
+        const catTag = Array.isArray(prod.categories_tags) ? prod.categories_tags.join(' ') : (prod.categories || '');
+        const category = normalizeFoodCategory(catTag, fullName, p100, c100, g100);
+        const thumb = prod.image_front_small_url || prod.image_small_url || '';
+
+        stopActiveMediaResources();
+
+        if (targetKey.startsWith('__food__')) {
+          const foodId = targetKey.includes(':') ? targetKey.split(':')[1] : null;
+          window.openFoodEditorModal(foodId || null, {
+            name: fullName,
+            cat: category,
+            defGrams: servingGrams,
+            p: p100,
+            c: c100,
+            g: g100,
+            kcal: kcal100,
+            imagePreview: thumb,
+            badgeText: `EAN ${code} · Valores por 100g`
+          });
+        } else {
+          const f = servingGrams / 100;
+          const pServ = round1(p100 * f);
+          const cServ = round1(c100 * f);
+          const gServ = round1(g100 * f);
+          const kServ = calcConsistentKcal(pServ, cServ, gServ, kcal100 * f);
+          window.openQuickMacroModal(targetKey, {
+            source: 'barcode',
+            name: fullName,
+            category,
+            portionDesc: `100g: ${p100}P·${c100}C·${g100}G`,
+            estimatedGrams: servingGrams,
+            aiRefSummary: `${servingGrams}g (100g: ${p100}P · ${c100}C · ${g100}G · ${kcal100} kcal)`,
+            p: pServ,
+            c: cServ,
+            g: gServ,
+            kcal: kServ,
+            imagePreview: thumb
+          });
+        }
+      } catch (err) {
+        if (errEl) {
+          errEl.textContent = err.message || 'No se pudo consultar Open Food Facts.';
+          errEl.classList.remove('hidden');
+        }
+      } finally {
+        if (btn) {
+          btn.disabled = false;
+          btn.textContent = 'Buscar';
+        }
+      }
+    };
+
+    // ---------------------------------------------------------
+    // OPCIÓN 3: FOTO CON IA (COMPRESIÓN CANVAS + GROQ VISION + CARTA)
     // ---------------------------------------------------------
 
     window._pendingAiImageDataUrl = null;
@@ -2932,6 +4029,11 @@
     window.returnFromGroqSettings = function(returnTarget = '') {
       if (!returnTarget) {
         window.closeModal();
+        return;
+      }
+      if (returnTarget === '__menu__') {
+        if (getGroqApiKey()) window.openMenuAssistantModal();
+        else window.openBalanceChooserModal();
         return;
       }
       if (returnTarget.startsWith('__food__:')) {
@@ -3075,15 +4177,15 @@
           <input id="groqGalleryFileInput" type="file" accept="image/*" class="hidden" onchange="window.handleAiImageSelected(event, '${mealKey}')" />
 
           <div class="grid grid-cols-2 gap-3">
-            <button type="button" onclick="document.getElementById('groqCameraFileInput').click()" class="min-h-[108px] p-4 rounded-2xl bg-[#040B1A] border border-geaYellow/45 hover:bg-geaYellow/10 flex flex-col items-center justify-center gap-2 text-center transition active:scale-[0.98]">
-              <span class="w-12 h-12 rounded-2xl bg-geaYellow text-geaNavy flex items-center justify-center text-xl shadow-md shadow-geaYellow/15">
+            <button type="button" onclick="document.getElementById('groqCameraFileInput').click()" class="min-h-[104px] p-4 rounded-2xl bg-[#040B1A] border border-geaYellow/45 hover:bg-geaYellow/10 flex flex-col items-center justify-center gap-2 text-center transition active:scale-[0.98]">
+              <span class="w-11 h-11 rounded-2xl bg-geaYellow text-geaNavy flex items-center justify-center text-lg shadow-md shadow-geaYellow/15">
                 <i class="fa-solid fa-camera"></i>
               </span>
               <span class="font-extrabold text-xs sm:text-sm text-white">Hacer Foto</span>
             </button>
 
-            <button type="button" onclick="document.getElementById('groqGalleryFileInput').click()" class="min-h-[108px] p-4 rounded-2xl bg-[#040B1A] border border-white/15 hover:border-geaYellow/40 hover:bg-white/[0.04] flex flex-col items-center justify-center gap-2 text-center transition active:scale-[0.98]">
-              <span class="w-12 h-12 rounded-2xl bg-white/10 text-geaYellow flex items-center justify-center text-xl">
+            <button type="button" onclick="document.getElementById('groqGalleryFileInput').click()" class="min-h-[104px] p-4 rounded-2xl bg-[#040B1A] border border-white/15 hover:border-geaYellow/40 hover:bg-white/[0.04] flex flex-col items-center justify-center gap-2 text-center transition active:scale-[0.98]">
+              <span class="w-11 h-11 rounded-2xl bg-white/10 text-geaYellow flex items-center justify-center text-lg">
                 <i class="fa-solid fa-images"></i>
               </span>
               <span class="font-extrabold text-xs sm:text-sm text-white">Elegir de Galería</span>
@@ -3105,9 +4207,22 @@
             </div>
             <button id="aiAnalyzeSubmitBtn" type="button" onclick="window.analyzeSelectedImageWithGroq('${mealKey}')" class="w-full py-3 rounded-xl bg-geaYellow text-geaNavy font-extrabold text-xs sm:text-sm flex items-center justify-center gap-2 active:scale-[0.99] transition disabled:opacity-60">
               <i class="fa-solid fa-wand-magic-sparkles"></i>
-              <span>Analizar Macros con Groq IA</span>
+              <span>Analizar Plato y Desglose con IA</span>
             </button>
           </div>
+
+          <button type="button" onclick="window.openMenuAssistantModal('${mealKey}')" class="w-full p-3 rounded-2xl bg-[#040B1A]/80 border border-white/10 hover:border-geaYellow/40 flex items-center justify-between gap-2 text-left transition active:scale-[0.99]">
+            <div class="flex items-center gap-2.5 min-w-0">
+              <span class="w-8 h-8 rounded-xl bg-sky-500/15 border border-sky-400/30 text-sky-300 flex items-center justify-center shrink-0">
+                <i class="fa-solid fa-book-open text-xs"></i>
+              </span>
+              <div class="min-w-0">
+                <div class="text-xs font-bold text-white truncate">¿Tienes la carta delante? ¿Qué pido?</div>
+                <div class="text-[10.5px] text-slate-400 truncate">Fotografía el menú y te recomiendo según tus macros libres</div>
+              </div>
+            </div>
+            <i class="fa-solid fa-chevron-right text-[10px] text-slate-400 shrink-0"></i>
+          </button>
 
           <p id="aiPhotoErrorMsg" class="hidden p-3 rounded-xl bg-geaRed/15 border border-geaRed/40 text-xs text-red-200 leading-relaxed"></p>
         </div>
@@ -3115,14 +4230,16 @@
       );
     };
 
-    window.handleAiImageSelected = async function(event, _mealKey) {
+    window.handleAiImageSelected = async function(event, modeKey) {
       const file = event.target?.files?.[0];
       if (!file) return;
       const errEl = document.getElementById('aiPhotoErrorMsg');
       if (errEl) errEl.classList.add('hidden');
 
       try {
-        const compressed = await compressImageForGroq(file, 1024, 0.76);
+        const maxSide = modeKey === '__menu__' ? 1400 : 1024;
+        const qual = modeKey === '__menu__' ? 0.82 : 0.76;
+        const compressed = await compressImageForGroq(file, maxSide, qual);
         window._pendingAiImageDataUrl = compressed.dataUrl;
         const panel = document.getElementById('aiPhotoPreviewPanel');
         const imgEl = document.getElementById('aiPhotoPreviewImg');
@@ -3138,7 +4255,7 @@
       }
     };
 
-    async function callGroqVisionPromptOnce(apiKey, model, dataUrl, promptText) {
+    async function callGroqVisionPromptOnce(apiKey, model, dataUrl, promptText, maxTokens = 750) {
       const response = await fetch('https://api.groq.com/openai/v1/chat/completions', {
         method: 'POST',
         headers: {
@@ -3148,14 +4265,16 @@
         body: JSON.stringify({
           model,
           temperature: 0.15,
-          max_completion_tokens: 450,
+          max_completion_tokens: maxTokens,
           messages: [
             {
               role: 'user',
-              content: [
-                { type: 'text', text: promptText },
-                { type: 'image_url', image_url: { url: dataUrl } }
-              ]
+              content: dataUrl
+                ? [
+                    { type: 'text', text: promptText },
+                    { type: 'image_url', image_url: { url: dataUrl } }
+                  ]
+                : promptText
             }
           ]
         })
@@ -3190,7 +4309,7 @@
       }
     }
 
-    async function executeGroqVisionWithFallback(apiKey, dataUrl, promptText) {
+    async function executeGroqVisionWithFallback(apiKey, dataUrl, promptText, maxTokens = 750) {
       const candidateModels = [...new Set([getGroqVisionModel(), ...FALLBACK_GROQ_VISION_MODELS])];
       const tried = new Set();
       let lastError = null;
@@ -3200,7 +4319,7 @@
           if (!modelId || tried.has(modelId)) continue;
           tried.add(modelId);
           try {
-            const output = await callGroqVisionPromptOnce(apiKey, modelId, dataUrl, promptText);
+            const output = await callGroqVisionPromptOnce(apiKey, modelId, dataUrl, promptText, maxTokens);
             try { localStorage.setItem(GROQ_MODEL_STORAGE, modelId); } catch (_) {}
             return output;
           } catch (err) {
@@ -3230,13 +4349,15 @@
     function buildMealVisionPrompt(userHint) {
       const catListStr = FOOD_CATEGORIES.map(c => `"${c}"`).join(', ');
       return [
-        'Eres un nutricionista deportivo experto en estimación visual de raciones y macronutrientes.',
-        'Analiza la comida de la imagen teniendo en cuenta ingredientes visibles, tamaño real de la ración fotografiada y grasas de cocinado/salsas habituales en restaurante.',
+        'Eres un nutricionista deportivo experto en estimación visual de raciones, recetas de restaurante y macronutrientes.',
+        'Analiza la comida de la imagen teniendo en cuenta ingredientes visibles, tamaño real de la ración fotografiada y grasas ocultas habituales de cocinado o aliño (AOVE, mantequilla, aceite en sartén/salsa).',
         userHint ? `Contexto adicional prioritario proporcionado por el usuario: "${userHint}".` : '',
         `Clasifica "category" en una de estas opciones exactas: ${catListStr}.`,
-        'Indica en "portion_desc" QUÉ referencia has estimado (ej. "1 pizza entera", "1 plato mediano de pasta", "2 rebanadas") y en "estimated_grams" el peso total estimado en gramos de esa referencia.',
+        'Indica en "portion_desc" QUÉ referencia has estimado (ej. "1 pizza entera", "1 plato de pasta") y desglosa sus componentes principales en "items" (entre 2 y 6 filas).',
+        'MUY IMPORTANTE: Si es un plato cocinado, salteado, aliñado o de restaurante, incluye SIEMPRE una fila explícita para el aceite o grasa oculta de cocción (ej. {"name": "AOVE / grasa cocinado", "grams": 10, "p": 0, "c": 0, "g": 10, "is_hidden_fat": true}) para que el usuario pueda ajustar o quitar esos gramos si lo cocinó sin aceite.',
+        'La suma de gramos y macros de "items" debe coincidir con el total del plato.',
         'Responde ÚNICAMENTE con un objeto JSON válido (sin texto fuera del JSON ni bloques markdown) con este esquema exacto:',
-        '{"name": "Nombre corto del plato en español", "category": "Platos Preparados", "portion_desc": "1 pizza entera", "estimated_grams": 400, "p": 0, "c": 0, "g": 0, "kcal": 0}'
+        '{"name": "Nombre corto del plato", "category": "Platos Preparados", "portion_desc": "1 plato mediano", "estimated_grams": 360, "p": 32, "c": 75, "g": 22, "items": [{"name": "Pasta cocida", "grams": 220, "p": 11, "c": 55, "g": 1.5, "is_hidden_fat": false}, {"name": "Bacon / guanciale", "grams": 50, "p": 14, "c": 0.5, "g": 12.5, "is_hidden_fat": false}, {"name": "Salsa", "grams": 80, "p": 7, "c": 19.5, "g": 0, "is_hidden_fat": false}, {"name": "AOVE / grasa cocinado", "grams": 10, "p": 0, "c": 0, "g": 8, "is_hidden_fat": true}]}'
       ].filter(Boolean).join('\n');
     }
 
@@ -3263,20 +4384,37 @@
           const obj = JSON.parse(jsonMatch[0]);
           const name = String(obj.name || obj.plato || 'Plato analizado IA').trim().slice(0, 60);
           const portionDesc = String(obj.portion_desc || obj.racion || 'Ración en foto').trim().slice(0, 50);
+          const items = normalizeBreakdownItems(obj.items || []);
+
+          let p = round1(Math.max(0, Number(obj.p ?? obj.protein ?? obj.proteinas ?? 0)));
+          let c = round1(Math.max(0, Number(obj.c ?? obj.carbs ?? obj.carbohidratos ?? 0)));
+          let g = round1(Math.max(0, Number(obj.g ?? obj.fat ?? obj.grasas ?? 0)));
           let estimatedGrams = round0(Number(obj.estimated_grams ?? obj.grams ?? obj.peso_gramos ?? 0));
-          if (!estimatedGrams || estimatedGrams <= 0) {
-            const gMatch = portionDesc.match(/(\d+(?:[.,]\d+)?)\s*(?:g|gr|gramos|ml)\b/i);
-            if (gMatch) estimatedGrams = round0(parseFloat(gMatch[1].replace(',', '.')));
+
+          if (items.length > 0) {
+            let sumGr = 0, sumP = 0, sumC = 0, sumG = 0;
+            items.forEach(bi => {
+              const f = bi.grams / 100;
+              sumGr += bi.grams;
+              sumP += bi.p100 * f;
+              sumC += bi.c100 * f;
+              sumG += bi.g100 * f;
+            });
+            estimatedGrams = Math.max(1, round0(sumGr));
+            p = round1(sumP);
+            c = round1(sumC);
+            g = round1(sumG);
+          } else {
+            if (!estimatedGrams || estimatedGrams <= 0) {
+              const gMatch = portionDesc.match(/(\d+(?:[.,]\d+)?)\s*(?:g|gr|gramos|ml)\b/i);
+              if (gMatch) estimatedGrams = round0(parseFloat(gMatch[1].replace(',', '.')));
+            }
+            if (!estimatedGrams || estimatedGrams <= 0) estimatedGrams = 100;
           }
-          if (!estimatedGrams || estimatedGrams <= 0) estimatedGrams = 100;
 
           const hasGramsInDesc = /\b\d+\s*(?:g|gr|gramos|ml)\b/i.test(portionDesc);
           const aiRefSummary = hasGramsInDesc ? portionDesc : `${portionDesc} (~${estimatedGrams}g)`;
-
-          const p = round1(Math.max(0, Number(obj.p ?? obj.protein ?? obj.proteinas ?? 0)));
-          const c = round1(Math.max(0, Number(obj.c ?? obj.carbs ?? obj.carbohidratos ?? 0)));
-          const g = round1(Math.max(0, Number(obj.g ?? obj.fat ?? obj.grasas ?? 0)));
-          const kcal = round0(Math.max(0, Number(obj.kcal ?? obj.calories ?? (p * 4 + c * 4 + g * 9))));
+          const kcal = calcConsistentKcal(p, c, g, obj.kcal ?? obj.calories ?? 0);
           const factor = estimatedGrams / 100;
           const category = normalizeFoodCategory(obj.category || obj.cat || '', name, p / factor, c / factor, g / factor);
           return {
@@ -3285,6 +4423,7 @@
             portionDesc,
             estimatedGrams,
             aiRefSummary,
+            items,
             p, c, g, kcal
           };
         } catch (_) {}
@@ -3297,10 +4436,11 @@
           portionDesc: 'Ración estimada',
           estimatedGrams: 100,
           aiRefSummary: 'Ración estimada (~100g base)',
+          items: [],
           p: fallback.p,
           c: fallback.c,
           g: fallback.g,
-          kcal: fallback.kcal
+          kcal: calcConsistentKcal(fallback.p, fallback.c, fallback.g, fallback.kcal)
         };
       }
       return null;
@@ -3318,7 +4458,7 @@
           const c = round1(Math.max(0, Number(obj.c ?? obj.carbs ?? obj.carbohidratos ?? 0)));
           const g = round1(Math.max(0, Number(obj.g ?? obj.fat ?? obj.grasas ?? 0)));
           const rawK = Number(obj.kcal ?? obj.calories ?? 0);
-          const kcal = round0(rawK > 0 ? rawK : Math.max(0, p * 4 + c * 4 + g * 9));
+          const kcal = calcConsistentKcal(p, c, g, rawK);
           const rawDef = Number(obj.default_grams ?? obj.defGrams ?? obj.serving_grams ?? 100);
           const defGrams = Math.min(1000, Math.max(5, round0(rawDef > 0 ? rawDef : 100)));
           const cat = normalizeFoodCategory(obj.category || obj.cat, name, p, c, g);
@@ -3339,7 +4479,7 @@
           p: fallback.p,
           c: fallback.c,
           g: fallback.g,
-          kcal: fallback.kcal
+          kcal: calcConsistentKcal(fallback.p, fallback.c, fallback.g, fallback.kcal)
         };
       }
       return null;
@@ -3363,11 +4503,11 @@
       if (errEl) errEl.classList.add('hidden');
       if (btn) {
         btn.disabled = true;
-        btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i><span>Analizando imagen en Groq...</span>';
+        btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i><span>Analizando plato e ingredientes...</span>';
       }
 
       try {
-        const rawOutput = await executeGroqVisionWithFallback(apiKey, dataUrl, buildMealVisionPrompt(userHint));
+        const rawOutput = await executeGroqVisionWithFallback(apiKey, dataUrl, buildMealVisionPrompt(userHint), 800);
         const parsed = parseGroqAiContent(rawOutput);
         if (!parsed) {
           throw new Error('Groq respondió pero no devolvió valores numéricos reconocibles. Prueba añadiendo una breve pista.');
@@ -3387,9 +4527,211 @@
       } finally {
         if (btn) {
           btn.disabled = false;
-          btn.innerHTML = '<i class="fa-solid fa-wand-magic-sparkles"></i><span>Analizar Macros con Groq IA</span>';
+          btn.innerHTML = '<i class="fa-solid fa-wand-magic-sparkles"></i><span>Analizar Plato y Desglose con IA</span>';
         }
       }
+    };
+
+    // ---------------------------------------------------------
+    // ASISTENTE «¿QUÉ PIDO DE LA CARTA?» (GROQ VISION / TEXTO)
+    // ---------------------------------------------------------
+
+    window.openMenuAssistantModal = function(preselectedMealKey = null) {
+      const apiKey = getGroqApiKey();
+      if (!apiKey) {
+        window.openGroqSettingsModal('__menu__');
+        return;
+      }
+      window._pendingAiImageDataUrl = null;
+      const rec = ensureDayRecord(state.currentDate);
+      const phase = getPhaseById(rec.phaseId);
+      const totals = calcDayTotals(rec);
+      const rem = {
+        p: round1(phase.p - totals.p),
+        c: round1(phase.c - totals.c),
+        g: round1(phase.g - totals.g),
+        kcal: round0(phase.kcal - totals.kcal)
+      };
+      const visibleSlots = getMealSlotsForPhase(phase);
+      const defaultMeal = preselectedMealKey && visibleSlots.some(s => s.key === preselectedMealKey)
+        ? preselectedMealKey
+        : (visibleSlots.find(s => !(rec.meals[s.key] || []).length)?.key || 'cena');
+
+      window.openModal(
+        '<i class="fa-solid fa-book-open text-geaYellow mr-1.5"></i> ¿Qué pido de la carta?',
+        `
+        <div class="space-y-3">
+          <div class="flex items-center justify-between">
+            <button type="button" onclick="${preselectedMealKey ? `window.openAiPhotoModal('${escapeHtml(preselectedMealKey)}')` : 'window.openBalanceChooserModal()'}" class="text-[11px] font-bold text-slate-300 hover:text-geaYellow flex items-center gap-1.5">
+              <i class="fa-solid fa-arrow-left text-[10px] text-geaYellow"></i>
+              <span>Volver</span>
+            </button>
+            <span class="text-[10.5px] font-mono text-geaYellow">Presupuesto libre hoy</span>
+          </div>
+
+          <div class="p-2.5 rounded-xl bg-geaYellow/10 border border-geaYellow/30 flex items-center justify-between gap-2">
+            <span class="text-[10.5px] uppercase font-bold text-slate-300">Margen restante:</span>
+            <span class="font-mono text-xs font-extrabold text-geaYellow">${rem.p}P · ${rem.c}C · ${rem.g}G · ${rem.kcal} kcal</span>
+          </div>
+
+          <div>
+            <label class="text-xs text-slate-300 block mb-1">Para qué comida es</label>
+            <select id="menuTargetMealSelect" class="w-full h-10 px-3 rounded-xl bg-[#040B1A] border border-white/15 text-xs text-white focus:border-geaYellow focus:outline-none">
+              ${visibleSlots.map(s => `<option value="${s.key}" ${s.key === defaultMeal ? 'selected' : ''}>${s.label}</option>`).join('')}
+            </select>
+          </div>
+
+          <input id="menuCamInput" type="file" accept="image/*" capture="environment" class="hidden" onchange="window.handleAiImageSelected(event, '__menu__')" />
+          <input id="menuGalInput" type="file" accept="image/*" class="hidden" onchange="window.handleAiImageSelected(event, '__menu__')" />
+
+          <div class="grid grid-cols-2 gap-2.5">
+            <button type="button" onclick="document.getElementById('menuCamInput').click()" class="p-3 rounded-2xl bg-[#040B1A] border border-geaYellow/45 hover:bg-geaYellow/10 flex items-center justify-center gap-2 text-xs font-extrabold text-white active:scale-95">
+              <i class="fa-solid fa-camera text-geaYellow"></i>
+              <span>Foto a la Carta</span>
+            </button>
+            <button type="button" onclick="document.getElementById('menuGalInput').click()" class="p-3 rounded-2xl bg-[#040B1A] border border-white/15 hover:border-geaYellow/40 flex items-center justify-center gap-2 text-xs font-extrabold text-white active:scale-95">
+              <i class="fa-solid fa-images text-geaYellow"></i>
+              <span>De Galería</span>
+            </button>
+          </div>
+
+          <div id="aiPhotoPreviewPanel" class="hidden p-2.5 rounded-xl bg-[#040B1A]/90 border border-geaYellow/30 flex items-center gap-3">
+            <img id="aiPhotoPreviewImg" src="" alt="Carta" class="w-12 h-12 rounded-lg object-cover border border-white/15 shrink-0" />
+            <div class="min-w-0">
+              <div class="text-xs font-bold text-white">Carta cargada lista para leer</div>
+              <div id="aiPhotoCompressionMeta" class="text-[10.5px] font-mono text-geaGreen"></div>
+            </div>
+          </div>
+
+          <div>
+            <label class="text-xs text-slate-300 block mb-1">Contexto opcional o platos escritos</label>
+            <textarea id="menuHintTextarea" rows="3" placeholder="Ej. Me apetece pasta o segundo de carne/pescado, o pega aquí opciones de la carta..." class="w-full min-h-[84px] p-3 rounded-xl bg-[#040B1A] border border-white/15 text-xs leading-relaxed text-white placeholder-slate-500 focus:border-geaYellow focus:outline-none resize-y"></textarea>
+          </div>
+
+          <button id="menuAnalyzeBtn" type="button" onclick="window.analyzeRestaurantMenuWithGroq()" class="w-full py-3 rounded-xl bg-geaYellow text-geaNavy font-extrabold text-xs sm:text-sm flex items-center justify-center gap-2 active:scale-[0.99] transition">
+            <i class="fa-solid fa-wand-magic-sparkles"></i>
+            <span>Recomendar Mejores Platos</span>
+          </button>
+
+          <p id="aiPhotoErrorMsg" class="hidden p-2.5 rounded-xl bg-geaRed/15 border border-geaRed/40 text-xs text-red-200 leading-relaxed"></p>
+          <div id="menuRecommendationsResults" class="space-y-2.5"></div>
+        </div>
+        `
+      );
+    };
+
+    window.analyzeRestaurantMenuWithGroq = async function() {
+      const apiKey = getGroqApiKey();
+      const dataUrl = window._pendingAiImageDataUrl;
+      const hint = (document.getElementById('menuHintTextarea')?.value || '').trim();
+      const errEl = document.getElementById('aiPhotoErrorMsg');
+      const resEl = document.getElementById('menuRecommendationsResults');
+      const btn = document.getElementById('menuAnalyzeBtn');
+
+      if (!dataUrl && !hint) {
+        showToast('Haz una foto a la carta o escribe las opciones');
+        return;
+      }
+      if (errEl) errEl.classList.add('hidden');
+      if (btn) {
+        btn.disabled = true;
+        btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i><span>Analizando carta contra tus macros...</span>';
+      }
+
+      const rec = ensureDayRecord(state.currentDate);
+      const phase = getPhaseById(rec.phaseId);
+      const totals = calcDayTotals(rec);
+      const remP = Math.max(0, round1(phase.p - totals.p));
+      const remC = Math.max(0, round1(phase.c - totals.c));
+      const remG = Math.max(0, round1(phase.g - totals.g));
+      const remK = Math.max(0, round0(phase.kcal - totals.kcal));
+
+      const prompt = [
+        'Eres un nutricionista deportivo experto ayudando a un atleta a elegir en un restaurante.',
+        `Macros pendientes del usuario para terminar el día cuadrando objetivo (${phase.name}): Proteína restante = ${remP}g, Carbohidratos restantes = ${remC}g, Grasas restantes (FACTOR LIMITANTE ESTRICTO) = ${remG}g, Calorías restantes = ${remK} kcal.`,
+        hint ? `Preferencias o texto de carta del usuario: "${hint}".` : '',
+        'Analiza los platos disponibles y selecciona LAS 3 MEJORES OPCIONES que aporten buena proteína, aprovechen los carbohidratos disponibles y NO revienten el techo de grasas restantes (incluyendo grasas de cocinado/AOVE).',
+        'Responde ÚNICAMENTE con un JSON válido (sin markdown) con este esquema exacto:',
+        '{"options": [{"name": "Nombre del plato en la carta", "estimated_grams": 350, "p": 42, "c": 65, "g": 16, "tip": "Consejo breve (ej. pedir salsa aparte) y por qué encaja", "items": [{"name": "Ingrediente 1", "grams": 200, "p": 35, "c": 0, "g": 6, "is_hidden_fat": false}, {"name": "AOVE / cocinado", "grams": 10, "p": 0, "c": 0, "g": 10, "is_hidden_fat": true}]}]}'
+      ].filter(Boolean).join('\n');
+
+      try {
+        const raw = dataUrl
+          ? await executeGroqVisionWithFallback(apiKey, dataUrl, prompt, 1000)
+          : await callGroqTextJson(apiKey, prompt);
+
+        const cleaned = String(raw).replace(/```json|```/gi, '').trim();
+        const m = cleaned.match(/\{[\s\S]*\}/);
+        if (!m) throw new Error('No se pudo leer la recomendación en JSON.');
+        const parsed = JSON.parse(m[0]);
+        const options = Array.isArray(parsed.options) ? parsed.options.slice(0, 4) : [];
+        if (!options.length) throw new Error('No se detectaron platos claros en la imagen. Intenta fotografiar más de cerca la sección.');
+
+        window._menuAiOptions = options.map(opt => {
+          const items = normalizeBreakdownItems(opt.items || []);
+          let p = round1(Math.max(0, Number(opt.p || 0)));
+          let c = round1(Math.max(0, Number(opt.c || 0)));
+          let g = round1(Math.max(0, Number(opt.g || 0)));
+          let grams = Math.max(50, round0(Number(opt.estimated_grams || 320)));
+          if (items.length > 0) {
+            grams = Math.max(1, round0(items.reduce((s, x) => s + x.grams, 0)));
+            p = round1(items.reduce((s, x) => s + x.p100 * (x.grams / 100), 0));
+            c = round1(items.reduce((s, x) => s + x.c100 * (x.grams / 100), 0));
+            g = round1(items.reduce((s, x) => s + x.g100 * (x.grams / 100), 0));
+          }
+          const kcal = calcConsistentKcal(p, c, g);
+          return {
+            name: String(opt.name || 'Opción recomendada').slice(0, 60),
+            estimatedGrams: grams,
+            portionDesc: `Ración restaurante (~${grams}g)`,
+            aiRefSummary: `Carta IA (~${grams}g)`,
+            p, c, g, kcal,
+            tip: String(opt.tip || '').trim(),
+            items
+          };
+        });
+
+        if (resEl) {
+          resEl.innerHTML = window._menuAiOptions.map((opt, i) => `
+            <div class="p-3 rounded-2xl bg-[#040B1A] border border-geaYellow/35 space-y-2">
+              <div class="flex items-start justify-between gap-2">
+                <div class="min-w-0">
+                  <span class="text-[10px] uppercase tracking-wider font-extrabold text-geaGreen">Top ${i + 1} recomendado</span>
+                  <h4 class="font-extrabold text-xs sm:text-sm text-white leading-snug mt-0.5">${escapeHtml(opt.name)}</h4>
+                </div>
+                <span class="font-mono text-xs font-extrabold text-geaYellow shrink-0">${opt.kcal} kcal</span>
+              </div>
+              <div class="font-mono text-[11px] text-slate-200 bg-white/[0.04] px-2.5 py-1.5 rounded-lg">
+                ${opt.p}g P · ${opt.c}g C · <span class="${opt.g > remG ? 'text-geaRed font-bold' : 'text-geaYellow'}">${opt.g}g G</span> <span class="text-slate-400">(~${opt.estimatedGrams}g)</span>
+              </div>
+              ${opt.tip ? `<p class="text-[11px] text-slate-300 leading-snug">${escapeHtml(opt.tip)}</p>` : ''}
+              <button type="button" onclick="window.selectMenuRecommendation(${i})" class="w-full py-2 rounded-xl bg-geaYellow text-geaNavy font-extrabold text-xs active:scale-95">
+                Elegir y revisar plato
+              </button>
+            </div>
+          `).join('');
+        }
+      } catch (err) {
+        if (errEl) {
+          errEl.textContent = `Error analizando carta: ${err.message || 'Inténtalo de nuevo.'}`;
+          errEl.classList.remove('hidden');
+        }
+      } finally {
+        if (btn) {
+          btn.disabled = false;
+          btn.innerHTML = '<i class="fa-solid fa-wand-magic-sparkles"></i><span>Recomendar Mejores Platos</span>';
+        }
+      }
+    };
+
+    window.selectMenuRecommendation = function(idx) {
+      const opt = window._menuAiOptions?.[idx];
+      if (!opt) return;
+      const mealKey = document.getElementById('menuTargetMealSelect')?.value || 'cena';
+      window.openQuickMacroModal(mealKey, {
+        ...opt,
+        source: 'ai'
+      });
     };
 
     // ---------------------------------------------------------
@@ -3406,15 +4748,23 @@
         const curGrams = round1(Math.max(1, Number(item.grams || 100)));
         const baseGrams = round1(Math.max(1, Number(item.baseGrams || curGrams)));
         const refInfo = item.aiRefSummary || (item.portionDesc && item.portionDesc !== 'Foto IA' && item.portionDesc !== 'Entrada rápida' ? item.portionDesc : '');
+        const consistentKcal = calcConsistentKcal(m.p, m.c, m.g, m.kcal);
 
         window._editQuickState = {
           baseGrams,
           p100: Number(item.p100 || 0),
           c100: Number(item.c100 || 0),
           g100: Number(item.g100 || 0),
-          kcal100: Number(item.kcal100 || 0),
+          kcal100: Number((consistentKcal / (curGrams / 100)).toFixed(4)),
           customKcal: false
         };
+
+        const breakdownNote = Array.isArray(item.breakdown) && item.breakdown.length
+          ? `<div class="p-2.5 rounded-xl bg-[#040B1A]/80 border border-white/10 text-[11px] text-slate-300 space-y-1">
+               <div class="text-[10px] uppercase font-bold text-slate-400">Ingredientes incluidos</div>
+               <div>${item.breakdown.map(b => `${escapeHtml(b.name)} (${b.grams}g)`).join(' + ')}</div>
+             </div>`
+          : '';
 
         window.openModal(
           `Editar Entrada · <span class="text-geaYellow">${escapeHtml(item.name)}</span>`,
@@ -3422,9 +4772,10 @@
           <div class="space-y-3">
             ${refInfo ? `
               <div class="p-2.5 rounded-xl bg-[#040B1A] border border-geaYellow/35 text-xs text-slate-300">
-                Referencia original IA: <strong class="text-geaYellow">${escapeHtml(refInfo)}</strong>
+                Referencia: <strong class="text-geaYellow">${escapeHtml(refInfo)}</strong>
               </div>
             ` : ''}
+            ${breakdownNote}
             <div>
               <label class="text-xs text-slate-300 block mb-1">Plato / Alimento</label>
               <input id="editQuickName" type="text" value="${escapeHtml(item.name)}" class="w-full h-10 px-3 rounded-xl bg-[#040B1A] border border-white/15 text-xs text-white focus:border-geaYellow focus:outline-none" />
@@ -3456,7 +4807,7 @@
               </div>
               <div>
                 <label class="text-[11px] text-geaYellow block mb-1">Kcal</label>
-                <input id="editQuickKcal" oninput="window.autoCalcEditQuickKcal(true)" type="number" step="1" value="${m.kcal}" class="w-full h-10 px-2 rounded-xl bg-[#040B1A] border border-geaYellow/45 text-center font-mono text-xs font-bold text-geaYellow" />
+                <input id="editQuickKcal" oninput="window.autoCalcEditQuickKcal(true)" type="number" step="1" value="${consistentKcal}" class="w-full h-10 px-2 rounded-xl bg-[#040B1A] border border-geaYellow/45 text-center font-mono text-xs font-bold text-geaYellow" />
               </div>
             </div>
             <div class="flex gap-2">
@@ -3510,7 +4861,7 @@
       const nextP = round1(st.p100 * factor);
       const nextC = round1(st.c100 * factor);
       const nextG = round1(st.g100 * factor);
-      const nextK = st.customKcal ? round0(st.kcal100 * factor) : Math.round(nextP * 4 + nextC * 4 + nextG * 9);
+      const nextK = st.customKcal ? round0(st.kcal100 * factor) : calcConsistentKcal(nextP, nextC, nextG);
       document.getElementById('editQuickP').value = nextP;
       document.getElementById('editQuickC').value = nextC;
       document.getElementById('editQuickG').value = nextG;
@@ -3523,9 +4874,9 @@
       const g = Math.max(0, Number(document.getElementById('editQuickG')?.value || 0));
       const kcalEl = document.getElementById('editQuickKcal');
       if (kcalEl && !keepCustomKcal) {
-        kcalEl.value = Math.round(p * 4 + c * 4 + g * 9);
+        kcalEl.value = calcConsistentKcal(p, c, g);
       }
-      const k = Math.max(0, Number(kcalEl?.value || Math.round(p * 4 + c * 4 + g * 9)));
+      const k = Math.max(0, Number(kcalEl?.value || calcConsistentKcal(p, c, g)));
       const grams = Math.max(0, Number(document.getElementById('editQuickGrams')?.value || 0));
       if (window._editQuickState) {
         window._editQuickState.customKcal = !!keepCustomKcal;
@@ -3551,7 +4902,10 @@
       const p = round1(Math.max(0, Number(document.getElementById('editQuickP')?.value || 0)));
       const c = round1(Math.max(0, Number(document.getElementById('editQuickC')?.value || 0)));
       const g = round1(Math.max(0, Number(document.getElementById('editQuickG')?.value || 0)));
-      const kcal = round0(Math.max(0, Number(document.getElementById('editQuickKcal')?.value || (p * 4 + c * 4 + g * 9))));
+      const rawK = document.getElementById('editQuickKcal')?.value;
+      const kcal = window._editQuickState?.customKcal
+        ? round0(Math.max(0, Number(rawK || 0)))
+        : calcConsistentKcal(p, c, g, rawK);
       const factor = grams / 100;
 
       rec.meals[mealKey][idx] = {
@@ -3606,30 +4960,49 @@
     // =========================================================
 
     window.openBalanceChooserModal = function() {
+      const rec = ensureDayRecord(state.currentDate);
+      const phase = getPhaseById(rec.phaseId);
+      const periLabel = phase.isRest ? 'Toma de cuadre en Merienda' : 'Plan Pre + Post entrenamiento';
+      const periDesc = phase.isRest
+        ? 'Calcula una merienda exacta con tu despensa respetando el techo de grasas del día de descanso.'
+        : 'Reparte crema de arroz, fruta, grasas y proteína entre Pre y Post-entreno.';
+
       window.openModal(
         '<i class="fa-solid fa-wand-magic-sparkles text-geaYellow mr-1.5"></i> ¿Qué quieres cuadrar?',
         `
-        <div class="grid gap-3">
-          <button onclick="window.openGeneralBalanceModal()" class="p-4 rounded-2xl text-left bg-[#040B1A] border border-geaYellow/40 hover:bg-geaYellow/10 transition active:scale-[0.99]">
+        <div class="grid gap-2.5">
+          <button onclick="window.openGeneralBalanceModal()" class="p-3.5 rounded-2xl text-left bg-[#040B1A] border border-geaYellow/40 hover:bg-geaYellow/10 transition active:scale-[0.99]">
             <div class="flex items-start gap-3">
               <span class="w-10 h-10 rounded-xl bg-geaYellow text-geaNavy flex items-center justify-center shrink-0">
                 <i class="fa-solid fa-scale-balanced"></i>
               </span>
               <div>
                 <div class="font-extrabold text-sm text-white">Cuadre general del día</div>
-                <p class="text-[11px] text-slate-400 mt-1 leading-relaxed">Varias combinaciones de tu despensa para acercarte a lo que te falta de proteína, carbohidratos y grasas.</p>
+                <p class="text-[11px] text-slate-400 mt-0.5 leading-relaxed">Combinaciones de tu despensa para clavar proteína, carbohidratos y grasas restantes.</p>
               </div>
             </div>
           </button>
 
-          <button onclick="window.openAutocuadreModal()" class="p-4 rounded-2xl text-left bg-[#040B1A] border border-white/15 hover:border-geaYellow/40 hover:bg-white/5 transition active:scale-[0.99]">
+          <button onclick="window.openMenuAssistantModal()" class="p-3.5 rounded-2xl text-left bg-[#040B1A] border border-sky-400/35 hover:border-geaYellow/50 hover:bg-white/[0.04] transition active:scale-[0.99]">
             <div class="flex items-start gap-3">
-              <span class="w-10 h-10 rounded-xl bg-white/10 text-geaYellow flex items-center justify-center shrink-0">
-                <i class="fa-solid fa-dumbbell"></i>
+              <span class="w-10 h-10 rounded-xl bg-sky-500/15 border border-sky-400/30 text-sky-300 flex items-center justify-center shrink-0">
+                <i class="fa-solid fa-book-open"></i>
               </span>
               <div>
-                <div class="font-extrabold text-sm text-white">Plan Pre + Post entrenamiento</div>
-                <p class="text-[11px] text-slate-400 mt-1 leading-relaxed">Reparte crema de arroz, fruta, grasas y proteína entre ambas ventanas según el tipo de día.</p>
+                <div class="font-extrabold text-sm text-white">¿Qué pido de la carta? (IA)</div>
+                <p class="text-[11px] text-slate-400 mt-0.5 leading-relaxed">Fotografía la carta de un restaurante y recibe los 3 platos que mejor cuadran hoy.</p>
+              </div>
+            </div>
+          </button>
+
+          <button onclick="window.openAutocuadreModal()" class="p-3.5 rounded-2xl text-left bg-[#040B1A] border border-white/15 hover:border-geaYellow/40 hover:bg-white/5 transition active:scale-[0.99]">
+            <div class="flex items-start gap-3">
+              <span class="w-10 h-10 rounded-xl bg-white/10 text-geaYellow flex items-center justify-center shrink-0">
+                <i class="fa-solid ${phase.isRest ? 'fa-apple-whole' : 'fa-dumbbell'}"></i>
+              </span>
+              <div>
+                <div class="font-extrabold text-sm text-white">${periLabel}</div>
+                <p class="text-[11px] text-slate-400 mt-0.5 leading-relaxed">${periDesc}</p>
               </div>
             </div>
           </button>
@@ -3790,7 +5163,8 @@
 
       const suggestions = getGeneralBalanceSuggestions(remaining);
       window._generalBalanceSuggestions = suggestions;
-      const defaultMeal = MEAL_SLOTS.find(slot => !(rec.meals[slot.key] || []).length)?.key || 'cena';
+      const visibleSlots = getMealSlotsForPhase(phase);
+      const defaultMeal = visibleSlots.find(slot => !(rec.meals[slot.key] || []).length)?.key || 'cena';
 
       const suggestionsHtml = suggestions.length
         ? suggestions.map((suggestion, index) => {
@@ -3824,7 +5198,7 @@
           <div>
             <label class="text-xs text-slate-300 block mb-1">Añadir a</label>
             <select id="generalBalanceMeal" class="w-full px-3 py-2.5 rounded-xl bg-[#040B1A] border border-white/15 text-xs text-white">
-              ${MEAL_SLOTS.map(slot => `<option value="${slot.key}" ${slot.key === defaultMeal ? 'selected' : ''}>${slot.label}</option>`).join('')}
+              ${visibleSlots.map(slot => `<option value="${slot.key}" ${slot.key === defaultMeal ? 'selected' : ''}>${slot.label}</option>`).join('')}
             </select>
           </div>
           <div class="space-y-2.5">${suggestionsHtml}</div>
@@ -3983,11 +5357,11 @@
             ${renderPlanList(prePlan)}
           </div>` : ''}
           <div class="p-3 rounded-xl bg-[#040B1A] border border-white/10 space-y-1">
-            <h4 class="text-xs font-extrabold text-geaYellow mb-1">Post-entreno</h4>
+            <h4 class="text-xs font-extrabold text-geaYellow mb-1">${phase.isRest ? 'Merienda' : 'Post-entreno'}</h4>
             ${renderPlanList(postPlan)}
           </div>
           <button onclick="window.applyAutocuadre()" class="w-full py-3 rounded-xl bg-geaYellow text-geaNavy font-extrabold text-xs sm:text-sm">
-            Aplicar en Pre-entreno y Post-entreno
+            ${phase.isRest ? 'Aplicar en Merienda' : 'Aplicar en Pre-entreno y Post-entreno'}
           </button>
         </div>
         `
@@ -3997,6 +5371,7 @@
     window.applyAutocuadre = function() {
       if (!window._pendingAutocuadre) return;
       const rec = ensureDayRecord(state.currentDate);
+      const phase = getPhaseById(rec.phaseId);
       const buildEntries = (list) => list.map(item => ({
         uid: crypto.randomUUID(),
         foodId: item.food.id,
@@ -4008,15 +5383,22 @@
         kcal100: item.food.kcal
       }));
 
-      rec.meals.pre = buildEntries(window._pendingAutocuadre.prePlan);
-      rec.meals.post = buildEntries(window._pendingAutocuadre.postPlan);
-      state.collapsedMeals.pre = false;
-      state.collapsedMeals.post = false;
+      if (phase.isRest) {
+        rec.meals.merienda = buildEntries(window._pendingAutocuadre.postPlan);
+        rec.meals.pre = [];
+        rec.meals.post = [];
+        state.collapsedMeals.merienda = false;
+      } else {
+        rec.meals.pre = buildEntries(window._pendingAutocuadre.prePlan);
+        rec.meals.post = buildEntries(window._pendingAutocuadre.postPlan);
+        state.collapsedMeals.pre = false;
+        state.collapsedMeals.post = false;
+      }
 
       window.closeModal();
       scheduleSave('logs');
       renderHoy();
-      showToast('Pre-entreno y Post-entreno actualizados');
+      showToast(phase.isRest ? 'Merienda actualizada' : 'Pre-entreno y Post-entreno actualizados');
     };
 
     // =========================================================
@@ -4120,18 +5502,15 @@
           : (existing ? 'Editar Alimento' : 'Nuevo Alimento (Valores por 100g)'),
         `
         <div class="space-y-3">
-          ${aiPrefill?.imagePreview ? `
+          ${(aiPrefill?.imagePreview || aiPrefill?.badgeText) ? `
             <div class="p-2.5 rounded-2xl bg-[#040B1A] border border-geaYellow/35 flex items-center justify-between gap-3">
               <div class="flex items-center gap-3 min-w-0">
-                <img src="${aiPrefill.imagePreview}" alt="Alimento" class="w-12 h-12 rounded-xl object-cover shrink-0 border border-white/10" />
+                ${aiPrefill?.imagePreview ? `<img src="${aiPrefill.imagePreview}" alt="Alimento" class="w-12 h-12 rounded-xl object-cover shrink-0 border border-white/10" />` : ''}
                 <div class="min-w-0">
-                  <div class="text-[10.5px] uppercase tracking-wider font-bold text-geaYellow">Groq Vision · Precargado / 100g</div>
-                  <p class="text-[11.5px] text-slate-300 leading-snug mt-0.5">Revisa los valores y pulsa Guardar.</p>
+                  <div class="text-[10.5px] uppercase tracking-wider font-bold text-geaYellow">${escapeHtml(aiPrefill.badgeText || 'Groq Vision · Precargado / 100g')}</div>
+                  <p class="text-[11.5px] text-slate-300 leading-snug mt-0.5">Revisa los valores por 100g y pulsa Guardar.</p>
                 </div>
               </div>
-              <button type="button" onclick="window.openFoodAiPhotoModal('${existingIdStr}')" class="px-2.5 py-1.5 rounded-xl bg-white/10 hover:bg-white/15 text-[11px] font-bold text-geaYellow shrink-0 active:scale-95">
-                Repetir
-              </button>
             </div>
           ` : ''}
 
@@ -4174,19 +5553,34 @@
           </button>
 
           <div class="pt-2.5 border-t border-white/10 space-y-2">
-            <div class="text-[10.5px] uppercase tracking-wider font-bold text-slate-400 text-center">O autocompletar con IA</div>
-            <button type="button" onclick="window.launchFoodAiFromEditor('${existingIdStr}')" class="w-full p-3.5 rounded-2xl text-left bg-[#040B1A] border border-geaYellow/35 hover:border-geaYellow hover:bg-geaYellow/[0.06] flex items-center justify-between gap-3 transition active:scale-[0.99]">
-              <div class="flex items-center gap-3 min-w-0">
-                <span class="w-11 h-11 rounded-2xl bg-geaYellow/15 border border-geaYellow/40 text-geaYellow flex items-center justify-center text-lg shrink-0">
-                  <i class="fa-solid fa-camera"></i>
-                </span>
-                <div class="min-w-0">
-                  <div class="font-extrabold text-sm text-white leading-tight">Foto con IA</div>
-                  <p class="text-[11px] text-slate-400 mt-0.5 leading-snug">Cámara o galería · Precarga macros por 100g</p>
+            <div class="text-[10.5px] uppercase tracking-wider font-bold text-slate-400 text-center">O autocompletar producto / etiqueta</div>
+            <div class="grid grid-cols-2 gap-2.5">
+              <button type="button" onclick="window.launchFoodAiFromEditor('${existingIdStr}')" class="p-3 rounded-2xl text-left bg-[#040B1A] border border-geaYellow/35 hover:border-geaYellow hover:bg-geaYellow/[0.06] flex flex-col justify-between gap-2 transition active:scale-[0.98]">
+                <div class="flex items-center justify-between w-full">
+                  <span class="w-10 h-10 rounded-xl bg-geaYellow/15 border border-geaYellow/40 text-geaYellow flex items-center justify-center text-base">
+                    <i class="fa-solid fa-camera"></i>
+                  </span>
+                  <span class="text-[9px] font-mono px-1.5 py-0.5 rounded ${hasGroq ? 'bg-geaGreen/15 text-geaGreen border border-geaGreen/30' : 'bg-white/10 text-slate-300'}">${hasGroq ? 'Groq OK' : 'Config'}</span>
                 </div>
-              </div>
-              <span class="text-[9.5px] font-mono px-2 py-0.5 rounded-md shrink-0 ${hasGroq ? 'bg-geaGreen/15 text-geaGreen border border-geaGreen/30' : 'bg-white/10 text-slate-300'}">${hasGroq ? 'Groq OK' : 'Config'}</span>
-            </button>
+                <div>
+                  <div class="font-extrabold text-xs sm:text-sm text-white leading-tight">Foto con IA</div>
+                  <p class="text-[10.5px] text-slate-400 mt-0.5 leading-snug">Etiqueta o alimento</p>
+                </div>
+              </button>
+
+              <button type="button" onclick="window.openBarcodeScannerModal('__food__:${existingIdStr}')" class="p-3 rounded-2xl text-left bg-[#040B1A] border border-white/15 hover:border-geaYellow/40 hover:bg-white/[0.04] flex flex-col justify-between gap-2 transition active:scale-[0.98]">
+                <div class="flex items-center justify-between w-full">
+                  <span class="w-10 h-10 rounded-xl bg-purple-500/15 border border-purple-400/35 text-purple-300 flex items-center justify-center text-base">
+                    <i class="fa-solid fa-barcode"></i>
+                  </span>
+                  <span class="text-[9px] font-mono px-1.5 py-0.5 rounded bg-white/10 text-slate-300">EAN</span>
+                </div>
+                <div>
+                  <div class="font-extrabold text-xs sm:text-sm text-white leading-tight">Barcode</div>
+                  <p class="text-[10.5px] text-slate-400 mt-0.5 leading-snug">Open Food Facts</p>
+                </div>
+              </button>
+            </div>
           </div>
         </div>
         `
@@ -4594,10 +5988,33 @@
         .filter(x => x.totals.kcal > 0)
         .sort((a, b) => b.date.localeCompare(a.date));
 
-      const last7 = loggedEntries.slice(0, 7);
       const last30 = loggedEntries.slice(0, 30);
 
-      const avgKcal7 = last7.length ? Math.round(last7.reduce((s, x) => s + x.totals.kcal, 0) / last7.length) : 0;
+      // Semana natural (Lunes a Domingo) de la fecha seleccionada en Calendario
+      const refIso = state.calendarSelectedDate || getLocalISODate();
+      const [ry, rm, rd] = refIso.split('-').map(Number);
+      const refDt = new Date(ry, rm - 1, rd);
+      const dayOfWk = (refDt.getDay() + 6) % 7; // 0 = Lun .. 6 = Dom
+      const monDt = new Date(ry, rm - 1, rd - dayOfWk);
+      const sunDt = new Date(ry, rm - 1, rd - dayOfWk + 6);
+      const monIso = getLocalISODate(monDt);
+      const sunIso = getLocalISODate(sunDt);
+
+      const weekEntries = loggedEntries.filter(x => x.date >= monIso && x.date <= sunIso);
+      const avgWeekKcal = weekEntries.length
+        ? Math.round(weekEntries.reduce((s, x) => s + x.totals.kcal, 0) / weekEntries.length)
+        : 0;
+      const weekNetBag = weekEntries.reduce((s, x) => s + (x.totals.kcal - (x.phase?.kcal || 0)), 0);
+      const bagSign = weekNetBag > 0 ? '+' : '';
+      const bagColor = !weekEntries.length
+        ? 'text-slate-400'
+        : Math.abs(weekNetBag) <= 350 * Math.max(1, weekEntries.length / 3)
+        ? 'text-geaGreen'
+        : weekNetBag > 0
+        ? 'text-geaAmber'
+        : 'text-sky-300';
+      const weekRangeShort = `${String(monDt.getDate()).padStart(2, '0')}/${String(monDt.getMonth() + 1).padStart(2, '0')}–${String(sunDt.getDate()).padStart(2, '0')}/${String(sunDt.getMonth() + 1).padStart(2, '0')}`;
+
       const greenDays30 = last30.filter(x => {
         const pctK = (x.totals.kcal / x.phase.kcal) * 100;
         const pctG = (x.totals.g / x.phase.g) * 100;
@@ -4613,18 +6030,23 @@
         }))
         .filter(item => item.ph.isActive !== false || item.cnt > 0)
         .map(item => `${item.cnt}${escapeHtml(item.code)}`)
-        .join(' · ');
+        .join('·');
 
       document.getElementById('calendarStatsPanel').innerHTML = `
-        <div class="gea-card rounded-2xl p-3">
-          <div class="text-[11px] uppercase tracking-wider font-bold text-slate-400">Media 7 reg.</div>
-          <div class="font-mono text-lg font-extrabold text-geaYellow mt-0.5">${avgKcal7 || '—'} <span class="text-xs font-normal text-slate-300">kcal</span></div>
-          <div class="text-[11px] text-slate-400 mt-0.5">${last30.length} días auditados (30d)</div>
+        <div class="gea-card rounded-2xl p-2.5 min-w-0">
+          <div class="text-[10px] uppercase tracking-wider font-bold text-slate-400 truncate">Media Sem.</div>
+          <div class="font-mono text-sm sm:text-base font-extrabold text-geaYellow mt-0.5 truncate">${avgWeekKcal || '—'} <span class="text-[10px] font-normal text-slate-300">kcal</span></div>
+          <div class="text-[10px] font-mono text-slate-400 mt-0.5 truncate">${weekEntries.length}/7d (${weekRangeShort})</div>
         </div>
-        <div class="gea-card rounded-2xl p-3">
-          <div class="text-[11px] uppercase tracking-wider font-bold text-slate-400">Precisión Verde</div>
-          <div class="font-mono text-lg font-extrabold text-geaGreen mt-0.5">${greenRate}% <span class="text-xs font-normal text-slate-300">en rango</span></div>
-          <div class="text-[11px] font-mono text-slate-300 mt-0.5 truncate">${phaseBreakdown || '—'}</div>
+        <div class="gea-card rounded-2xl p-2.5 min-w-0">
+          <div class="text-[10px] uppercase tracking-wider font-bold text-slate-400 truncate">Bolsa Sem.</div>
+          <div class="font-mono text-sm sm:text-base font-extrabold ${bagColor} mt-0.5 truncate">${weekEntries.length ? `${bagSign}${weekNetBag}` : '—'} <span class="text-[10px] font-normal text-slate-300">kcal</span></div>
+          <div class="text-[10px] text-slate-400 mt-0.5 truncate">${weekEntries.length ? (weekNetBag >= 0 ? 'Superávit neto' : 'Déficit neto') : 'Sin reg. sem.'}</div>
+        </div>
+        <div class="gea-card rounded-2xl p-2.5 min-w-0">
+          <div class="text-[10px] uppercase tracking-wider font-bold text-slate-400 truncate">Precisión 30d</div>
+          <div class="font-mono text-sm sm:text-base font-extrabold text-geaGreen mt-0.5 truncate">${greenRate}% <span class="text-[10px] font-normal text-slate-300">ok</span></div>
+          <div class="text-[10px] font-mono text-slate-300 mt-0.5 truncate">${phaseBreakdown || `${last30.length}d`}</div>
         </div>
       `;
 
@@ -4897,10 +6319,18 @@
         index === 0 || Math.abs(xScale(item.date) - xScale(all[index - 1].date)) > 62
       );
 
+      const alpha = 0.35;
+      let emaVal = sorted[0].weight;
+      const trendSeries = sorted.map((s, i) => {
+        emaVal = i === 0 ? s.weight : (alpha * s.weight + (1 - alpha) * emaVal);
+        return { date: s.date, trend: round1(emaVal) };
+      });
+      const trendPts = trendSeries.map(t => `${xScale(t.date).toFixed(1)},${yScale(t.trend).toFixed(1)}`).join(' ');
+
       const pts = sorted.map(s => `${xScale(s.date).toFixed(1)},${yScale(s.weight).toFixed(1)}`).join(' ');
-      const dots = sorted.map(s => `
+      const dots = sorted.map((s, i) => `
         <circle cx="${xScale(s.date).toFixed(1)}" cy="${yScale(s.weight).toFixed(1)}" r="3.5" fill="#ffd100" stroke="#001842" stroke-width="1.5">
-          <title>${formatDateDDMMYYYY(s.date)}: ${s.weight} kg (${normalizeWeightPhase(s.phase)})</title>
+          <title>${formatDateDDMMYYYY(s.date)}: ${s.weight} kg · Tendencia: ${trendSeries[i].trend} kg (${normalizeWeightPhase(s.phase)})</title>
         </circle>
       `).join('');
 
@@ -4911,7 +6341,10 @@
             <line x1="${xGoal1}" y1="${yGoal1}" x2="${xGoal2}" y2="${yGoal2}" stroke="#38BDF8" stroke-width="1.5" stroke-dasharray="5,4" />
             <circle cx="${xGoal2}" cy="${yGoal2}" r="4" fill="#38BDF8" />
           ` : ''}
-          <polyline fill="none" stroke="#ffd100" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" points="${pts}" />
+          ${sorted.length > 1 ? `
+            <polyline fill="none" stroke="#10B981" stroke-width="2.3" stroke-opacity="0.95" stroke-linecap="round" stroke-linejoin="round" points="${trendPts}" />
+          ` : ''}
+          <polyline fill="none" stroke="#ffd100" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" points="${pts}" />
           ${dots}
           ${xAxisDates.map(item => `
             <text x="${xScale(item.date)}" y="${H - 8}" text-anchor="${item.align}" fill="${item.color}" font-size="9" font-family="Inter">
