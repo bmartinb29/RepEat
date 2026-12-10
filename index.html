@@ -888,6 +888,10 @@
       roadmap: [],
       phases: [],
       foods: [],
+      basicFoods: [],
+      hiddenBasics: [],
+      basicGrams: {},
+      showHiddenBasics: false,
       packs: [],
       weights: [],
       supplements: [],
@@ -899,6 +903,10 @@
     function clearMemoryState() {
       state.phases = [];
       state.foods = [];
+      state.basicFoods = [];
+      state.hiddenBasics = [];
+      state.basicGrams = {};
+      state.showHiddenBasics = false;
       state.packs = [];
       state.weights = [];
       state.supplements = [];
@@ -908,6 +916,45 @@
       state.weightPlan = null;
       state.roadmap = [];
       state.days = {};
+    }
+
+    function getEffectiveBasicFoods(includeHidden = false) {
+      const hiddenSet = new Set(state.hiddenBasics || []);
+      return (state.basicFoods || [])
+        .map(b => {
+          const customG = Number(state.basicGrams?.[b.id]);
+          const hasCustomG = Number.isFinite(customG) && customG > 0;
+          return {
+            ...b,
+            isBasic: true,
+            baseDefGrams: b.defGrams,
+            defGrams: hasCustomG ? customG : b.defGrams,
+            isHidden: hiddenSet.has(b.id)
+          };
+        })
+        .filter(b => includeHidden || !b.isHidden);
+    }
+
+    function getAllVisibleFoods() {
+      return sortByNameES([...state.foods, ...getEffectiveBasicFoods(false)]);
+    }
+
+    function findFoodById(foodId) {
+      if (!foodId) return null;
+      const custom = state.foods.find(f => f.id === foodId);
+      if (custom) return custom;
+      return getEffectiveBasicFoods(true).find(b => b.id === foodId) || null;
+    }
+
+    function rememberBasicFoodGrams(foodId, grams) {
+      const base = state.basicFoods.find(b => b.id === foodId);
+      if (!base) return;
+      const g = round1(Number(grams || 0));
+      if (!Number.isFinite(g) || g <= 0) return;
+      const currentEffective = Number(state.basicGrams?.[foodId]) > 0 ? Number(state.basicGrams[foodId]) : base.defGrams;
+      if (currentEffective === g) return;
+      state.basicGrams = { ...(state.basicGrams || {}), [foodId]: g };
+      scheduleSave('config');
     }
 
     function getActivePhases() {
@@ -1154,9 +1201,10 @@
     }
 
     function findFoodSmart(idCandidate, keyword) {
+      const all = getAllVisibleFoods();
       const normalizedKeyword = normalizeSearchText(keyword);
-      return state.foods.find(f => f.id === idCandidate)
-        || state.foods.find(f => normalizeSearchText(f.name).includes(normalizedKeyword))
+      return all.find(f => f.id === idCandidate)
+        || all.find(f => normalizeSearchText(f.name).includes(normalizedKeyword))
         || null;
     }
 
@@ -1191,6 +1239,7 @@
     let authHandling = false;
     let hasNewTables = true;
     let hasRoadmapTable = true;
+    let hasBasicFoodsTable = true;
     let pullRefreshRunning = false;
     const pendingSaveTypes = new Set();
 
@@ -1325,11 +1374,12 @@
           state.weightPlan = profileRes.data.weight_plan || null;
         }
 
-        const [suppRes, exRes, exLogsRes, roadmapRes] = await Promise.all([
+        const [suppRes, exRes, exLogsRes, roadmapRes, basicFoodsRes] = await Promise.all([
           supabase.from('gea_supplements').select('id,position,name,timing').eq('user_id', currentUser.id),
           supabase.from('gea_exercises').select('id,block_code,block_name,position,exercise_order,name,current_weight,sets,reps,rest,notes,last_up_date').eq('user_id', currentUser.id),
           supabase.from('gea_exercise_logs').select('id,exercise_id,log_date,weight_text,note').eq('user_id', currentUser.id),
-          supabase.from('gea_roadmap').select('id,phase_type,title,start_date,end_date,start_weight,target_weight,monthly_rate,description').eq('user_id', currentUser.id)
+          supabase.from('gea_roadmap').select('id,phase_type,title,start_date,end_date,start_weight,target_weight,monthly_rate,description').eq('user_id', currentUser.id),
+          supabase.from('gea_basic_foods').select('id,name,category,p,c,g,kcal,default_grams,image_url')
         ]);
 
         const v2Results = [suppRes, exRes, exLogsRes];
@@ -1511,9 +1561,62 @@
             g,
             kcal: Number(row.kcal),
             defGrams: Number(row.default_grams),
-            imageUrl: row.image_url || ''
+            imageUrl: row.image_url || '',
+            isBasic: false
           };
         }));
+
+        if (basicFoodsRes.error) {
+          if (isMissingTableError(basicFoodsRes.error)) {
+            hasBasicFoodsTable = false;
+            state.basicFoods = [];
+          } else {
+            console.warn('No se pudo leer gea_basic_foods:', basicFoodsRes.error);
+            hasBasicFoodsTable = false;
+            state.basicFoods = [];
+          }
+        } else {
+          hasBasicFoodsTable = true;
+          state.basicFoods = sortByNameES((basicFoodsRes.data || []).map(row => {
+            const p = Number(row.p);
+            const c = Number(row.c);
+            const g = Number(row.g);
+            return {
+              id: row.id,
+              name: row.name,
+              cat: normalizeFoodCategory(row.category, row.name, p, c, g),
+              p,
+              c,
+              g,
+              kcal: Number(row.kcal),
+              defGrams: Number(row.default_grams || 100),
+              imageUrl: row.image_url || '',
+              isBasic: true
+            };
+          }));
+        }
+
+        let savedHiddenBasics = Array.isArray(profileRes.data?.weight_plan?.hidden_basics)
+          ? profileRes.data.weight_plan.hidden_basics
+          : null;
+        if (!savedHiddenBasics) {
+          try {
+            const rawHidden = localStorage.getItem('gea_hidden_basics_' + currentUser.id);
+            if (rawHidden) savedHiddenBasics = JSON.parse(rawHidden);
+          } catch (_) {}
+        }
+        state.hiddenBasics = Array.isArray(savedHiddenBasics) ? [...new Set(savedHiddenBasics.filter(Boolean))] : [];
+
+        let savedBasicGrams = (profileRes.data?.weight_plan?.basic_grams && typeof profileRes.data.weight_plan.basic_grams === 'object')
+          ? profileRes.data.weight_plan.basic_grams
+          : null;
+        if (!savedBasicGrams) {
+          try {
+            const rawGrams = localStorage.getItem('gea_basic_grams_' + currentUser.id);
+            if (rawGrams) savedBasicGrams = JSON.parse(rawGrams);
+          } catch (_) {}
+        }
+        state.basicGrams = (savedBasicGrams && typeof savedBasicGrams === 'object') ? { ...savedBasicGrams } : {};
 
         state.packs = sortByNameES(packs.map(pack => ({
           id: pack.id,
@@ -1721,15 +1824,21 @@
         active: row.isActive !== false,
         pos: idx
       }));
+      const hiddenBasicsClean = [...new Set((state.hiddenBasics || []).filter(Boolean))];
+      const basicGramsClean = (state.basicGrams && typeof state.basicGrams === 'object') ? state.basicGrams : {};
       try {
         localStorage.setItem('gea_phases_prefs_' + userId, JSON.stringify(phasesPrefs));
         localStorage.setItem('gea_supplements_prefs_' + userId, JSON.stringify(supplementsPrefs));
+        localStorage.setItem('gea_hidden_basics_' + userId, JSON.stringify(hiddenBasicsClean));
+        localStorage.setItem('gea_basic_grams_' + userId, JSON.stringify(basicGramsClean));
       } catch (_) {}
 
       const nextWeightPlan = {
         ...(state.weightPlan && typeof state.weightPlan === 'object' ? state.weightPlan : {}),
         phases_prefs: phasesPrefs,
-        supplements_prefs: supplementsPrefs
+        supplements_prefs: supplementsPrefs,
+        hidden_basics: hiddenBasicsClean,
+        basic_grams: basicGramsClean
       };
       state.weightPlan = nextWeightPlan;
       await supabase
@@ -2617,9 +2726,12 @@
 
     window.filterModalFoodList = function(mealKey) {
       const q = normalizeSearchText(document.getElementById('modalFoodSearch')?.value);
-      const filtered = sortByNameES(state.foods).filter(f =>
-        normalizeSearchText(f.name).includes(q) || normalizeSearchText(f.cat).includes(q)
-      );
+      const tokens = q ? q.split(/\s+/).filter(Boolean) : [];
+      const filtered = getAllVisibleFoods().filter(f => {
+        if (!tokens.length) return true;
+        const hay = normalizeSearchText(`${f.name} ${f.cat}`);
+        return tokens.every(t => hay.includes(t));
+      });
       const container = document.getElementById('modalFoodResults');
       if (!container) return;
 
@@ -2630,7 +2742,10 @@
             <div class="flex items-center gap-2.5 min-w-0 flex-1">
               ${renderFoodThumbHtml(f, 'w-10 h-10')}
               <div class="min-w-0 flex-1">
-                <div class="font-bold text-xs text-white truncate">${escapeHtml(f.name)}</div>
+                <div class="flex items-center gap-1.5 min-w-0">
+                  <span class="font-bold text-xs text-white truncate">${escapeHtml(f.name)}</span>
+                  ${f.isBasic ? '<span class="text-[9px] font-bold px-1.5 py-0.5 rounded bg-sky-500/15 text-sky-300 border border-sky-400/25 shrink-0">Básico</span>' : ''}
+                </div>
                 <div class="text-[10px] font-mono text-slate-400 truncate">100g: ${f.p}P · ${f.c}C · ${f.g}G · ${f.kcal}kcal</div>
               </div>
             </div>
@@ -2646,7 +2761,7 @@
     };
 
     window.confirmAddFoodToMeal = function(mealKey, foodId) {
-      const food = state.foods.find(f => f.id === foodId);
+      const food = findFoodById(foodId);
       if (!food) return;
       const grams = Number(document.getElementById(`gramInput_${foodId}`)?.value || food.defGrams);
       if (grams <= 0) return;
@@ -2657,6 +2772,10 @@
       if (mealKey === 'pre' && !phase.isRest && (lowerName.includes('dátil') || lowerName.includes('datil') || lowerName.includes('miel'))) {
         showToast('Aviso: Azúcares rápidos densos bloqueados en Pre-entreno');
         return;
+      }
+
+      if (food.isBasic) {
+        rememberBasicFoodGrams(food.id, grams);
       }
 
       rec.meals[mealKey].push({
@@ -2706,7 +2825,7 @@
         if (!q) return true;
         if (normalizeSearchText(pk.name).includes(q)) return true;
         return pk.items.some(pi => {
-          const fd = state.foods.find(x => x.id === pi.foodId);
+          const fd = findFoodById(pi.foodId);
           return fd && normalizeSearchText(fd.name).includes(q);
         });
       });
@@ -2719,7 +2838,7 @@
             let p = 0, c = 0, g = 0, k = 0;
             const ingNames = [];
             pk.items.forEach(pi => {
-              const fd = state.foods.find(x => x.id === pi.foodId);
+              const fd = findFoodById(pi.foodId);
               if (fd) {
                 const f = pi.grams / 100;
                 p += fd.p * f; c += fd.c * f; g += fd.g * f; k += fd.kcal * f;
@@ -2746,7 +2865,7 @@
       if (!pack) return;
       const rec = ensureDayRecord(state.currentDate);
       pack.items.forEach(pi => {
-        const fd = state.foods.find(x => x.id === pi.foodId);
+        const fd = findFoodById(pi.foodId);
         if (fd) {
           rec.meals[mealKey].push({
             uid: crypto.randomUUID(),
@@ -3251,7 +3370,7 @@
     }
 
     function searchPantryFoodsMultiToken(queryText, limit = 40) {
-      const sorted = sortByNameES(state.foods);
+      const sorted = getAllVisibleFoods();
       const q = normalizeSearchText(queryText);
       if (!q) return sorted.slice(0, limit);
       const tokens = q.split(/\s+/).filter(Boolean);
@@ -3426,7 +3545,7 @@
       const hasTyped = String(rawVal).trim().length > 0;
       const matches = searchPantryFoodsMultiToken(hasTyped ? cleanName : '', 50);
 
-      if (!state.foods.length) {
+      if (!getAllVisibleFoods().length) {
         container.innerHTML = `
           <div class="p-4 rounded-2xl bg-[#040B1A]/80 border border-white/10 text-center space-y-2">
             <p class="text-xs text-slate-400 italic">Tu despensa está vacía.</p>
@@ -3484,7 +3603,7 @@
 
     window.confirmSubModalPantryFood = function(foodId) {
       const st = window._qmState;
-      const f = state.foods.find(x => x.id === foodId);
+      const f = findFoodById(foodId);
       if (!st || !f) return;
       const rawG = Number(document.getElementById(`subIngGram_${foodId}`)?.value || f.defGrams || 100);
       if (rawG <= 0) {
@@ -3689,7 +3808,7 @@
 
     window.applyPantryFoodToBreakdownRow = function(idx, foodId) {
       const st = window._qmState;
-      const f = state.foods.find(x => x.id === foodId);
+      const f = findFoodById(foodId);
       if (!st || !st.items[idx] || !f) return;
       const curGrams = st.items[idx].grams > 0 ? st.items[idx].grams : (f.defGrams || 100);
       st.items[idx].foodId = f.id;
@@ -3831,7 +3950,8 @@
     };
 
     function tryLocalMultiFoodMatch(rawText) {
-      if (!rawText || !state.foods.length) return null;
+      const allFoods = getAllVisibleFoods();
+      if (!rawText || !allFoods.length) return null;
       const segments = String(rawText)
         .split(/(?:,|;|\+|\r?\n|\s+y\s+|\s+con\s+|\s+mas\s+|\s+más\s+)/i)
         .map(s => s.trim())
@@ -3851,7 +3971,7 @@
         const q = normalizeSearchText(cleanName);
         if (!q || q.length < 2) return null;
 
-        const candidates = state.foods
+        const candidates = allFoods
           .map(f => {
             const fn = normalizeSearchText(f.name);
             let score = 0;
@@ -3951,7 +4071,7 @@
         btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin text-[10px]"></i><span>Analizando...</span>';
       }
       try {
-        const pantrySample = state.foods.slice(0, 80).map(f => `${f.name} (100g:${f.p}P,${f.c}C,${f.g}G; rac:${f.defGrams}g)`).join(' | ');
+        const pantrySample = getAllVisibleFoods().slice(0, 120).map(f => `${f.name} (100g:${f.p}P,${f.c}C,${f.g}G; rac:${f.defGrams}g)`).join(' | ');
         const prompt = [
           'Eres un nutricionista deportivo. Extrae TODOS los alimentos o ingredientes mencionados por el usuario en su frase dictada o escrita.',
           `Si un alimento coincide con alguno de su despensa, usa sus macros exactos: [${pantrySample}]. Si no está, estima sus macros reales para los gramos indicados.`,
@@ -3969,7 +4089,7 @@
         if (!items.length) throw new Error('No se detectaron alimentos');
 
         items.forEach(it => {
-          const exact = state.foods.find(f => normalizeSearchText(f.name) === normalizeSearchText(it.name));
+          const exact = getAllVisibleFoods().find(f => normalizeSearchText(f.name) === normalizeSearchText(it.name));
           if (exact) {
             it.foodId = exact.id;
             it.p100 = exact.p;
@@ -5733,14 +5853,15 @@
     }
 
     function getGeneralBalanceSuggestions(remaining) {
-      if (!state.foods.length) return [];
+      const allBalanceFoods = getAllVisibleFoods();
+      if (!allBalanceFoods.length) return [];
       const target = {
         p: Math.max(0, remaining.p),
         c: Math.max(0, remaining.c),
         g: Math.max(0, remaining.g)
       };
 
-      const foodCandidates = state.foods.map(food => ({
+      const foodCandidates = allBalanceFoods.map(food => ({
         food,
         grams: getFoodGramCandidates(food, target)
       }));
@@ -6111,31 +6232,186 @@
     };
 
     function renderDespensa() {
-      document.getElementById('foodsCountLabel').textContent = state.foods.length;
+      document.getElementById('foodsCountLabel').textContent = getAllVisibleFoods().length;
       document.getElementById('packsCountLabel').textContent = state.packs.length;
       renderPantryFoods();
       renderPantryPacks();
     }
 
+    window.toggleShowHiddenBasics = function() {
+      state.showHiddenBasics = !state.showHiddenBasics;
+      renderPantryFoods();
+    };
+
+    window.hideBasicFood = function(foodId) {
+      const food = getEffectiveBasicFoods(true).find(b => b.id === foodId);
+      if (!food) return;
+      window.askConfirm(
+        'Ocultar alimento básico',
+        `¿Seguro que quieres ocultar «${food.name}» de tu despensa? Podrás volver a mostrarlo cuando quieras desde «Básicos ocultos».`,
+        () => {
+          if (!state.hiddenBasics.includes(foodId)) {
+            state.hiddenBasics.push(foodId);
+          }
+          scheduleSave('config');
+          renderDespensa();
+          showToast(`«${food.name}» ocultado`);
+        }
+      );
+    };
+
+    window.restoreBasicFood = function(foodId) {
+      const food = getEffectiveBasicFoods(true).find(b => b.id === foodId);
+      if (!food) return;
+      state.hiddenBasics = state.hiddenBasics.filter(id => id !== foodId);
+      if (state.hiddenBasics.length === 0) {
+        state.showHiddenBasics = false;
+      }
+      scheduleSave('config');
+      renderDespensa();
+      showToast(`«${food.name}» restaurado`);
+    };
+
+    window.openBasicFoodPortionModal = function(foodId) {
+      const food = getEffectiveBasicFoods(true).find(b => b.id === foodId);
+      if (!food) return;
+      window.openModal(
+        '<i class="fa-solid fa-scale-balanced text-geaYellow mr-1.5"></i> Tu Ración Habitual',
+        `
+        <div class="space-y-3">
+          <div class="p-3 rounded-2xl bg-[#040B1A] border border-white/10 flex items-center gap-3">
+            ${renderFoodThumbHtml(food, 'w-12 h-12')}
+            <div class="min-w-0 flex-1">
+              <div class="flex items-center gap-1.5">
+                <span class="font-extrabold text-sm text-white truncate">${escapeHtml(food.name)}</span>
+                <span class="text-[9.5px] font-bold px-1.5 py-0.5 rounded bg-sky-500/15 text-sky-300 border border-sky-400/25 shrink-0">Básico</span>
+              </div>
+              <div class="text-[11px] font-mono text-slate-300 mt-1">
+                100g: ${food.p}P · ${food.c}C · ${food.g}G · <span class="text-geaYellow font-bold">${food.kcal} kcal</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="text-[11px] text-slate-400 leading-relaxed">
+            Los valores nutricionales de los alimentos básicos son compartidos y fijos, pero puedes personalizar tu ración habitual (también se recuerda automáticamente al añadirlo en Hoy).
+          </div>
+
+          <div>
+            <label for="basicPortionInput" class="text-xs text-slate-300 block mb-1">Tu ración habitual (g)</label>
+            <input id="basicPortionInput" type="number" min="1" step="1" value="${food.defGrams}" class="w-full h-10 px-3 rounded-xl bg-[#040B1A] border border-geaYellow/50 text-center font-mono text-sm font-bold text-geaYellow focus:border-geaYellow focus:outline-none" />
+          </div>
+
+          <div class="flex gap-2">
+            <button type="button" onclick="window.saveBasicFoodPortion('${food.id}')" class="flex-1 py-2.5 rounded-xl bg-geaYellow text-geaNavy font-extrabold text-xs active:scale-95">
+              Guardar ración
+            </button>
+            ${food.defGrams !== food.baseDefGrams ? `
+              <button type="button" onclick="window.resetBasicFoodPortion('${food.id}')" class="px-3.5 py-2.5 rounded-xl bg-white/10 hover:bg-white/15 text-slate-200 font-bold text-xs active:scale-95">
+                Por defecto (${food.baseDefGrams}g)
+              </button>
+            ` : ''}
+          </div>
+        </div>
+        `
+      );
+    };
+
+    window.saveBasicFoodPortion = function(foodId) {
+      const val = Number(document.getElementById('basicPortionInput')?.value || 0);
+      if (!Number.isFinite(val) || val <= 0) {
+        showToast('Indica una cantidad en gramos mayor a 0');
+        return;
+      }
+      rememberBasicFoodGrams(foodId, val);
+      window.closeModal();
+      renderDespensa();
+      showToast(`Ración habitual guardada (${round1(val)}g)`);
+    };
+
+    window.resetBasicFoodPortion = function(foodId) {
+      if (state.basicGrams && Object.prototype.hasOwnProperty.call(state.basicGrams, foodId)) {
+        const next = { ...state.basicGrams };
+        delete next[foodId];
+        state.basicGrams = next;
+        scheduleSave('config');
+      }
+      window.closeModal();
+      renderDespensa();
+      showToast('Ración restablecida al valor por defecto');
+    };
+
     window.renderPantryFoods = function() {
       if (state.selectedCategory !== 'Todos' && !FOOD_CATEGORIES.includes(state.selectedCategory)) {
         state.selectedCategory = 'Todos';
       }
+      const hiddenList = sortByNameES(getEffectiveBasicFoods(true).filter(b => b.isHidden));
+      if (hiddenList.length === 0 && state.showHiddenBasics) {
+        state.showHiddenBasics = false;
+      }
+
       const categories = ['Todos', ...FOOD_CATEGORIES];
       document.getElementById('pantryCategoryPills').innerHTML = categories.map(cat => {
-        const active = state.selectedCategory === cat;
+        const active = !state.showHiddenBasics && state.selectedCategory === cat;
         return `
-          <button onclick="window.setPantryCategory('${cat}')" class="px-3 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap transition ${
+          <button onclick="state.showHiddenBasics=false; window.setPantryCategory('${cat}')" class="px-3 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap transition ${
             active ? 'bg-geaYellow text-geaNavy' : 'bg-[#001842] text-slate-300 border border-white/10'
           }">${cat}</button>
         `;
-      }).join('');
+      }).join('') + (hiddenList.length > 0 ? `
+        <button onclick="window.toggleShowHiddenBasics()" class="px-3 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap transition flex items-center gap-1.5 ${
+          state.showHiddenBasics ? 'bg-sky-400 text-geaNavy' : 'bg-[#001842] text-slate-300 border border-sky-400/35'
+        }">
+          <i class="fa-solid ${state.showHiddenBasics ? 'fa-eye' : 'fa-eye-slash'} text-[10px]"></i>
+          <span>Ocultos (${hiddenList.length})</span>
+        </button>
+      ` : '');
 
       const q = normalizeSearchText(document.getElementById('pantrySearchInput')?.value);
-      const list = sortByNameES(state.foods).filter(f => {
+      const tokens = q ? q.split(/\s+/).filter(Boolean) : [];
+
+      if (state.showHiddenBasics) {
+        const filteredHidden = hiddenList.filter(f => {
+          if (!tokens.length) return true;
+          const hay = normalizeSearchText(`${f.name} ${f.cat}`);
+          return tokens.every(t => hay.includes(t));
+        });
+        document.getElementById('pantryFoodsList').innerHTML = `
+          <div class="px-3 py-2 bg-sky-500/10 flex items-center justify-between gap-2">
+            <span class="text-[11px] text-sky-200 font-semibold">Básicos ocultos (${hiddenList.length})</span>
+            <button type="button" onclick="window.toggleShowHiddenBasics()" class="text-[11px] font-bold text-geaYellow hover:underline">Volver a despensa</button>
+          </div>
+          ${filteredHidden.length === 0
+            ? '<p class="text-xs text-slate-400 italic py-6 text-center">No hay básicos ocultos que coincidan con tu búsqueda.</p>'
+            : filteredHidden.map(f => `
+              <div class="px-3 py-2.5 flex items-center justify-between gap-2.5 opacity-85 hover:opacity-100 hover:bg-white/[0.03] transition">
+                <div class="flex items-center gap-2.5 min-w-0 flex-1">
+                  ${renderFoodThumbHtml(f, 'w-10 h-10')}
+                  <div class="min-w-0 flex-1">
+                    <div class="flex items-center gap-1.5">
+                      <span class="font-semibold text-[13.5px] sm:text-sm text-white leading-snug truncate">${escapeHtml(f.name)}</span>
+                      <span class="text-[10px] px-1.5 py-0.5 rounded-md bg-white/[0.08] text-slate-300 shrink-0">${escapeHtml(f.cat)}</span>
+                    </div>
+                    <div class="text-[11.5px] font-mono text-slate-400 mt-0.5 truncate">
+                      100g: ${f.p}P · ${f.c}C · ${f.g}G · ${f.kcal} kcal
+                    </div>
+                  </div>
+                </div>
+                <button onclick="window.restoreBasicFood('${f.id}')" class="px-2.5 py-1.5 rounded-xl bg-geaGreen/15 hover:bg-geaGreen/25 border border-geaGreen/40 text-geaGreen font-extrabold text-xs flex items-center gap-1 shrink-0 active:scale-95">
+                  <i class="fa-solid fa-eye text-[10px]"></i>
+                  <span>Mostrar</span>
+                </button>
+              </div>
+            `).join('')}
+        `;
+        return;
+      }
+
+      const list = getAllVisibleFoods().filter(f => {
         const matchCat = state.selectedCategory === 'Todos' || f.cat === state.selectedCategory;
-        const matchQ = !q || normalizeSearchText(f.name).includes(q);
-        return matchCat && matchQ;
+        if (!matchCat) return false;
+        if (!tokens.length) return true;
+        const hay = normalizeSearchText(`${f.name} ${f.cat}`);
+        return tokens.every(t => hay.includes(t));
       });
 
       document.getElementById('pantryFoodsList').innerHTML = list.length === 0
@@ -6145,8 +6421,9 @@
             <div class="flex items-center gap-2.5 min-w-0 flex-1">
               ${renderFoodThumbHtml(f, 'w-10 h-10')}
               <div class="min-w-0 flex-1">
-                <div class="flex items-center gap-2">
+                <div class="flex items-center gap-1.5 min-w-0">
                   <span class="font-semibold text-[13.5px] sm:text-sm text-white leading-snug truncate">${escapeHtml(f.name)}</span>
+                  ${f.isBasic ? '<span class="text-[9.5px] font-bold px-1.5 py-0.5 rounded-md bg-sky-500/15 text-sky-300 border border-sky-400/25 shrink-0">Básico</span>' : ''}
                   <span class="text-[10.5px] px-1.5 py-0.5 rounded-md bg-white/[0.08] text-slate-300 shrink-0">${escapeHtml(f.cat)}</span>
                 </div>
                 <div class="text-[11.5px] font-mono text-slate-300 mt-0.5 truncate">
@@ -6156,12 +6433,21 @@
               </div>
             </div>
             <div class="flex items-center gap-1 shrink-0">
-              <button onclick="window.openFoodEditorModal('${f.id}')" aria-label="Editar alimento" class="w-8 h-8 rounded-xl bg-white/[0.08] hover:bg-white/15 text-geaYellow flex items-center justify-center active:scale-95">
-                <i class="fa-solid fa-pen text-xs"></i>
-              </button>
-              <button onclick="window.deleteFood('${f.id}')" aria-label="Eliminar alimento" class="w-8 h-8 rounded-xl bg-geaRed/15 hover:bg-geaRed/25 text-geaRed flex items-center justify-center active:scale-95">
-                <i class="fa-solid fa-trash text-xs"></i>
-              </button>
+              ${f.isBasic ? `
+                <button onclick="window.openBasicFoodPortionModal('${f.id}')" title="Ajustar tu ración habitual" aria-label="Ajustar ración habitual" class="w-8 h-8 rounded-xl bg-white/[0.08] hover:bg-white/15 text-geaYellow flex items-center justify-center active:scale-95">
+                  <i class="fa-solid fa-scale-balanced text-xs"></i>
+                </button>
+                <button onclick="window.hideBasicFood('${f.id}')" title="Ocultar alimento básico" aria-label="Ocultar alimento básico" class="w-8 h-8 rounded-xl bg-white/[0.06] hover:bg-geaRed/20 text-slate-300 hover:text-geaRed flex items-center justify-center active:scale-95">
+                  <i class="fa-solid fa-eye-slash text-xs"></i>
+                </button>
+              ` : `
+                <button onclick="window.openFoodEditorModal('${f.id}')" aria-label="Editar alimento" class="w-8 h-8 rounded-xl bg-white/[0.08] hover:bg-white/15 text-geaYellow flex items-center justify-center active:scale-95">
+                  <i class="fa-solid fa-pen text-xs"></i>
+                </button>
+                <button onclick="window.deleteFood('${f.id}')" aria-label="Eliminar alimento" class="w-8 h-8 rounded-xl bg-geaRed/15 hover:bg-geaRed/25 text-geaRed flex items-center justify-center active:scale-95">
+                  <i class="fa-solid fa-trash text-xs"></i>
+                </button>
+              `}
             </div>
           </div>
         `).join('');
@@ -6229,7 +6515,8 @@
 
           <div>
             <label class="text-xs text-slate-300 block mb-1">Nombre del alimento</label>
-            <input id="fEditName" type="text" value="${escapeHtml(f.name)}" placeholder="Ej. Solomillo de pavo" class="w-full px-3 py-2 rounded-xl bg-[#040B1A] border border-white/15 text-xs text-white focus:border-geaYellow focus:outline-none" />
+            <input id="fEditName" type="text" value="${escapeHtml(f.name)}" oninput="${existing ? '' : 'window.checkBasicFoodDuplicateHint(this.value)'}" placeholder="Ej. Solomillo de pavo" class="w-full px-3 py-2 rounded-xl bg-[#040B1A] border border-white/15 text-xs text-white focus:border-geaYellow focus:outline-none" />
+            <p id="fEditBasicDupHint" class="hidden text-[11px] text-amber-200 bg-geaAmber/10 border border-geaAmber/30 rounded-lg px-2.5 py-1.5 mt-1.5 leading-snug"></p>
           </div>
           <div class="grid grid-cols-2 gap-2.5">
             <div>
@@ -6298,6 +6585,26 @@
         </div>
         `
       );
+    };
+
+    window.checkBasicFoodDuplicateHint = function(val) {
+      const el = document.getElementById('fEditBasicDupHint');
+      if (!el) return;
+      const q = normalizeSearchText(val);
+      if (!q || q.length < 3 || !state.basicFoods.length) {
+        el.classList.add('hidden');
+        return;
+      }
+      const match = state.basicFoods.find(b => {
+        const bn = normalizeSearchText(b.name);
+        return bn === q || bn.startsWith(q) || (q.length >= 4 && bn.includes(q));
+      });
+      if (match) {
+        el.innerHTML = `<i class="fa-solid fa-circle-info text-geaAmber mr-1"></i>Ya existe en <strong>Básicos</strong>: «${escapeHtml(match.name)}» (${match.p}P · ${match.c}C · ${match.g}G).`;
+        el.classList.remove('hidden');
+      } else {
+        el.classList.add('hidden');
+      }
     };
 
     window.launchFoodAiFromEditor = function(foodId = '') {
@@ -6555,7 +6862,7 @@
         if (!q) return true;
         if (normalizeSearchText(pk.name).includes(q)) return true;
         return pk.items.some(pi => {
-          const fd = state.foods.find(x => x.id === pi.foodId);
+          const fd = findFoodById(pi.foodId);
           return fd && normalizeSearchText(fd.name).includes(q);
         });
       });
@@ -6571,7 +6878,7 @@
       listEl.innerHTML = sortedPacks.map(pk => {
         let p = 0, c = 0, g = 0, k = 0;
         const ingNames = pk.items.map(pi => {
-          const fd = state.foods.find(x => x.id === pi.foodId);
+          const fd = findFoodById(pi.foodId);
           if (!fd) return '';
           const f = pi.grams / 100;
           p += fd.p * f; c += fd.c * f; g += fd.g * f; k += fd.kcal * f;
@@ -6615,13 +6922,13 @@
 
     function renderPackEditorModalContent() {
       const pk = window._draftPack;
-      const sortedFoods = sortByNameES(state.foods);
+      const sortedFoods = getAllVisibleFoods();
       const selectedFood = sortedFoods.find(f => f.id === window._draftPackSelectedFoodId) || sortedFoods[0];
 
       const itemsHtml = pk.items.length === 0
         ? '<p class="text-xs text-slate-400 italic py-2">Añade ingredientes desde el selector inferior.</p>'
         : pk.items.map((it, idx) => {
-            const fd = state.foods.find(x => x.id === it.foodId);
+            const fd = findFoodById(it.foodId);
             return `
               <div class="grid grid-cols-[minmax(0,1fr)_4.25rem_1rem_1.75rem] items-center gap-1.5 py-1.5 border-b border-white/10 text-xs">
                 <span class="text-white truncate">${escapeHtml(fd ? fd.name : it.foodId)}</span>
@@ -6673,7 +6980,7 @@
     window.syncPackFoodDefaultGrams = function() {
       const fid = document.getElementById('packAddFoodSelect')?.value;
       window._draftPackSelectedFoodId = fid || '';
-      const fd = state.foods.find(x => x.id === fid);
+      const fd = findFoodById(fid);
       if (fd) document.getElementById('packAddFoodGrams').value = fd.defGrams;
     };
 
@@ -6693,7 +7000,7 @@
     window.removeDraftPackItem = function(idx) {
       const item = window._draftPack.items[idx];
       if (!item) return;
-      const fd = state.foods.find(x => x.id === item.foodId);
+      const fd = findFoodById(item.foodId);
       const itemName = fd ? fd.name : item.foodId;
       window.askConfirm(
         'Quitar ingrediente',
