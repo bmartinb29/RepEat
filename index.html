@@ -177,10 +177,23 @@
       padding-top: calc(var(--safe-top) + 8px);
       padding-bottom: 8px;
     }
+    #subModalOverlay {
+      top: var(--visual-viewport-top, 0px);
+      right: 0;
+      bottom: auto;
+      left: 0;
+      height: var(--visual-viewport-height, 100dvh);
+      padding-top: calc(var(--safe-top) + 12px);
+      padding-bottom: 12px;
+    }
     #modalContent {
       max-height: calc(var(--visual-viewport-height, 100dvh) - var(--safe-top) - 16px);
     }
-    #modalBody {
+    #subModalContent {
+      max-height: calc(var(--visual-viewport-height, 100dvh) - var(--safe-top) - 24px);
+    }
+    #modalBody,
+    #subModalBody {
       min-height: 0;
       flex: 1;
       overscroll-behavior: contain;
@@ -668,6 +681,19 @@
           </button>
         </div>
         <div id="modalBody" class="p-4 overflow-y-auto space-y-3.5 text-xs sm:text-sm"></div>
+      </div>
+    </div>
+
+    <!-- SUB-MODAL APILADA (POPUP SOBRE MODAL PRINCIPAL) -->
+    <div id="subModalOverlay" class="fixed z-[55] hidden bg-black/80 backdrop-blur-sm flex justify-center items-center px-3 sm:px-4">
+      <div id="subModalContent" class="w-full max-w-md bg-[#001842] border border-geaYellow/45 rounded-3xl flex flex-col overflow-hidden shadow-2xl">
+        <div class="px-4 py-3 border-b border-white/10 flex items-center justify-between shrink-0">
+          <h3 id="subModalTitle" class="font-extrabold text-sm sm:text-base text-white"></h3>
+          <button type="button" onclick="window.closeSubModal()" class="w-8 h-8 rounded-full bg-white/10 text-slate-300 hover:text-white flex items-center justify-center">
+            <i class="fa-solid fa-xmark"></i>
+          </button>
+        </div>
+        <div id="subModalBody" class="p-4 overflow-y-auto space-y-3 text-xs sm:text-sm"></div>
       </div>
     </div>
 
@@ -1980,6 +2006,7 @@
         window.scrollY > 0 ||
         (innerScroll && innerScroll.scrollTop > 0) ||
         !document.getElementById('modalOverlay').classList.contains('hidden') ||
+        !document.getElementById('subModalOverlay').classList.contains('hidden') ||
         !document.getElementById('confirmOverlay').classList.contains('hidden') ||
         ['INPUT', 'TEXTAREA', 'SELECT', 'BUTTON'].includes(event.target.tagName)
       ) return;
@@ -2050,8 +2077,30 @@
       window._isDictating = false;
     }
 
+    window.openSubModal = function(title, htmlContent) {
+      document.getElementById('subModalTitle').innerHTML = title;
+      document.getElementById('subModalBody').innerHTML = htmlContent;
+      document.getElementById('subModalOverlay').classList.remove('hidden');
+      document.body.classList.add('modal-open');
+      document.getElementById('subModalBody').scrollTop = 0;
+      updateVisualViewport();
+    };
+
+    window.closeSubModal = function() {
+      const overlay = document.getElementById('subModalOverlay');
+      if (overlay && overlay.contains(document.activeElement)) {
+        document.activeElement?.blur?.();
+      }
+      overlay?.classList.add('hidden');
+      if (document.getElementById('modalOverlay')?.classList.contains('hidden')) {
+        document.body.classList.remove('modal-open');
+      }
+      updateVisualViewport();
+    };
+
     window.openModal = function(title, htmlContent) {
       stopActiveMediaResources();
+      document.getElementById('subModalOverlay')?.classList.add('hidden');
       document.getElementById('modalTitle').innerHTML = title;
       document.getElementById('modalBody').innerHTML = htmlContent;
       document.getElementById('modalContent').classList.toggle(
@@ -2066,12 +2115,17 @@
 
     window.closeModal = function() {
       stopActiveMediaResources();
+      document.getElementById('subModalOverlay')?.classList.add('hidden');
       document.getElementById('modalOverlay').classList.add('hidden');
       document.body.classList.remove('modal-open');
     };
 
     document.getElementById('modalOverlay').addEventListener('click', (e) => {
       if (e.target.id === 'modalOverlay') window.closeModal();
+    });
+
+    document.getElementById('subModalOverlay').addEventListener('click', (e) => {
+      if (e.target.id === 'subModalOverlay') window.closeSubModal();
     });
 
     function updateVisualViewport() {
@@ -2087,7 +2141,7 @@
     window.visualViewport?.addEventListener('scroll', updateVisualViewport);
 
     document.addEventListener('focusin', (event) => {
-      if (!event.target?.closest?.('#modalOverlay')) return;
+      if (!event.target?.closest?.('#modalOverlay, #subModalOverlay')) return;
       setTimeout(() => {
         event.target.scrollIntoView({ block: 'nearest', inline: 'nearest' });
         updateVisualViewport();
@@ -2888,8 +2942,7 @@
         aiRefSummary,
         customKcal: false,
         userPickedCat: !!prefill?.category,
-        breakdownOpen: breakdownItems.length > 0 && !isBarcodeReview,
-        addingIngredient: false,
+        breakdownOpen: false,
         saveMode: prefill?.saveMode || (source === 'voice' ? 'separate' : 'single'),
         items: breakdownItems,
         p100: hasPrefillMacros ? (Number(defaultP) * 100) / initGrams : 0,
@@ -3045,7 +3098,7 @@
     };
 
     function scrollToLatestBreakdownRow(focusNameInput = false) {
-      requestAnimationFrame(() => {
+      const performScroll = () => {
         const listEl = document.getElementById('qmBreakdownRowsList');
         if (listEl) {
           listEl.scrollTop = listEl.scrollHeight;
@@ -3061,23 +3114,10 @@
             nameInp?.select?.();
           }
         }
-      });
+      };
+      requestAnimationFrame(performScroll);
+      setTimeout(performScroll, 130);
     }
-
-    window.toggleAddBreakdownDrawer = function() {
-      if (!window._qmState) return;
-      window._qmState.addingIngredient = !window._qmState.addingIngredient;
-      window._qmState.breakdownOpen = true;
-      window.renderQuickBreakdownSection();
-      if (window._qmState.addingIngredient) {
-        requestAnimationFrame(() => {
-          window.filterBreakdownAddSuggestions('');
-          const drawerEl = document.getElementById('qmAddIngDrawer');
-          drawerEl?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-          document.getElementById('qmAddIngQuery')?.focus();
-        });
-      }
-    };
 
     window.renderQuickBreakdownSection = function() {
       const wrap = document.getElementById('qmBreakdownWrapper');
@@ -3142,40 +3182,6 @@
             `;
           }).join('');
 
-      const addDrawerHtml = st.addingIngredient ? `
-        <div id="qmAddIngDrawer" class="p-2.5 rounded-xl bg-[#040B1A] border border-geaYellow/40 space-y-2">
-          <div class="flex items-center justify-between">
-            <span class="text-[11px] font-bold text-geaYellow flex items-center gap-1.5">
-              <i class="fa-solid fa-plus-circle text-[10px]"></i>
-              <span>Buscar en Despensa o estimar con IA</span>
-            </span>
-            <button type="button" onclick="window.toggleAddBreakdownDrawer()" class="text-[11px] text-slate-400 hover:text-white px-1">
-              <i class="fa-solid fa-xmark"></i>
-            </button>
-          </div>
-          <div class="relative">
-            <i class="fa-solid fa-magnifying-glass absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400 text-[11px]"></i>
-            <input id="qmAddIngQuery" type="text" autocomplete="off" oninput="window.filterBreakdownAddSuggestions(this.value)" placeholder="Escribe para filtrar despensa o ej. 40g burrata..." class="w-full h-9 pl-8 pr-2.5 rounded-lg bg-[#001842]/80 border border-white/15 text-xs text-white placeholder-slate-500 focus:border-geaYellow focus:outline-none" />
-          </div>
-          <div id="qmAddIngPantryMatches" class="space-y-1 max-h-40 overflow-y-auto pr-0.5"></div>
-          <div class="grid grid-cols-2 gap-1.5 pt-0.5">
-            <button id="qmEstimateIngAiBtn" type="button" onclick="window.estimateMissingIngredientWithAi()" class="py-2 px-2.5 rounded-lg bg-geaYellow text-geaNavy font-extrabold text-[11px] flex items-center justify-center gap-1.5 active:scale-95">
-              <i class="fa-solid fa-wand-magic-sparkles text-[10px]"></i>
-              <span>Estimar con IA</span>
-            </button>
-            <button type="button" onclick="window.addBlankBreakdownIngredient()" class="py-2 px-2.5 rounded-lg bg-white/10 hover:bg-white/15 text-slate-200 font-bold text-[11px] flex items-center justify-center gap-1.5 active:scale-95">
-              <i class="fa-solid fa-pen text-[10px] text-geaYellow"></i>
-              <span>Fila manual</span>
-            </button>
-          </div>
-        </div>
-      ` : `
-        <button type="button" onclick="window.toggleAddBreakdownDrawer()" class="w-full py-2.5 px-3 rounded-xl bg-white/[0.06] hover:bg-white/12 border border-dashed border-geaYellow/40 text-xs font-extrabold text-geaYellow flex items-center justify-center gap-1.5 active:scale-[0.99] transition">
-          <i class="fa-solid fa-plus text-[10px]"></i>
-          <span>Añadir ingrediente que falta</span>
-        </button>
-      `;
-
       wrap.innerHTML = `
         <button type="button" onclick="window.toggleQuickBreakdownOpen()" class="w-full px-3 py-2.5 flex items-center justify-between text-left hover:bg-white/[0.03] transition">
           <div class="flex items-center gap-2 min-w-0">
@@ -3189,7 +3195,10 @@
         ${st.breakdownOpen ? `
           <div class="px-3 pb-3 pt-2 border-t border-white/[0.08] space-y-2.5">
             <div id="qmBreakdownRowsList" class="space-y-1.5 max-h-60 overflow-y-auto pr-0.5">${rowsHtml}</div>
-            ${addDrawerHtml}
+            <button type="button" onclick="window.openAddBreakdownIngredientModal()" class="w-full py-2.5 px-3 rounded-xl bg-white/[0.06] hover:bg-white/12 border border-dashed border-geaYellow/40 text-xs font-extrabold text-geaYellow flex items-center justify-center gap-1.5 active:scale-[0.99] transition">
+              <i class="fa-solid fa-plus text-[10px]"></i>
+              <span>Añadir ingrediente que falta</span>
+            </button>
             ${count > 1 ? `
               <div class="grid grid-cols-2 gap-1 p-1 rounded-xl bg-[#001842]/70 border border-white/10 text-[10.5px]">
                 <button type="button" onclick="window.setQuickSaveMode('single')" class="py-1.5 px-2 rounded-lg font-bold transition ${st.saveMode === 'single' ? 'bg-geaYellow text-geaNavy' : 'text-slate-300 hover:text-white'}">
@@ -3203,10 +3212,6 @@
           </div>
         ` : ''}
       `;
-
-      if (st.addingIngredient) {
-        window.filterBreakdownAddSuggestions(document.getElementById('qmAddIngQuery')?.value || '');
-      }
     };
 
     function ensureBaseDishInBreakdownIfEmpty() {
@@ -3245,7 +3250,7 @@
       return { grams, cleanName: cleanName || txt };
     }
 
-    function searchPantryFoodsMultiToken(queryText, limit = 25) {
+    function searchPantryFoodsMultiToken(queryText, limit = 40) {
       const sorted = sortByNameES(state.foods);
       const q = normalizeSearchText(queryText);
       if (!q) return sorted.slice(0, limit);
@@ -3258,44 +3263,236 @@
         .slice(0, limit);
     }
 
-    window.filterBreakdownAddSuggestions = function(rawVal) {
-      const box = document.getElementById('qmAddIngPantryMatches');
-      if (!box) return;
+    function finalizeAddedBreakdownIngredient(toastMessage = '') {
+      const st = window._qmState;
+      if (!st) return;
+      st.breakdownOpen = true;
+      st.baseGrams = round1(st.items.reduce((s, x) => s + x.grams, 0));
+      window._qmHighlightRowIdx = st.items.length - 1;
+      window.closeSubModal();
+      syncTotalsFromQuickBreakdown();
+      window.renderQuickBreakdownSection();
+      scrollToLatestBreakdownRow(false);
+      if (toastMessage) showToast(toastMessage);
+    }
+
+    window.openAddBreakdownIngredientModal = function(initialTab = 'pantry', seedText = '') {
+      if (!window._qmState) return;
+      const dishContext = (document.getElementById('qmName')?.value || '').trim();
+      window._subIngModalState = {
+        tab: initialTab,
+        seedText: seedText || '',
+        manualCustomKcal: false
+      };
+
+      window.openSubModal(
+        '<i class="fa-solid fa-plus-circle text-geaYellow mr-1.5"></i> Añadir ingrediente que falta',
+        `
+        <div class="space-y-3">
+          <div class="grid grid-cols-3 gap-1 p-1 rounded-2xl bg-[#040B1A] border border-white/10">
+            <button id="subIngTabBtn_pantry" type="button" onclick="window.switchSubIngModalTab('pantry')" class="py-2 px-2 rounded-xl font-bold text-xs transition flex items-center justify-center gap-1.5">
+              <i class="fa-solid fa-basket-shopping text-[11px]"></i>
+              <span>Despensa</span>
+            </button>
+            <button id="subIngTabBtn_ai" type="button" onclick="window.switchSubIngModalTab('ai')" class="py-2 px-2 rounded-xl font-bold text-xs transition flex items-center justify-center gap-1.5">
+              <i class="fa-solid fa-wand-magic-sparkles text-[11px]"></i>
+              <span>Buscar IA</span>
+            </button>
+            <button id="subIngTabBtn_manual" type="button" onclick="window.switchSubIngModalTab('manual')" class="py-2 px-2 rounded-xl font-bold text-xs transition flex items-center justify-center gap-1.5">
+              <i class="fa-solid fa-pen text-[11px]"></i>
+              <span>Manual</span>
+            </button>
+          </div>
+
+          <!-- PESTAÑA 1: DESPENSA -->
+          <div id="subIngPanel_pantry" class="space-y-2.5">
+            <div class="relative">
+              <i class="fa-solid fa-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-xs"></i>
+              <input id="subIngPantrySearch" type="text" autocomplete="off" oninput="window.filterSubModalPantryList()" placeholder="Buscar alimento o ej. 40g parmesano..." class="w-full h-10 pl-9 pr-9 rounded-xl bg-[#040B1A] border border-white/15 text-xs text-white placeholder-slate-500 focus:border-geaYellow focus:outline-none" />
+              <button type="button" onclick="window.clearSearch('subIngPantrySearch', window.filterSubModalPantryList)" aria-label="Limpiar búsqueda" class="absolute right-2 top-1/2 -translate-y-1/2 w-7 h-7 rounded-lg text-slate-400 hover:text-white hover:bg-white/10 flex items-center justify-center search-clear-btn hidden">
+                <i class="fa-solid fa-xmark text-xs"></i>
+              </button>
+            </div>
+            <div id="subIngPantryResults" class="space-y-2 max-h-64 overflow-y-auto pr-0.5"></div>
+          </div>
+
+          <!-- PESTAÑA 2: BUSCAR CON IA -->
+          <div id="subIngPanel_ai" class="hidden space-y-3">
+            ${dishContext ? `
+              <div class="px-3 py-2 rounded-xl bg-white/[0.04] border border-white/10 text-[11px] text-slate-300 truncate">
+                Contexto del plato: <strong class="text-geaYellow">${escapeHtml(dishContext)}</strong>
+              </div>
+            ` : ''}
+            <div>
+              <label for="subIngAiQuery" class="text-xs text-slate-300 block mb-1">Describe el ingrediente y cantidad aproximada</label>
+              <textarea id="subIngAiQuery" rows="2" placeholder="Ej. Media burrata, 30g de parmesano rallado, 1 cucharada de salsa pesto..." class="w-full min-h-[68px] p-2.5 rounded-xl bg-[#040B1A] border border-white/15 text-xs leading-relaxed text-white placeholder-slate-500 focus:border-geaYellow focus:outline-none resize-y"></textarea>
+            </div>
+            <p id="subIngAiError" class="hidden p-2.5 rounded-xl bg-geaRed/15 border border-geaRed/40 text-xs text-red-200 leading-snug"></p>
+            <button id="subIngAiSubmitBtn" type="button" onclick="window.submitSubModalAiIngredient()" class="w-full py-3 rounded-xl bg-geaYellow text-geaNavy font-extrabold text-xs sm:text-sm flex items-center justify-center gap-2 active:scale-[0.99] transition disabled:opacity-60">
+              <i class="fa-solid fa-wand-magic-sparkles"></i>
+              <span>Estimar con IA y añadir</span>
+            </button>
+          </div>
+
+          <!-- PESTAÑA 3: MANUAL -->
+          <div id="subIngPanel_manual" class="hidden space-y-3">
+            <div class="grid grid-cols-[1fr_5.5rem] gap-2">
+              <div>
+                <label for="subIngManualName" class="text-xs text-slate-300 block mb-1">Ingrediente</label>
+                <input id="subIngManualName" type="text" placeholder="Ej. Salsa casera" class="w-full h-10 px-3 rounded-xl bg-[#040B1A] border border-white/15 text-xs text-white focus:border-geaYellow focus:outline-none" />
+              </div>
+              <div>
+                <label for="subIngManualGrams" class="text-xs text-slate-300 block mb-1">Gramos (g)</label>
+                <input id="subIngManualGrams" type="number" step="1" min="1" value="50" class="w-full h-10 px-2 rounded-xl bg-[#040B1A] border border-geaYellow/45 text-center font-mono text-xs font-bold text-geaYellow focus:border-geaYellow focus:outline-none" />
+              </div>
+            </div>
+            <div class="grid grid-cols-4 gap-2">
+              <div>
+                <label class="text-[11px] text-slate-300 block mb-1">P (g)</label>
+                <input id="subIngManualP" oninput="window.autoCalcSubIngManualKcal(false)" type="number" step="0.1" min="0" placeholder="0" class="w-full h-10 px-2 rounded-xl bg-[#040B1A] border border-white/15 text-center font-mono text-xs text-white focus:border-geaYellow focus:outline-none" />
+              </div>
+              <div>
+                <label class="text-[11px] text-slate-300 block mb-1">C (g)</label>
+                <input id="subIngManualC" oninput="window.autoCalcSubIngManualKcal(false)" type="number" step="0.1" min="0" placeholder="0" class="w-full h-10 px-2 rounded-xl bg-[#040B1A] border border-white/15 text-center font-mono text-xs text-white focus:border-geaYellow focus:outline-none" />
+              </div>
+              <div>
+                <label class="text-[11px] text-slate-300 block mb-1">G (g)</label>
+                <input id="subIngManualG" oninput="window.autoCalcSubIngManualKcal(false)" type="number" step="0.1" min="0" placeholder="0" class="w-full h-10 px-2 rounded-xl bg-[#040B1A] border border-white/15 text-center font-mono text-xs text-white focus:border-geaYellow focus:outline-none" />
+              </div>
+              <div>
+                <label class="text-[11px] text-geaYellow block mb-1">Kcal</label>
+                <input id="subIngManualKcal" oninput="window.autoCalcSubIngManualKcal(true)" type="number" step="1" min="0" placeholder="0" class="w-full h-10 px-2 rounded-xl bg-[#040B1A] border border-geaYellow/45 text-center font-mono text-xs font-bold text-geaYellow focus:outline-none" />
+              </div>
+            </div>
+            <button type="button" onclick="window.confirmSubModalManualIngredient()" class="w-full py-3 rounded-xl bg-geaYellow text-geaNavy font-extrabold text-xs sm:text-sm active:scale-[0.99] transition">
+              Añadir ingrediente
+            </button>
+          </div>
+        </div>
+        `
+      );
+
+      window.switchSubIngModalTab(initialTab, seedText);
+    };
+
+    window.switchSubIngModalTab = function(tabKey, carryText = null) {
+      const st = window._subIngModalState || { tab: 'pantry', manualCustomKcal: false };
+      const prevSearch = (document.getElementById('subIngPantrySearch')?.value || '').trim();
+      const textToCarry = carryText !== null ? carryText : prevSearch;
+      st.tab = tabKey;
+      window._subIngModalState = st;
+
+      ['pantry', 'ai', 'manual'].forEach(k => {
+        const btn = document.getElementById(`subIngTabBtn_${k}`);
+        const panel = document.getElementById(`subIngPanel_${k}`);
+        if (panel) panel.classList.toggle('hidden', k !== tabKey);
+        if (btn) {
+          btn.className = k === tabKey
+            ? 'py-2 px-2 rounded-xl font-extrabold text-xs transition bg-geaYellow text-geaNavy shadow-sm flex items-center justify-center gap-1.5'
+            : 'py-2 px-2 rounded-xl font-semibold text-xs transition text-slate-300 hover:text-white hover:bg-white/[0.06] flex items-center justify-center gap-1.5';
+        }
+      });
+
+      if (tabKey === 'pantry') {
+        const inp = document.getElementById('subIngPantrySearch');
+        if (inp && carryText !== null && carryText !== '') {
+          inp.value = carryText;
+          updateSearchClearButton(inp);
+        }
+        window.filterSubModalPantryList();
+      } else if (tabKey === 'ai') {
+        const aiBox = document.getElementById('subIngAiQuery');
+        if (aiBox && textToCarry && !aiBox.value.trim()) {
+          aiBox.value = textToCarry;
+        }
+        requestAnimationFrame(() => aiBox?.focus());
+      } else if (tabKey === 'manual') {
+        const nameEl = document.getElementById('subIngManualName');
+        const gramsEl = document.getElementById('subIngManualGrams');
+        if (nameEl && textToCarry && !nameEl.value.trim()) {
+          const { grams, cleanName } = extractGramsAndQueryFromText(textToCarry);
+          nameEl.value = cleanName;
+          if (grams && gramsEl) gramsEl.value = grams;
+        }
+        requestAnimationFrame(() => nameEl?.focus());
+      }
+    };
+
+    window.filterSubModalPantryList = function() {
+      const container = document.getElementById('subIngPantryResults');
+      if (!container) return;
+      const rawVal = document.getElementById('subIngPantrySearch')?.value || '';
       const { grams, cleanName } = extractGramsAndQueryFromText(rawVal);
-      const hasTyped = String(rawVal || '').trim().length > 0;
-      const matches = searchPantryFoodsMultiToken(hasTyped ? cleanName : '', 25);
+      const hasTyped = String(rawVal).trim().length > 0;
+      const matches = searchPantryFoodsMultiToken(hasTyped ? cleanName : '', 50);
 
       if (!state.foods.length) {
-        box.innerHTML = `<p class="text-[11px] text-slate-400 italic py-1.5 text-center">Tu despensa está vacía. Usa «Estimar con IA» o «Fila manual».</p>`;
+        container.innerHTML = `
+          <div class="p-4 rounded-2xl bg-[#040B1A]/80 border border-white/10 text-center space-y-2">
+            <p class="text-xs text-slate-400 italic">Tu despensa está vacía.</p>
+            <div class="flex justify-center gap-2">
+              <button type="button" onclick="window.switchSubIngModalTab('ai')" class="px-3 py-1.5 rounded-xl bg-geaYellow text-geaNavy font-extrabold text-xs">Buscar con IA</button>
+              <button type="button" onclick="window.switchSubIngModalTab('manual')" class="px-3 py-1.5 rounded-xl bg-white/10 text-slate-200 font-bold text-xs">Añadir manual</button>
+            </div>
+          </div>
+        `;
         return;
       }
 
       if (!matches.length) {
-        box.innerHTML = `<p class="text-[11px] text-slate-400 italic py-1.5 px-2 rounded-lg bg-white/[0.03] text-center">No está en tu Despensa · Pulsa <strong class="text-geaYellow">Estimar con IA</strong> o <strong class="text-slate-200">Fila manual</strong>.</p>`;
+        const safeRaw = escapeHtml(rawVal.trim());
+        container.innerHTML = `
+          <div class="p-3.5 rounded-2xl bg-[#040B1A]/90 border border-white/10 text-center space-y-2.5">
+            <p class="text-xs text-slate-300">«<strong class="text-white">${safeRaw}</strong>» no está en tu Despensa.</p>
+            <div class="grid grid-cols-2 gap-2">
+              <button type="button" onclick="window.switchSubIngModalTab('ai')" class="py-2 px-2.5 rounded-xl bg-geaYellow text-geaNavy font-extrabold text-xs flex items-center justify-center gap-1.5 active:scale-95">
+                <i class="fa-solid fa-wand-magic-sparkles text-[10px]"></i>
+                <span>Buscar con IA</span>
+              </button>
+              <button type="button" onclick="window.switchSubIngModalTab('manual')" class="py-2 px-2.5 rounded-xl bg-white/10 hover:bg-white/15 text-slate-200 font-bold text-xs flex items-center justify-center gap-1.5 active:scale-95">
+                <i class="fa-solid fa-pen text-[10px] text-geaYellow"></i>
+                <span>Añadir manual</span>
+              </button>
+            </div>
+          </div>
+        `;
         return;
       }
 
-      box.innerHTML = matches.map(f => {
+      container.innerHTML = matches.map(f => {
         const useG = grams || f.defGrams || 100;
-        const factor = useG / 100;
         return `
-          <button type="button" onclick="window.pickPantryFoodForBreakdown('${f.id}', ${useG})" class="w-full px-2.5 py-1.5 rounded-lg bg-white/[0.06] hover:bg-white/15 flex items-center justify-between gap-2 text-left transition active:scale-[0.99]">
-            <div class="flex items-center gap-2 min-w-0">
-              ${renderFoodThumbHtml(f, 'w-6 h-6')}
-              <span class="text-xs font-semibold text-white truncate">${escapeHtml(f.name)}</span>
+          <div class="p-2.5 rounded-xl bg-[#040B1A] border border-white/10 flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2.5 min-w-0 flex-1">
+              ${renderFoodThumbHtml(f, 'w-9 h-9')}
+              <div class="min-w-0 flex-1">
+                <div class="font-bold text-xs text-white truncate">${escapeHtml(f.name)}</div>
+                <div class="text-[10px] font-mono text-slate-400 truncate">100g: ${f.p}P · ${f.c}C · ${f.g}G · ${f.kcal}kcal</div>
+              </div>
             </div>
-            <span class="text-[10.5px] font-mono text-geaYellow shrink-0">+${useG}g (${round0(f.kcal * factor)} kcal)</span>
-          </button>
+            <div class="flex items-center gap-1.5 shrink-0">
+              <input id="subIngGram_${f.id}" type="number" value="${useG}" min="1" class="w-16 h-8 px-1.5 rounded-lg bg-[#001842] border border-geaYellow/40 text-center font-mono text-xs font-bold text-geaYellow focus:outline-none" />
+              <span class="text-[10px] text-slate-400">g</span>
+              <button type="button" onclick="window.confirmSubModalPantryFood('${f.id}')" class="px-2.5 h-8 rounded-lg bg-geaYellow text-geaNavy font-extrabold text-xs active:scale-95">
+                Añadir
+              </button>
+            </div>
+          </div>
         `;
       }).join('');
     };
 
-    window.pickPantryFoodForBreakdown = function(foodId, grams) {
+    window.confirmSubModalPantryFood = function(foodId) {
       const st = window._qmState;
       const f = state.foods.find(x => x.id === foodId);
       if (!st || !f) return;
+      const rawG = Number(document.getElementById(`subIngGram_${foodId}`)?.value || f.defGrams || 100);
+      if (rawG <= 0) {
+        showToast('Indica una cantidad en gramos mayor a 0');
+        return;
+      }
+      const g = round1(rawG);
       ensureBaseDishInBreakdownIfEmpty();
-      const g = Math.max(1, round1(Number(grams || f.defGrams || 100)));
       st.items.push({
         uid: crypto.randomUUID(),
         foodId: f.id,
@@ -3308,61 +3505,34 @@
         kcal100: f.kcal,
         isHiddenFat: /\b(?:aove|aceite|mantequilla)\b/i.test(normalizeSearchText(f.name))
       });
-      st.addingIngredient = false;
-      st.baseGrams = round1(st.items.reduce((s, x) => s + x.grams, 0));
-      window._qmHighlightRowIdx = st.items.length - 1;
-      syncTotalsFromQuickBreakdown();
-      window.renderQuickBreakdownSection();
-      scrollToLatestBreakdownRow(false);
-      showToast(`«${f.name}» añadido al desglose`);
+      finalizeAddedBreakdownIngredient(`«${f.name}» añadido al desglose`);
     };
 
-    window.addBlankBreakdownIngredient = function() {
+    window.submitSubModalAiIngredient = async function() {
       const st = window._qmState;
       if (!st) return;
-      const raw = (document.getElementById('qmAddIngQuery')?.value || '').trim();
-      const { grams, cleanName } = extractGramsAndQueryFromText(raw);
-      ensureBaseDishInBreakdownIfEmpty();
-      const useG = grams || 50;
-      const hasCustomName = !!raw;
-      st.items.push({
-        uid: crypto.randomUUID(),
-        foodId: '',
-        name: hasCustomName ? cleanName : '',
-        grams: useG,
-        baseGrams: useG,
-        p100: 0,
-        c100: 0,
-        g100: 0,
-        kcal100: 0,
-        isHiddenFat: false
-      });
-      st.addingIngredient = false;
-      st.baseGrams = round1(st.items.reduce((s, x) => s + x.grams, 0));
-      window._qmHighlightRowIdx = st.items.length - 1;
-      syncTotalsFromQuickBreakdown();
-      window.renderQuickBreakdownSection();
-      scrollToLatestBreakdownRow(!hasCustomName);
-    };
+      const query = (document.getElementById('subIngAiQuery')?.value || '').trim();
+      const errEl = document.getElementById('subIngAiError');
+      if (errEl) errEl.classList.add('hidden');
 
-    window.estimateMissingIngredientWithAi = async function() {
-      const st = window._qmState;
-      if (!st) return;
-      const query = (document.getElementById('qmAddIngQuery')?.value || '').trim();
       if (!query) {
-        showToast('Escribe qué ingrediente quieres que estime la IA');
-        document.getElementById('qmAddIngQuery')?.focus();
+        showToast('Describe primero el ingrediente que quieres estimar');
+        document.getElementById('subIngAiQuery')?.focus();
         return;
       }
       const apiKey = getGroqApiKey();
       if (!apiKey) {
-        showToast('Configura primero tu clave de Groq en Perfil → IA');
+        if (errEl) {
+          errEl.textContent = 'Configura primero tu API Key de Groq en Perfil → IA.';
+          errEl.classList.remove('hidden');
+        }
         return;
       }
-      const btn = document.getElementById('qmEstimateIngAiBtn');
+
+      const btn = document.getElementById('subIngAiSubmitBtn');
       if (btn) {
         btn.disabled = true;
-        btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin text-[10px]"></i><span>Estimando...</span>';
+        btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i><span>Estimando macros con IA...</span>';
       }
       try {
         const dishContext = (document.getElementById('qmName')?.value || '').trim();
@@ -3385,21 +3555,70 @@
 
         ensureBaseDishInBreakdownIfEmpty();
         st.items.push(normalized[0]);
-        st.addingIngredient = false;
-        st.baseGrams = round1(st.items.reduce((s, x) => s + x.grams, 0));
-        window._qmHighlightRowIdx = st.items.length - 1;
-        syncTotalsFromQuickBreakdown();
-        window.renderQuickBreakdownSection();
-        scrollToLatestBreakdownRow(false);
-        showToast(`«${normalized[0].name}» estimado y añadido`);
+        finalizeAddedBreakdownIngredient(`«${normalized[0].name}» estimado y añadido`);
       } catch (err) {
-        showToast(`Error IA: ${err.message || 'No se pudo estimar'}`);
+        if (errEl) {
+          errEl.textContent = `Error IA: ${err.message || 'No se pudo estimar el ingrediente.'}`;
+          errEl.classList.remove('hidden');
+        }
       } finally {
         if (btn) {
           btn.disabled = false;
-          btn.innerHTML = '<i class="fa-solid fa-wand-magic-sparkles text-[10px]"></i><span>Estimar con IA</span>';
+          btn.innerHTML = '<i class="fa-solid fa-wand-magic-sparkles"></i><span>Estimar con IA y añadir</span>';
         }
       }
+    };
+
+    window.autoCalcSubIngManualKcal = function(keepCustom = false) {
+      if (window._subIngModalState) window._subIngModalState.manualCustomKcal = !!keepCustom;
+      if (keepCustom) return;
+      const p = Math.max(0, Number(document.getElementById('subIngManualP')?.value || 0));
+      const c = Math.max(0, Number(document.getElementById('subIngManualC')?.value || 0));
+      const g = Math.max(0, Number(document.getElementById('subIngManualG')?.value || 0));
+      const kcalEl = document.getElementById('subIngManualKcal');
+      if (kcalEl) {
+        kcalEl.value = (p > 0 || c > 0 || g > 0) ? calcConsistentKcal(p, c, g) : '';
+      }
+    };
+
+    window.confirmSubModalManualIngredient = function() {
+      const st = window._qmState;
+      if (!st) return;
+      const name = (document.getElementById('subIngManualName')?.value || '').trim();
+      if (!name) {
+        showToast('Indica el nombre del ingrediente');
+        document.getElementById('subIngManualName')?.focus();
+        return;
+      }
+      const grams = round1(Math.max(0, Number(document.getElementById('subIngManualGrams')?.value || 0)));
+      if (grams <= 0) {
+        showToast('Indica una cantidad en gramos mayor a 0');
+        document.getElementById('subIngManualGrams')?.focus();
+        return;
+      }
+      const p = round1(Math.max(0, Number(document.getElementById('subIngManualP')?.value || 0)));
+      const c = round1(Math.max(0, Number(document.getElementById('subIngManualC')?.value || 0)));
+      const g = round1(Math.max(0, Number(document.getElementById('subIngManualG')?.value || 0)));
+      const rawK = document.getElementById('subIngManualKcal')?.value;
+      const kcal = (window._subIngModalState?.manualCustomKcal && rawK !== '' && rawK !== undefined)
+        ? round0(Math.max(0, Number(rawK)))
+        : calcConsistentKcal(p, c, g, rawK);
+
+      const factor = grams / 100;
+      ensureBaseDishInBreakdownIfEmpty();
+      st.items.push({
+        uid: crypto.randomUUID(),
+        foodId: '',
+        name,
+        grams,
+        baseGrams: grams,
+        p100: p / factor,
+        c100: c / factor,
+        g100: g / factor,
+        kcal100: kcal / factor,
+        isHiddenFat: /\b(?:aove|aceite|mantequilla)\b/i.test(normalizeSearchText(name))
+      });
+      finalizeAddedBreakdownIngredient(`«${name}» añadido al desglose`);
     };
 
     function syncTotalsFromQuickBreakdown() {
@@ -4698,7 +4917,7 @@
             <div class="flex items-center gap-3">
               <img id="aiPhotoPreviewImg" src="" alt="Vista previa" class="w-16 h-16 rounded-xl object-cover border border-white/15 shrink-0" />
               <div class="min-w-0 flex-1">
-                <div class="text-xs font-bold text-white">Imagen comprimida lista</div>
+                <div class="text-xs font-bold text-white">Imagen cargada</div>
                 <div id="aiPhotoCompressionMeta" class="text-[11px] font-mono text-geaGreen mt-0.5"></div>
               </div>
             </div>
@@ -6141,7 +6360,7 @@
             <div class="flex items-center gap-3">
               <img id="aiPhotoPreviewImg" src="" alt="Vista previa" class="w-16 h-16 rounded-xl object-cover border border-white/15 shrink-0" />
               <div class="min-w-0 flex-1">
-                <div class="text-xs font-bold text-white">Imagen comprimida lista</div>
+                <div class="text-xs font-bold text-white">Imagen cargada</div>
                 <div id="aiPhotoCompressionMeta" class="text-[11px] font-mono text-geaGreen mt-0.5"></div>
               </div>
             </div>
