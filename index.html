@@ -638,7 +638,7 @@
           <div class="flex items-center justify-between px-1">
             <div>
               <h3 class="text-sm font-extrabold text-white">Escalones de Macros</h3>
-              <p class="text-[11px] text-slate-400">Ordena y activa qué fases salen en Hoy (más de 3 hacen scroll lateral).</p>
+              <p class="text-[11px] text-slate-400">Ordena y activa qué fases salen en Hoy.</p>
             </div>
             <button onclick="window.openPhaseEditorModal()" class="px-3 py-2 rounded-xl bg-geaYellow text-geaNavy font-extrabold text-xs shrink-0 active:scale-95">
               <i class="fa-solid fa-plus mr-1"></i> Nueva Fase
@@ -856,6 +856,72 @@
       if (norm === 'Mini-cut') return 'bg-geaAmber/15 text-amber-300 border border-geaAmber/30';
       if (norm === 'Mantenimiento') return 'bg-sky-500/15 text-sky-300 border border-sky-400/30';
       return 'bg-white/10 text-slate-300 border border-white/15';
+    }
+
+    function formatRelativeDateES(isoDate) {
+      if (!isoDate || typeof isoDate !== 'string') return '';
+      const parts = isoDate.slice(0, 10).split('-').map(Number);
+      if (parts.length !== 3 || parts.some(Number.isNaN)) return '';
+      const targetDt = new Date(parts[0], parts[1] - 1, parts[2]);
+      const [ty, tm, td] = getLocalISODate().split('-').map(Number);
+      const todayDt = new Date(ty, tm - 1, td);
+      const diffDays = Math.round((todayDt.getTime() - targetDt.getTime()) / 86400000);
+      if (diffDays < 0) {
+        const ahead = Math.abs(diffDays);
+        return ahead === 1 ? 'Mañana' : `En ${ahead} días`;
+      }
+      if (diffDays === 0) return 'Hoy';
+      if (diffDays === 1) return 'Ayer';
+      if (diffDays < 7) return `Hace ${diffDays} días`;
+      if (diffDays < 30) {
+        const weeks = Math.floor(diffDays / 7);
+        return weeks === 1 ? 'Hace 1 semana' : `Hace ${weeks} semanas`;
+      }
+      if (diffDays < 365) {
+        const months = Math.max(1, Math.floor(diffDays / 30.4375));
+        return months === 1 ? 'Hace 1 mes' : `Hace ${months} meses`;
+      }
+      const years = Math.max(1, Math.floor(diffDays / 365.25));
+      return years === 1 ? 'Hace 1 año' : `Hace ${years} años`;
+    }
+
+    function formatExerciseRestDisplay(rawRest) {
+      const txt = String(rawRest ?? '').trim();
+      if (!txt || txt === '-' || txt === '—' || txt === '0' || /^0\s*s$/i.test(txt)) return '';
+
+      const rangeSec = txt.match(/^(\d+)\s*[-–]\s*(\d+)\s*(?:s|seg|segs|sec|secs|")$/i);
+      if (rangeSec) {
+        const a = Number(rangeSec[1]);
+        const b = Number(rangeSec[2]);
+        if (a >= 60 && b >= 60 && a % 60 === 0 && b % 60 === 0) {
+          return `${a / 60}-${b / 60} min`;
+        }
+        return `${a}-${b}s`;
+      }
+
+      const secMatch = txt.match(/^(\d+)\s*(s|seg|segs|sec|secs|"|'')?$/i);
+      if (secMatch) {
+        const val = Number(secMatch[1]);
+        const hasSecUnit = !!secMatch[2];
+        if (!Number.isFinite(val) || val <= 0) return '';
+        if (!hasSecUnit && val <= 10) return `${val} min`;
+        if (val >= 60 && val % 60 === 0) return `${val / 60} min`;
+        if (val > 60) return `${Math.floor(val / 60)} min ${val % 60}s`;
+        return `${val}s`;
+      }
+
+      const minMatch = txt.match(/^(\d+(?:[.,]\d+)?)\s*('|m|min|mins|minutos?)$/i);
+      if (minMatch) {
+        const num = Number(minMatch[1].replace(',', '.'));
+        if (Number.isFinite(num) && num > 0) {
+          const totalSec = Math.round(num * 60);
+          if (totalSec % 60 === 0) return `${totalSec / 60} min`;
+          return `${Math.floor(totalSec / 60)} min ${totalSec % 60}s`;
+        }
+        return `${minMatch[1]} min`;
+      }
+
+      return txt;
     }
 
     // Limpia notas redundantes de fechas en historial de ejercicios (ej. "Subida 05/26")
@@ -2119,7 +2185,7 @@
         id: ex.id,
         block_code: ex.blockCode,
         block_name: ex.blockName,
-        position: ex.position || (idx + 1),
+        position: idx + 1,
         exercise_order: ex.order || '',
         name: ex.name,
         current_weight: ex.currentWeight || '',
@@ -5139,7 +5205,7 @@
           ` : ''}
 
           <div class="p-3 rounded-2xl bg-[#040B1A]/90 border border-white/10 text-xs text-slate-300 leading-relaxed">
-            Tu clave se guarda <strong class="text-white">únicamente en este dispositivo</strong> (<code class="font-mono text-geaYellow">localStorage</code>).
+            Tu clave se guarda <strong class="text-white">únicamente en este dispositivo</strong>.
           </div>
 
           <div>
@@ -8404,65 +8470,84 @@
         return;
       }
 
-      container.innerHTML = filtered.map(ex => {
+      container.innerHTML = filtered.map((ex, idx) => {
         const logs = state.exerciseLogs
           .filter(l => l.exerciseId === ex.id)
           .sort((a, b) => b.date.localeCompare(a.date));
         const isOpen = !!state.expandedExerciseLogs[ex.id];
         const latestDateIso = ex.lastUpDate || (logs[0]?.date || '');
+        const relativeDateLabel = latestDateIso ? formatRelativeDateES(latestDateIso) : '';
         const setsRepsText = `${ex.sets} series${ex.reps ? ` × ${escapeHtml(ex.reps)}` : ''}`;
+        const restDisplay = formatExerciseRestDisplay(ex.rest);
+        const isFirst = idx === 0;
+        const isLast = idx === filtered.length - 1;
 
         return `
-          <div class="gea-card rounded-2xl p-3 space-y-2">
+          <div class="gea-card rounded-2xl p-3 space-y-2.5">
             <div class="flex items-start justify-between gap-2">
-              <div class="flex items-start gap-2.5 min-w-0">
-                <span class="px-2 py-1 rounded-lg bg-geaYellow/15 border border-geaYellow/35 text-geaYellow font-mono font-extrabold text-xs shrink-0">
-                  ${escapeHtml(ex.order || '#')}
+              <div class="flex items-center gap-2 min-w-0 flex-1">
+                <div class="flex flex-col gap-0.5 shrink-0">
+                  <button type="button" onclick="window.moveExerciseOrder('${ex.id}', -1)" ${isFirst ? 'disabled' : ''} aria-label="Subir ejercicio" class="w-6 h-5 rounded-md bg-white/[0.06] hover:bg-white/15 text-slate-300 disabled:opacity-25 disabled:pointer-events-none flex items-center justify-center active:scale-95">
+                    <i class="fa-solid fa-chevron-up text-[9px]"></i>
+                  </button>
+                  <button type="button" onclick="window.moveExerciseOrder('${ex.id}', 1)" ${isLast ? 'disabled' : ''} aria-label="Bajar ejercicio" class="w-6 h-5 rounded-md bg-white/[0.06] hover:bg-white/15 text-slate-300 disabled:opacity-25 disabled:pointer-events-none flex items-center justify-center active:scale-95">
+                    <i class="fa-solid fa-chevron-down text-[9px]"></i>
+                  </button>
+                </div>
+                <span class="min-w-[1.75rem] h-7 px-1.5 rounded-lg bg-geaYellow/15 border border-geaYellow/35 text-geaYellow font-mono font-extrabold text-xs flex items-center justify-center shrink-0">
+                  ${escapeHtml(ex.order || String(idx + 1))}
                 </span>
-                <div class="min-w-0">
+                <div class="min-w-0 flex-1">
                   <div class="flex flex-wrap items-center gap-1.5">
                     <h4 class="font-bold text-[13.5px] sm:text-sm text-white leading-snug tracking-tight">${escapeHtml(ex.name)}</h4>
                     ${state.exerciseBlockFilter === 'todos' ? `<span class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-white/10 text-slate-300">${escapeHtml(ex.blockName)}</span>` : ''}
                   </div>
-                  <div class="flex flex-wrap items-center gap-1.5 mt-0.5 text-xs font-mono text-slate-300">
-                    <span>${setsRepsText}</span>
-                    ${ex.rest && ex.rest !== '-' ? `<span class="text-slate-400">· ${escapeHtml(ex.rest)}</span>` : ''}
-                  </div>
                 </div>
               </div>
 
+              <button type="button" onclick="window.openExerciseEditorModal('${ex.id}')" title="Editar ejercicio" aria-label="Editar ejercicio" class="w-8 h-8 rounded-xl bg-white/10 hover:bg-white/15 text-geaYellow flex items-center justify-center shrink-0 active:scale-95">
+                <i class="fa-solid fa-pen text-xs"></i>
+              </button>
+            </div>
+
+            <div class="flex items-center justify-between gap-2 px-2.5 py-2 rounded-xl bg-[#040B1A]/80 border border-white/[0.08]">
+              <div class="flex flex-wrap items-center gap-1.5 min-w-0">
+                <span class="text-xs font-mono font-semibold text-slate-200">${setsRepsText}</span>
+                ${restDisplay ? `
+                  <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-white/[0.08] border border-white/15 text-[11px] font-mono font-semibold text-slate-100">
+                    <i class="fa-solid fa-stopwatch text-geaYellow text-[10px]"></i>
+                    <span>${escapeHtml(restDisplay)}</span>
+                  </span>
+                ` : ''}
+              </div>
+
               <div class="text-right shrink-0">
-                <div class="px-2.5 py-1 rounded-xl bg-[#040B1A]/90 border border-geaYellow/40 font-mono font-extrabold text-xs text-geaYellow">
+                <div class="px-2.5 py-1 rounded-xl bg-[#001842] border border-geaYellow/45 font-mono font-extrabold text-xs text-geaYellow inline-block">
                   ${escapeHtml(ex.currentWeight || '—')}
                 </div>
-                ${latestDateIso ? `<div class="text-[10.5px] font-mono text-slate-400 mt-1">${formatDateDDMMYYYY(latestDateIso)}</div>` : ''}
+                ${relativeDateLabel ? `<div title="Última marca: ${formatDateDDMMYYYY(latestDateIso)}" class="text-[10.5px] text-slate-400 mt-1">${escapeHtml(relativeDateLabel)}</div>` : ''}
               </div>
             </div>
 
             ${ex.notes ? `<p class="text-xs text-slate-300/90 leading-relaxed whitespace-pre-line">${escapeHtml(ex.notes)}</p>` : ''}
 
             <div class="flex items-center justify-between pt-1.5 border-t border-white/10">
-              <div class="flex items-center gap-2">
-                <button onclick="window.toggleExerciseHistory('${ex.id}')" class="text-[11px] font-semibold text-slate-300 hover:text-white flex items-center gap-1">
-                  <i class="fa-solid fa-clock-rotate-left text-geaYellow text-[10px]"></i>
-                  <span>Historial (${logs.length})</span>
-                  <i class="fa-solid fa-chevron-down text-[9px] transition-transform ${isOpen ? 'rotate-180' : ''}"></i>
-                </button>
-                <button onclick="window.openExerciseEditorModal('${ex.id}')" aria-label="Editar ejercicio" class="text-[11px] text-slate-400 hover:text-geaYellow px-1.5">
-                  <i class="fa-solid fa-pen text-[10px]"></i>
-                </button>
-              </div>
+              <button type="button" onclick="window.toggleExerciseHistory('${ex.id}')" class="text-[11px] font-semibold text-slate-300 hover:text-white flex items-center gap-1.5">
+                <i class="fa-solid fa-clock-rotate-left text-geaYellow text-[10px]"></i>
+                <span>Historial (${logs.length})</span>
+                <i class="fa-solid fa-chevron-down text-[9px] transition-transform ${isOpen ? 'rotate-180' : ''}"></i>
+              </button>
 
-              <button onclick="window.openLogWeightUpModal('${ex.id}')" class="px-3 py-1.5 rounded-xl bg-geaYellow text-geaNavy font-extrabold text-[11px] flex items-center gap-1 active:scale-95">
-                <i class="fa-solid fa-arrow-trend-up"></i>
-                <span>Registrar Subida</span>
+              <button type="button" onclick="window.openLogWeightUpModal('${ex.id}')" class="px-3 py-1.5 rounded-xl bg-geaYellow text-geaNavy font-extrabold text-[11px] flex items-center gap-1.5 active:scale-95">
+                <i class="fa-solid fa-plus text-[10px]"></i>
+                <span>Nueva marca</span>
               </button>
             </div>
 
             ${isOpen ? `
               <div class="rounded-xl bg-[#040B1A]/90 border border-white/10 p-2.5 space-y-1.5">
                 ${logs.length === 0
-                  ? '<p class="text-[11px] text-slate-500 italic text-center py-1">Sin subidas registradas aún.</p>'
+                  ? '<p class="text-[11px] text-slate-500 italic text-center py-1">Sin marcas registradas aún.</p>'
                   : logs.map(lg => {
                       const cleanNote = cleanExerciseLogNote(lg.note);
                       return `
@@ -8473,10 +8558,10 @@
                             ${cleanNote ? `<span class="text-[10px] text-slate-400">· ${escapeHtml(cleanNote)}</span>` : ''}
                           </div>
                           <div class="flex items-center gap-1 shrink-0">
-                            <button onclick="window.openEditExerciseLogModal('${lg.id}')" aria-label="Editar subida" class="w-7 h-7 rounded-lg bg-white/10 text-geaYellow hover:bg-white/15 flex items-center justify-center active:scale-90">
+                            <button onclick="window.openEditExerciseLogModal('${lg.id}')" aria-label="Editar marca" class="w-7 h-7 rounded-lg bg-white/10 text-geaYellow hover:bg-white/15 flex items-center justify-center active:scale-90">
                               <i class="fa-solid fa-pen text-[10px]"></i>
                             </button>
-                            <button onclick="window.deleteExerciseLog('${lg.id}')" aria-label="Eliminar subida" class="w-7 h-7 rounded-lg bg-geaRed/15 text-geaRed hover:bg-geaRed/25 flex items-center justify-center active:scale-90">
+                            <button onclick="window.deleteExerciseLog('${lg.id}')" aria-label="Eliminar marca" class="w-7 h-7 rounded-lg bg-geaRed/15 text-geaRed hover:bg-geaRed/25 flex items-center justify-center active:scale-90">
                               <i class="fa-solid fa-trash-can text-[10px]"></i>
                             </button>
                           </div>
@@ -8489,6 +8574,46 @@
         `;
       }).join('');
     }
+
+    window.moveExerciseOrder = function(exId, delta) {
+      const visibleList = state.exercises.filter(ex =>
+        state.exerciseBlockFilter === 'todos' || ex.blockCode === state.exerciseBlockFilter
+      );
+      const visIdx = visibleList.findIndex(x => x.id === exId);
+      const targetVisIdx = visIdx + delta;
+      if (visIdx < 0 || targetVisIdx < 0 || targetVisIdx >= visibleList.length) return;
+
+      const movingEx = visibleList[visIdx];
+      const neighborEx = visibleList[targetVisIdx];
+      const idxA = state.exercises.findIndex(x => x.id === movingEx.id);
+      const idxB = state.exercises.findIndex(x => x.id === neighborEx.id);
+      if (idxA < 0 || idxB < 0) return;
+
+      const copy = [...state.exercises];
+      copy[idxA] = neighborEx;
+      copy[idxB] = movingEx;
+
+      if (movingEx.blockCode === neighborEx.blockCode) {
+        const blockItems = copy.filter(x => x.blockCode === movingEx.blockCode);
+        const allNumericOrBlank = blockItems.every(it => /^\d*$/.test(String(it.order || '').trim()));
+        if (allNumericOrBlank) {
+          blockItems.forEach((it, i) => {
+            it.order = String(i + 1);
+          });
+        } else {
+          const ordA = String(movingEx.order || '').trim();
+          const ordB = String(neighborEx.order || '').trim();
+          movingEx.order = ordB || ordA;
+          neighborEx.order = ordA || ordB;
+        }
+      }
+
+      state.exercises = copy.map((x, i) => ({ ...x, position: i + 1 }));
+      scheduleSave('training');
+      renderExercisesList();
+      const posLabel = movingEx.order ? `#${movingEx.order}` : `posición ${targetVisIdx + 1}`;
+      showToast(`«${movingEx.name}» movido a ${posLabel}`);
+    };
 
     function syncExerciseLatestFromLogs(exerciseId) {
       const ex = state.exercises.find(x => x.id === exerciseId);
@@ -8504,13 +8629,13 @@
       }
     }
 
-    // Modal Registrar Subida
+    // Modal Nueva marca
     window.openLogWeightUpModal = function(exId) {
       const ex = state.exercises.find(x => x.id === exId);
       if (!ex) return;
 
       window.openModal(
-        `Subida de Carga · <span class="text-geaYellow">${escapeHtml(ex.name)}</span>`,
+        `<i class="fa-solid fa-dumbbell text-geaYellow mr-1.5"></i>Nueva marca · <span class="text-geaYellow">${escapeHtml(ex.name)}</span>`,
         `
         <div class="space-y-3">
           <div class="p-2.5 rounded-xl bg-[#040B1A] border border-white/10 text-xs flex justify-between">
@@ -8523,13 +8648,13 @@
               <input id="upWeightInput" type="text" value="${escapeHtml(ex.currentWeight)}" placeholder="Ej. 24 kg (c. m.)" class="w-full min-w-0 max-w-full h-10 px-2.5 rounded-xl bg-[#040B1A] border border-geaYellow text-xs font-mono text-white focus:outline-none" />
             </div>
             <div class="min-w-0 overflow-hidden">
-              <label class="text-xs text-slate-300 block mb-1">Fecha de subida</label>
+              <label class="text-xs text-slate-300 block mb-1">Fecha de la marca</label>
               <input id="upDateInput" type="date" value="${getLocalISODate()}" class="gea-date-input px-2.5 rounded-xl bg-[#040B1A] border border-white/15 text-xs font-mono text-white focus:border-geaYellow focus:outline-none" />
             </div>
           </div>
           <div>
             <label class="text-xs text-slate-300 block mb-1">Nota breve (opcional)</label>
-            <input id="upNoteInput" type="text" placeholder="Ej. 3x10 limpias sin ayuda" class="w-full h-10 px-3 rounded-xl bg-[#040B1A] border border-white/15 text-xs text-white focus:border-geaYellow focus:outline-none" />
+            <input id="upNoteInput" type="text" placeholder="Ej. 3x10 limpias / ajuste técnico" class="w-full h-10 px-3 rounded-xl bg-[#040B1A] border border-white/15 text-xs text-white focus:border-geaYellow focus:outline-none" />
           </div>
           <button onclick="window.saveWeightUp('${ex.id}')" class="w-full py-2.5 rounded-xl bg-geaYellow text-geaNavy font-extrabold text-xs flex items-center justify-center gap-1.5 active:scale-[0.99]">
             <i class="fa-solid fa-floppy-disk"></i>
@@ -8561,7 +8686,7 @@
       window.closeModal();
       scheduleSave('training');
       renderExercisesList();
-      showToast(`¡Subida en ${ex.name} (${weightText}) guardada!`);
+      showToast(`Marca en ${ex.name} (${weightText}) guardada`);
     };
 
     // Modal Editar registro individual del Historial de un ejercicio
@@ -8628,14 +8753,14 @@
       if (!lg) return;
       const ex = state.exercises.find(x => x.id === lg.exerciseId);
       window.askConfirm(
-        'Eliminar registro de subida',
-        `¿Seguro que quieres eliminar la subida «${lg.weightText}» (${formatDateDDMMYYYY(lg.date)})${ex ? ` en ${ex.name}` : ''}?`,
+        'Eliminar marca',
+        `¿Seguro que quieres eliminar la marca «${lg.weightText}» (${formatDateDDMMYYYY(lg.date)})${ex ? ` en ${ex.name}` : ''}?`,
         () => {
           state.exerciseLogs = state.exerciseLogs.filter(x => x.id !== logId);
           syncExerciseLatestFromLogs(lg.exerciseId);
           scheduleSave('training');
           renderExercisesList();
-          showToast('Registro de subida eliminado');
+          showToast('Marca eliminada');
         }
       );
     };
@@ -8671,7 +8796,7 @@
         <div class="space-y-3">
           <div class="grid grid-cols-3 gap-2">
             <div class="col-span-2 min-w-0">
-              <label class="text-xs text-slate-300 block mb-1">Bloque (texto libre)</label>
+              <label for="exEditBlock" class="text-xs text-slate-300 block mb-1">Bloque (sirve para agrupar)</label>
               <input id="exEditBlock" type="text" list="exBlocksDatalist" value="${escapeHtml(ex.blockName)}" placeholder="Ej. Empuje, Dolor de Espalda..." class="w-full h-10 px-3 rounded-xl bg-[#040B1A] border border-white/15 text-xs text-white focus:border-geaYellow focus:outline-none" />
               <datalist id="exBlocksDatalist">${blockSuggestions}</datalist>
             </div>
@@ -8770,9 +8895,11 @@
       if (!ex) return;
       window.askConfirm(
         'Eliminar ejercicio',
-        `¿Seguro que quieres eliminar «${ex.name}» y todo su historial de subidas?`,
+        `¿Seguro que quieres eliminar «${ex.name}» y todo su historial de marcas?`,
         () => {
-          state.exercises = state.exercises.filter(x => x.id !== exId);
+          state.exercises = state.exercises
+            .filter(x => x.id !== exId)
+            .map((x, i) => ({ ...x, position: i + 1 }));
           state.exerciseLogs = state.exerciseLogs.filter(x => x.exerciseId !== exId);
           if (fromModal) window.closeModal();
           scheduleSave('training');
@@ -8898,6 +9025,7 @@
       state.phases = copy.map((p, i) => ({ ...p, position: i }));
       scheduleSave('config');
       renderAll();
+      showToast(`«${moved.name}» movida a la posición ${targetIdx + 1}`);
     };
 
     window.togglePhaseActive = function(phaseId) {
@@ -9043,6 +9171,7 @@
       state.supplements = copy.map((s, i) => ({ ...s, position: i }));
       scheduleSave('config');
       renderAll();
+      showToast(`«${moved.name}» movido a la posición ${targetIdx + 1}`);
     };
 
     window.toggleSupplementActive = function(suppId) {
