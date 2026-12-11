@@ -253,6 +253,27 @@
     #subModalContent.submodal-search #packFoodSearchResults {
       max-height: none;
     }
+    #modalContent.modal-pack-editor {
+      height: calc(var(--visual-viewport-height, 100dvh) - var(--safe-top) - 16px);
+    }
+    #modalContent.modal-pack-editor #modalBody,
+    #modalContent.modal-pack-editor #modalBody > div {
+      display: flex;
+      min-height: 0;
+      flex-direction: column;
+      flex: 1;
+    }
+    #modalContent.modal-pack-editor #packDraftBox {
+      display: flex;
+      flex-direction: column;
+      flex: 1;
+      min-height: 0;
+    }
+    #modalContent.modal-pack-editor #packDraftItemsList {
+      flex: 1;
+      min-height: 0;
+      max-height: none;
+    }
   </style>
 </head>
 <body class="min-h-screen antialiased selection:bg-geaYellow selection:text-geaNavy">
@@ -277,8 +298,9 @@
           <input id="authPassword" name="password" type="password" autocomplete="current-password" required minlength="6" placeholder="••••••••" class="w-full px-3.5 py-3 rounded-xl bg-[#040B1A] border border-white/15 text-sm text-white focus:border-geaYellow focus:outline-none" />
         </div>
         <p id="authMessage" class="hidden text-xs leading-relaxed rounded-xl border px-3 py-2"></p>
-        <button id="authSubmitBtn" type="submit" class="w-full py-3 rounded-xl bg-geaYellow text-geaNavy font-extrabold text-sm active:scale-[0.99] disabled:opacity-60">
-          ACCEDER
+        <button id="authSubmitBtn" type="submit" class="w-full py-3 rounded-xl bg-geaYellow text-geaNavy font-extrabold text-sm flex items-center justify-center gap-2 active:scale-[0.99] disabled:opacity-60">
+          <i class="fa-solid fa-right-to-bracket"></i>
+          <span>ACCEDER</span>
         </button>
       </form>
     </div>
@@ -340,15 +362,6 @@
           <div id="dayPhaseSelector" class="grid gap-1 p-1 rounded-xl bg-[#040B1A]/90 border border-white/[0.07]"></div>
         </div>
 
-        <!-- Alerta prioritaria de Grasas -->
-        <div id="lipidAlertBanner" class="hidden rounded-2xl p-3 bg-geaRed/15 border border-geaRed/50 text-xs text-red-200 flex items-start gap-2.5">
-          <i class="fa-solid fa-triangle-exclamation text-geaRed text-base mt-0.5"></i>
-          <div>
-            <p class="font-bold text-white">Techo Lipídico Superado (Factor Limitante)</p>
-            <p id="lipidAlertText" class="text-red-200/90 mt-0.5 leading-relaxed"></p>
-          </div>
-        </div>
-
         <!-- PANEL ESTADO ACTUAL DE MACROS Y CALORÍAS -->
         <div class="gea-card rounded-2xl p-3 space-y-2.5">
           <div class="flex items-center justify-between gap-2">
@@ -390,8 +403,9 @@
         <!-- Cabecera rápida para expandir/colapsar comidas -->
         <div class="flex items-center justify-between px-1 pt-1">
           <span class="text-[11px] uppercase tracking-wider font-bold text-slate-400">Comidas del Día</span>
-          <button onclick="window.toggleAllMealsCollapse()" id="toggleAllMealsBtn" class="text-xs font-bold text-geaYellow hover:underline">
-            Colapsar todas
+          <button onclick="window.toggleAllMealsCollapse()" id="toggleAllMealsBtn" class="text-xs font-bold text-geaYellow hover:underline inline-flex items-center gap-1">
+            <i class="fa-solid fa-angles-up text-[10px]"></i>
+            <span>Colapsar todas</span>
           </button>
         </div>
 
@@ -468,7 +482,7 @@
               <i class="fa-solid fa-chevron-left"></i>
             </button>
             <div class="text-center">
-              <h3 id="calendarMonthTitle" class="font-extrabold text-sm sm:text-base text-white capitalize"></h3>
+              <h3 id="calendarMonthTitle" class="font-extrabold text-sm sm:text-base text-white"></h3>
               <p class="text-[10px] text-slate-400">Pulsa cualquier día para auditar comidas y macros</p>
             </div>
             <button onclick="window.changeCalendarMonth(1)" class="w-9 h-9 rounded-xl bg-white/5 hover:bg-white/10 text-geaYellow flex items-center justify-center">
@@ -579,7 +593,7 @@
           </div>
 
           <div class="flex items-center gap-1.5 shrink-0">
-            <button onclick="window.openGroqSettingsModal()" title="Configurar IA Groq Vision" class="px-2.5 py-2 rounded-xl bg-white/[0.07] hover:bg-white/15 border border-geaYellow/35 text-geaYellow text-xs font-bold flex items-center gap-1.5 active:scale-95">
+            <button onclick="window.openGroqSettingsModal()" title="Configurar IA" class="px-2.5 py-2 rounded-xl bg-white/[0.07] hover:bg-white/15 border border-geaYellow/35 text-geaYellow text-xs font-bold flex items-center gap-1.5 active:scale-95">
               <i class="fa-solid fa-wand-magic-sparkles text-xs"></i>
               <span id="groqStatusBadgeLabel">IA</span>
             </button>
@@ -610,8 +624,9 @@
         <div id="profileSectionEntrenamiento" class="space-y-2.5">
           <div class="flex items-center justify-between gap-2">
             <div id="exerciseBlockPills" class="flex gap-1.5 overflow-x-auto no-scrollbar pb-0.5"></div>
-            <button onclick="window.openExerciseEditorModal()" class="px-3 py-1.5 rounded-xl bg-white/10 border border-geaYellow/40 text-geaYellow font-extrabold text-xs shrink-0 active:scale-95">
-              + Ejercicio
+            <button onclick="window.openExerciseEditorModal()" class="px-3 py-1.5 rounded-xl bg-white/10 border border-geaYellow/40 text-geaYellow font-extrabold text-xs flex items-center gap-1.5 shrink-0 active:scale-95">
+              <i class="fa-solid fa-plus text-[10px]"></i>
+              <span>Ejercicio</span>
             </button>
           </div>
 
@@ -638,8 +653,9 @@
                 <h3 class="text-sm font-extrabold text-white">Pauta de Suplementos</h3>
                 <p class="text-[11px] text-slate-400">Ordena con las flechas y activa u oculta cada toma en Hoy.</p>
               </div>
-              <button onclick="window.openSupplementEditorModal()" class="px-3 py-2 rounded-xl bg-white/10 border border-geaYellow/40 text-geaYellow font-bold text-xs shrink-0 active:scale-95">
-                + Suplemento
+              <button onclick="window.openSupplementEditorModal()" class="px-3 py-2 rounded-xl bg-white/10 border border-geaYellow/40 text-geaYellow font-bold text-xs flex items-center gap-1.5 shrink-0 active:scale-95">
+                <i class="fa-solid fa-plus text-[10px]"></i>
+                <span>Suplemento</span>
               </button>
             </div>
             <div id="supplementsConfigList" class="space-y-2"></div>
@@ -697,7 +713,7 @@
       <div id="modalContent" class="w-full max-w-lg bg-[#001842] border border-geaYellow/30 rounded-3xl flex flex-col overflow-hidden shadow-2xl">
         <div class="px-4 py-3.5 border-b border-white/10 flex items-center justify-between gap-2.5 shrink-0">
           <h3 id="modalTitle" class="flex-1 min-w-0 font-extrabold text-sm sm:text-base text-white leading-snug"></h3>
-          <button onclick="window.closeModal()" class="w-8 h-8 shrink-0 rounded-full bg-white/10 text-slate-300 hover:text-white flex items-center justify-center">
+          <button type="button" onclick="window.requestCloseModal()" aria-label="Cerrar" class="w-8 h-8 shrink-0 rounded-full bg-white/10 text-slate-300 hover:text-white flex items-center justify-center">
             <i class="fa-solid fa-xmark"></i>
           </button>
         </div>
@@ -731,11 +747,13 @@
           </div>
         </div>
         <div class="grid grid-cols-2 gap-2 pt-1">
-          <button type="button" onclick="window.closeConfirmModal()" class="py-2.5 rounded-xl bg-white/10 hover:bg-white/15 text-slate-200 font-bold text-xs active:scale-95">
-            Cancelar
+          <button type="button" onclick="window.closeConfirmModal()" class="py-2.5 rounded-xl bg-white/10 hover:bg-white/15 text-slate-200 font-bold text-xs flex items-center justify-center gap-1.5 active:scale-95">
+            <i class="fa-solid fa-xmark text-[11px]"></i>
+            <span>Cancelar</span>
           </button>
-          <button type="button" id="confirmAcceptBtn" class="py-2.5 rounded-xl bg-geaRed text-white font-extrabold text-xs active:scale-95">
-            Eliminar
+          <button type="button" id="confirmAcceptBtn" class="py-2.5 rounded-xl bg-geaRed text-white font-extrabold text-xs flex items-center justify-center gap-1.5 active:scale-95">
+            <i class="fa-solid fa-trash-can text-[11px]"></i>
+            <span>Eliminar</span>
           </button>
         </div>
       </div>
@@ -905,6 +923,8 @@
       },
 
       profileName: '',
+      isAdmin: false,
+      groqVisionModel: 'qwen/qwen3.8-27b',
       weightPlan: null,
       roadmap: [],
       phases: [],
@@ -934,6 +954,8 @@
       state.exercises = [];
       state.exerciseLogs = [];
       state.profileName = '';
+      state.isAdmin = false;
+      state.groqVisionModel = 'qwen/qwen3.8-27b';
       state.weightPlan = null;
       state.roadmap = [];
       state.days = {};
@@ -1150,10 +1172,14 @@
     // Modal global de confirmación para todos los borrados
     let pendingConfirmAction = null;
 
-    window.askConfirm = function(title, message, onConfirm) {
+    window.askConfirm = function(title, message, onConfirm, acceptLabel = 'Eliminar', acceptIcon = 'fa-trash-can') {
       pendingConfirmAction = onConfirm;
       document.getElementById('confirmTitle').textContent = title || 'Confirmar eliminación';
       document.getElementById('confirmMessage').textContent = message || '¿Seguro que deseas eliminar este registro?';
+      const acceptBtn = document.getElementById('confirmAcceptBtn');
+      if (acceptBtn) {
+        acceptBtn.innerHTML = `<i class="fa-solid ${escapeHtml(acceptIcon)} text-[11px]"></i><span>${escapeHtml(acceptLabel)}</span>`;
+      }
       document.getElementById('confirmOverlay').classList.remove('hidden');
     };
 
@@ -1351,6 +1377,7 @@
     let hasNewTables = true;
     let hasRoadmapTable = true;
     let hasBasicFoodsTable = true;
+    let hasAppSettingsTable = true;
     let pullRefreshRunning = false;
     const pendingSaveTypes = new Set();
 
@@ -1407,7 +1434,7 @@
       const password = document.getElementById('authPassword').value;
       const button = document.getElementById('authSubmitBtn');
       button.disabled = true;
-      button.textContent = 'Entrando...';
+      button.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i><span>Entrando...</span>';
       try {
         const { error } = await supabase.auth.signInWithPassword({ email, password });
         if (error) throw error;
@@ -1418,7 +1445,7 @@
         setAuthMessage(error.message || 'Credenciales incorrectas.', true);
       } finally {
         button.disabled = false;
-        button.textContent = 'ACCEDER';
+        button.innerHTML = '<i class="fa-solid fa-right-to-bracket"></i><span>ACCEDER</span>';
       }
     };
 
@@ -1482,16 +1509,34 @@
         }
         if (profileRes.data) {
           state.profileName = profileRes.data.display_name || '';
+          state.isAdmin = !!profileRes.data.is_admin;
           state.weightPlan = profileRes.data.weight_plan || null;
+        } else {
+          state.isAdmin = false;
         }
 
-        const [suppRes, exRes, exLogsRes, roadmapRes, basicFoodsRes] = await Promise.all([
+        const [suppRes, exRes, exLogsRes, roadmapRes, basicFoodsRes, appSettingsRes] = await Promise.all([
           supabase.from('gea_supplements').select('id,position,name,timing').eq('user_id', currentUser.id),
           supabase.from('gea_exercises').select('id,block_code,block_name,position,exercise_order,name,current_weight,sets,reps,rest,notes,last_up_date').eq('user_id', currentUser.id),
           supabase.from('gea_exercise_logs').select('id,exercise_id,log_date,weight_text,note').eq('user_id', currentUser.id),
           supabase.from('gea_roadmap').select('id,phase_type,title,start_date,end_date,start_weight,target_weight,monthly_rate,description').eq('user_id', currentUser.id),
-          supabase.from('gea_basic_foods').select('id,name,category,p,c,g,kcal,default_grams,image_url')
+          supabase.from('gea_basic_foods').select('id,name,category,p,c,g,kcal,default_grams,image_url'),
+          supabase.from('gea_app_settings').select('key,value').eq('key', 'groq_vision_model').maybeSingle()
         ]);
+
+        if (appSettingsRes.error) {
+          if (isMissingTableError(appSettingsRes.error)) {
+            hasAppSettingsTable = false;
+          } else {
+            console.warn('No se pudo leer gea_app_settings:', appSettingsRes.error);
+          }
+          state.groqVisionModel = DEFAULT_GROQ_VISION_MODEL;
+        } else {
+          hasAppSettingsTable = true;
+          const dbModel = String(appSettingsRes.data?.value || '').trim();
+          state.groqVisionModel = dbModel || DEFAULT_GROQ_VISION_MODEL;
+        }
+        try { localStorage.removeItem('gea_groq_vision_model'); } catch (_) {}
 
         const v2Results = [suppRes, exRes, exLogsRes];
         const missingV2 = v2Results.some(r => isMissingTableError(r.error));
@@ -2323,14 +2368,36 @@
       updateVisualViewport();
     };
 
+    function serializePackDraftSnapshot(pk, liveName = null) {
+      if (!pk) return '';
+      const nm = String(liveName !== null ? liveName : (pk.name || '')).trim();
+      const items = (pk.items || []).map(it => ({
+        foodId: String(it.foodId || ''),
+        grams: round1(Number(it.grams) || 0)
+      }));
+      return JSON.stringify({ name: nm, items });
+    }
+
+    function hasUnsavedPackDraftChanges() {
+      const modalOpen = !document.getElementById('modalOverlay')?.classList.contains('hidden');
+      if (!modalOpen || !window._draftPack || !document.getElementById('packDraftItemsList')) return false;
+      const liveName = document.getElementById('packDraftName')?.value ?? window._draftPack.name ?? '';
+      return serializePackDraftSnapshot(window._draftPack, liveName) !== (window._initialDraftPackSnapshot || '');
+    }
+
     window.openModal = function(title, htmlContent) {
       stopActiveMediaResources();
       document.getElementById('subModalOverlay')?.classList.add('hidden');
       document.getElementById('modalTitle').innerHTML = title;
       document.getElementById('modalBody').innerHTML = htmlContent;
-      document.getElementById('modalContent').classList.toggle(
+      const modalContentEl = document.getElementById('modalContent');
+      modalContentEl.classList.toggle(
         'modal-search',
         !!(document.getElementById('modalFoodResults') || document.getElementById('modalPackResults'))
+      );
+      modalContentEl.classList.toggle(
+        'modal-pack-editor',
+        !!document.getElementById('packDraftItemsList')
       );
       document.getElementById('modalOverlay').classList.remove('hidden');
       document.body.classList.add('modal-open');
@@ -2338,15 +2405,36 @@
       updateVisualViewport();
     };
 
+    window.requestCloseModal = function() {
+      if (hasUnsavedPackDraftChanges()) {
+        window.askConfirm(
+          'Cambios sin guardar',
+          'Tienes cambios sin guardar en este plato. ¿Seguro que quieres cerrar y descartarlos?',
+          () => {
+            window._draftPack = null;
+            window._initialDraftPackSnapshot = '';
+            window.closeModal();
+          },
+          'Salir sin guardar',
+          'fa-right-from-bracket'
+        );
+        return;
+      }
+      window.closeModal();
+    };
+
     window.closeModal = function() {
       stopActiveMediaResources();
+      window._draftPack = null;
+      window._initialDraftPackSnapshot = '';
+      document.getElementById('modalContent')?.classList.remove('modal-pack-editor');
       document.getElementById('subModalOverlay')?.classList.add('hidden');
       document.getElementById('modalOverlay').classList.add('hidden');
       document.body.classList.remove('modal-open');
     };
 
     document.getElementById('modalOverlay').addEventListener('click', (e) => {
-      if (e.target.id === 'modalOverlay') window.closeModal();
+      if (e.target.id === 'modalOverlay') window.requestCloseModal();
     });
 
     document.getElementById('subModalOverlay').addEventListener('click', (e) => {
@@ -2510,15 +2598,7 @@
         });
       }
 
-      const lipidBanner = document.getElementById('lipidAlertBanner');
-      if (totals.g > phase.g * 1.05) {
-        const excessG = round1(totals.g - phase.g);
-        lipidBanner.classList.remove('hidden');
-        document.getElementById('lipidAlertText').innerHTML =
-          `Llevas <strong>${totals.g}g / ${phase.g}g G (+${excessG}g)</strong>. Recorta grasas añadidas en las siguientes comidas.`;
-      } else {
-        lipidBanner.classList.add('hidden');
-      }
+
 
       const dispP = round0(totals.p);
       const dispC = round0(totals.c);
@@ -2626,7 +2706,9 @@
 
       const visibleMealSlots = getMealSlotsForPhase(phase);
       const anyExpanded = visibleMealSlots.some(s => !state.collapsedMeals[s.key]);
-      document.getElementById('toggleAllMealsBtn').textContent = anyExpanded ? 'Colapsar todas' : 'Expandir todas';
+      document.getElementById('toggleAllMealsBtn').innerHTML = anyExpanded
+        ? '<i class="fa-solid fa-angles-up text-[10px]"></i><span>Colapsar todas</span>'
+        : '<i class="fa-solid fa-angles-down text-[10px]"></i><span>Expandir todas</span>';
 
       document.getElementById('mealsContainer').innerHTML = visibleMealSlots.map(slot => {
         const items = rec.meals[slot.key] || [];
@@ -2728,7 +2810,6 @@
     // =========================================================
 
     const GROQ_KEY_STORAGE = 'gea_groq_api_key';
-    const GROQ_MODEL_STORAGE = 'gea_groq_vision_model';
     const DEFAULT_GROQ_VISION_MODEL = 'qwen/qwen3.8-27b';
 
     function stripAiFormatting(raw) {
@@ -2743,7 +2824,7 @@
     }
 
     function getGroqVisionModel() {
-      try { return (localStorage.getItem(GROQ_MODEL_STORAGE) || '').trim() || DEFAULT_GROQ_VISION_MODEL; } catch (_) { return DEFAULT_GROQ_VISION_MODEL; }
+      return String(state.groqVisionModel || '').trim() || DEFAULT_GROQ_VISION_MODEL;
     }
 
     function updateGroqProfileBadge() {
@@ -2883,8 +2964,9 @@
                     <input id="gramInput_${f.id}" type="number" inputmode="decimal" value="${useG}" min="1" max="9999" class="w-full min-w-0 bg-transparent text-center font-mono text-xs font-bold text-white focus:outline-none" />
                     <span class="text-[10px] font-mono text-slate-400 shrink-0 select-none">g</span>
                   </label>
-                  <button type="button" onclick="window.confirmAddFoodToMeal('${mealKey}', '${f.id}')" class="h-7 w-full rounded-lg bg-geaYellow text-geaNavy font-extrabold text-[11.5px] flex items-center justify-center active:scale-95 transition">
-                    Añadir
+                  <button type="button" onclick="window.confirmAddFoodToMeal('${mealKey}', '${f.id}')" class="h-7 w-full rounded-lg bg-geaYellow text-geaNavy font-extrabold text-[11.5px] flex items-center justify-center gap-1 whitespace-nowrap active:scale-95 transition">
+                    <i class="fa-solid fa-plus text-[9.5px]"></i>
+                    <span>Añadir</span>
                   </button>
                 </div>
               </div>
@@ -2985,8 +3067,9 @@
                   <div class="text-[10px] font-mono text-geaYellow mt-0.5">${round1(p)}P · ${round1(c)}C · ${round1(g)}G · ${round0(k)} kcal</div>
                   <div class="text-[10px] text-slate-400 mt-0.5 truncate">${escapeHtml(ingNames.join(' + ') || `${pk.items.length} ingredientes`)}</div>
                 </div>
-                <button onclick="window.insertPackIntoMeal('${mealKey}', '${pk.id}')" class="px-3 py-2 rounded-xl bg-geaYellow text-geaNavy font-extrabold text-xs shrink-0 active:scale-95">
-                  Añadir
+                <button onclick="window.insertPackIntoMeal('${mealKey}', '${pk.id}')" class="px-3 py-2 rounded-xl bg-geaYellow text-geaNavy font-extrabold text-xs flex items-center gap-1.5 shrink-0 active:scale-95">
+                  <i class="fa-solid fa-plus text-[10px]"></i>
+                  <span>Añadir</span>
                 </button>
               </div>
             `;
@@ -3322,8 +3405,9 @@
           <div id="qmLiveBalanceBox" class="p-2.5 rounded-xl bg-[#040B1A]/85 border border-white/[0.08] text-[11px] font-mono text-slate-300"></div>
 
           <div class="space-y-2 pt-0.5">
-            <button type="button" onclick="window.confirmQuickMacroEntry('${mealKey}', '${source}', false)" class="w-full py-3 rounded-xl bg-geaYellow text-geaNavy font-extrabold text-xs sm:text-sm active:scale-[0.99] transition">
-              Añadir a ${escapeHtml(slot.label)}
+            <button type="button" onclick="window.confirmQuickMacroEntry('${mealKey}', '${source}', false)" class="w-full py-3 rounded-xl bg-geaYellow text-geaNavy font-extrabold text-xs sm:text-sm flex items-center justify-center gap-1.5 active:scale-[0.99] transition">
+              <i class="fa-solid fa-plus text-xs"></i>
+              <span>Añadir a ${escapeHtml(slot.label)}</span>
             </button>
             <button id="qmDualSavePantryBtn" type="button" onclick="window.confirmQuickMacroEntry('${mealKey}', '${source}', true)" class="w-full py-2.5 rounded-xl bg-geaGreen/15 hover:bg-geaGreen/25 border border-geaGreen/45 text-geaGreen font-extrabold text-xs flex items-center justify-center gap-1.5 active:scale-[0.99] transition">
               <i class="fa-solid fa-basket-shopping text-[11px]"></i>
@@ -3453,11 +3537,13 @@
             </button>
             ${count > 1 ? `
               <div class="grid grid-cols-2 gap-1 p-1 rounded-xl bg-[#001842]/70 border border-white/10 text-[10.5px]">
-                <button type="button" onclick="window.setQuickSaveMode('single')" class="py-1.5 px-2 rounded-lg font-bold transition ${st.saveMode === 'single' ? 'bg-geaYellow text-geaNavy' : 'text-slate-300 hover:text-white'}">
-                  1 plato agrupado
+                <button type="button" onclick="window.setQuickSaveMode('single')" class="py-1.5 px-2 rounded-lg font-bold flex items-center justify-center gap-1 transition ${st.saveMode === 'single' ? 'bg-geaYellow text-geaNavy' : 'text-slate-300 hover:text-white'}">
+                  <i class="fa-solid fa-bowl-food text-[9.5px]"></i>
+                  <span>1 plato agrupado</span>
                 </button>
-                <button type="button" onclick="window.setQuickSaveMode('separate')" class="py-1.5 px-2 rounded-lg font-bold transition ${st.saveMode === 'separate' ? 'bg-geaYellow text-geaNavy' : 'text-slate-300 hover:text-white'}">
-                  Filas por separado (${count})
+                <button type="button" onclick="window.setQuickSaveMode('separate')" class="py-1.5 px-2 rounded-lg font-bold flex items-center justify-center gap-1 transition ${st.saveMode === 'separate' ? 'bg-geaYellow text-geaNavy' : 'text-slate-300 hover:text-white'}">
+                  <i class="fa-solid fa-list-ul text-[9.5px]"></i>
+                  <span>Filas por separado (${count})</span>
                 </button>
               </div>
             ` : ''}
@@ -3616,8 +3702,9 @@
                 <input id="subIngManualKcal" oninput="window.autoCalcSubIngManualKcal(true)" type="number" step="1" min="0" placeholder="0" class="w-full h-10 px-2 rounded-xl bg-[#040B1A] border border-geaYellow/45 text-center font-mono text-xs font-bold text-geaYellow focus:outline-none" />
               </div>
             </div>
-            <button type="button" onclick="window.confirmSubModalManualIngredient()" class="w-full py-3 rounded-xl bg-geaYellow text-geaNavy font-extrabold text-xs sm:text-sm active:scale-[0.99] transition">
-              Añadir ingrediente
+            <button type="button" onclick="window.confirmSubModalManualIngredient()" class="w-full py-3 rounded-xl bg-geaYellow text-geaNavy font-extrabold text-xs sm:text-sm flex items-center justify-center gap-1.5 active:scale-[0.99] transition">
+              <i class="fa-solid fa-plus text-xs"></i>
+              <span>Añadir ingrediente</span>
             </button>
           </div>
         </div>
@@ -3683,8 +3770,8 @@
           <div class="p-4 rounded-2xl bg-[#040B1A]/80 border border-white/10 text-center space-y-2">
             <p class="text-xs text-slate-400 italic">Tu despensa está vacía.</p>
             <div class="flex justify-center gap-2">
-              <button type="button" onclick="window.switchSubIngModalTab('ai')" class="px-3 py-1.5 rounded-xl bg-geaYellow text-geaNavy font-extrabold text-xs">Buscar con IA</button>
-              <button type="button" onclick="window.switchSubIngModalTab('manual')" class="px-3 py-1.5 rounded-xl bg-white/10 text-slate-200 font-bold text-xs">Añadir manual</button>
+              <button type="button" onclick="window.switchSubIngModalTab('ai')" class="px-3 py-1.5 rounded-xl bg-geaYellow text-geaNavy font-extrabold text-xs flex items-center gap-1.5"><i class="fa-solid fa-wand-magic-sparkles text-[10px]"></i><span>Buscar con IA</span></button>
+              <button type="button" onclick="window.switchSubIngModalTab('manual')" class="px-3 py-1.5 rounded-xl bg-white/10 text-slate-200 font-bold text-xs flex items-center gap-1.5"><i class="fa-solid fa-pen text-[10px] text-geaYellow"></i><span>Añadir manual</span></button>
             </div>
           </div>
         `;
@@ -3729,8 +3816,9 @@
                 <input id="subIngGram_${f.id}" type="number" inputmode="decimal" value="${useG}" min="1" max="9999" class="w-full min-w-0 bg-transparent text-center font-mono text-xs font-bold text-geaYellow focus:outline-none" />
                 <span class="text-[10px] font-mono text-slate-400 shrink-0 select-none">g</span>
               </label>
-              <button type="button" onclick="window.confirmSubModalPantryFood('${f.id}')" class="h-7 w-full rounded-lg bg-geaYellow text-geaNavy font-extrabold text-[11.5px] flex items-center justify-center active:scale-95 transition">
-                Añadir
+              <button type="button" onclick="window.confirmSubModalPantryFood('${f.id}')" class="h-7 w-full rounded-lg bg-geaYellow text-geaNavy font-extrabold text-[11.5px] flex items-center justify-center gap-1 whitespace-nowrap active:scale-95 transition">
+                <i class="fa-solid fa-plus text-[9.5px]"></i>
+                <span>Añadir</span>
               </button>
             </div>
           </div>
@@ -4696,8 +4784,9 @@
           <div class="grid grid-cols-[1fr_auto] gap-2">
             <div class="flex gap-1.5">
               <input id="barcodeManualInput" type="text" inputmode="numeric" pattern="[0-9]*" placeholder="O escribe el código EAN (ej. 8480000...)" class="flex-1 min-w-0 h-10 px-3 rounded-xl bg-[#040B1A] border border-white/15 font-mono text-xs text-white focus:border-geaYellow focus:outline-none" />
-              <button id="barcodeLookupBtn" type="button" onclick="window.lookupBarcodeProduct(document.getElementById('barcodeManualInput').value, '${escapeHtml(targetKey)}')" class="px-3.5 h-10 rounded-xl bg-geaYellow text-geaNavy font-extrabold text-xs shrink-0 active:scale-95">
-                Buscar
+              <button id="barcodeLookupBtn" type="button" onclick="window.lookupBarcodeProduct(document.getElementById('barcodeManualInput').value, '${escapeHtml(targetKey)}')" class="px-3.5 h-10 rounded-xl bg-geaYellow text-geaNavy font-extrabold text-xs flex items-center gap-1.5 shrink-0 active:scale-95">
+                <i class="fa-solid fa-magnifying-glass text-[11px]"></i>
+                <span>Buscar</span>
               </button>
             </div>
             <button type="button" onclick="document.getElementById('barcodePhotoFallbackInput').click()" title="Leer desde foto" class="px-3 h-10 rounded-xl bg-white/10 hover:bg-white/15 border border-white/15 text-xs font-bold text-slate-200 flex items-center gap-1.5 shrink-0 active:scale-95">
@@ -4867,7 +4956,7 @@
       if (statusEl) statusEl.textContent = `Buscando EAN ${code}...`;
       if (btn) {
         btn.disabled = true;
-        btn.textContent = '...';
+        btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i>';
       }
 
       try {
@@ -4960,7 +5049,7 @@
         window._barcodeLookupInFlight = false;
         if (btn) {
           btn.disabled = false;
-          btn.textContent = 'Buscar';
+          btn.innerHTML = '<i class="fa-solid fa-magnifying-glass text-[11px]"></i><span>Buscar</span>';
         }
       }
     };
@@ -5035,10 +5124,11 @@
     window.openGroqSettingsModal = function(returnTarget = null) {
       const currentKey = getGroqApiKey();
       const currentModel = getGroqVisionModel();
+      const isAdmin = !!state.isAdmin;
       const safeReturn = returnTarget || '';
 
       window.openModal(
-        '<i class="fa-solid fa-wand-magic-sparkles text-geaYellow mr-1.5"></i> Configurar IA (Groq Vision)',
+        '<i class="fa-solid fa-wand-magic-sparkles text-geaYellow mr-1.5"></i> Configurar IA',
         `
         <div class="space-y-3">
           ${safeReturn ? `
@@ -5049,11 +5139,11 @@
           ` : ''}
 
           <div class="p-3 rounded-2xl bg-[#040B1A]/90 border border-white/10 text-xs text-slate-300 leading-relaxed">
-            Tu clave se guarda <strong class="text-white">únicamente en este dispositivo</strong> (<code class="font-mono text-geaYellow">localStorage</code>). No se sube a Supabase ni al repositorio.
+            Tu clave se guarda <strong class="text-white">únicamente en este dispositivo</strong> (<code class="font-mono text-geaYellow">localStorage</code>).
           </div>
 
           <div>
-            <label class="text-xs text-slate-300 block mb-1">Groq API Key (<code class="font-mono text-geaYellow">gsk_...</code>)</label>
+            <label for="groqKeyInput" class="text-xs text-slate-300 block mb-1">Groq API Key (<code class="font-mono text-geaYellow">gsk_...</code>)</label>
             <div class="flex gap-2">
               <input id="groqKeyInput" type="password" value="${escapeHtml(currentKey)}" autocomplete="off" spellcheck="false" placeholder="gsk_xxxxxxxxxxxxxxxxxxxxxxxx" class="flex-1 h-10 px-3 rounded-xl bg-[#040B1A] border border-white/15 font-mono text-xs text-white focus:border-geaYellow focus:outline-none" />
               <button type="button" onclick="const inp=document.getElementById('groqKeyInput'); inp.type = inp.type === 'password' ? 'text' : 'password';" class="w-10 h-10 rounded-xl bg-white/10 text-slate-300 hover:text-white flex items-center justify-center shrink-0" title="Mostrar / Ocultar">
@@ -5062,25 +5152,31 @@
             </div>
           </div>
 
-          <div>
-            <label class="text-xs text-slate-300 block mb-1">Modelo IA en Groq</label>
-            <input id="groqModelInput" type="text" list="groqVisionModelsList" value="${escapeHtml(currentModel)}" class="w-full h-10 px-3 rounded-xl bg-[#040B1A] border border-white/15 font-mono text-xs text-white focus:border-geaYellow focus:outline-none" />
-            <datalist id="groqVisionModelsList">
-              <option value="${escapeHtml(currentModel)}"></option>
-              <option value="qwen/qwen3.8-27b"></option>
-            </datalist>
-            <p class="text-[10.5px] text-slate-400 mt-1">Se ejecutará exclusivamente el modelo guardado aquí en este dispositivo (<code class="font-mono text-geaYellow">localStorage</code>).</p>
-          </div>
+          ${isAdmin ? `
+            <div>
+              <div class="flex items-center justify-between gap-2 mb-1">
+                <label for="groqModelInput" class="text-xs text-slate-300">Modelo IA en Groq</label>
+                <span class="text-[9.5px] font-mono font-bold px-1.5 py-0.5 rounded bg-geaYellow/15 text-geaYellow border border-geaYellow/30">Admin · Global</span>
+              </div>
+              <input id="groqModelInput" type="text" list="groqVisionModelsList" value="${escapeHtml(currentModel)}" class="w-full h-10 px-3 rounded-xl bg-[#040B1A] border border-white/15 font-mono text-xs text-white focus:border-geaYellow focus:outline-none" />
+              <datalist id="groqVisionModelsList">
+                <option value="${escapeHtml(currentModel)}"></option>
+                <option value="qwen/qwen3.8-27b"></option>
+              </datalist>
+            </div>
+          ` : ''}
 
           <p id="groqSettingsMsg" class="hidden text-xs rounded-xl border px-3 py-2"></p>
 
           <div class="flex gap-2 pt-1">
-            <button type="button" onclick="window.saveGroqSettings('${escapeHtml(safeReturn)}')" class="flex-1 py-2.5 rounded-xl bg-geaYellow text-geaNavy font-extrabold text-xs active:scale-95">
-              Guardar en este iPhone
+            <button id="groqSaveBtn" type="button" onclick="window.saveGroqSettings('${escapeHtml(safeReturn)}')" class="flex-1 py-2.5 rounded-xl bg-geaYellow text-geaNavy font-extrabold text-xs flex items-center justify-center gap-1.5 active:scale-95 disabled:opacity-60">
+              <i class="fa-solid fa-floppy-disk"></i>
+              <span>${isAdmin ? 'Guardar configuración' : 'Guardar en este dispositivo'}</span>
             </button>
             ${currentKey ? `
-              <button type="button" onclick="window.clearGroqSettings('${escapeHtml(safeReturn)}')" class="px-3.5 py-2.5 rounded-xl bg-geaRed/15 border border-geaRed/35 text-geaRed font-bold text-xs active:scale-95">
-                Borrar clave
+              <button type="button" onclick="window.clearGroqSettings('${escapeHtml(safeReturn)}')" class="px-3.5 py-2.5 rounded-xl bg-geaRed/15 border border-geaRed/35 text-geaRed font-bold text-xs flex items-center justify-center gap-1.5 active:scale-95">
+                <i class="fa-solid fa-trash-can text-[11px]"></i>
+                <span>Borrar clave</span>
               </button>
             ` : ''}
           </div>
@@ -5088,7 +5184,7 @@
         `
       );
 
-      if (currentKey) {
+      if (isAdmin && currentKey) {
         discoverActiveGroqVisionModels(currentKey).then(models => {
           const dl = document.getElementById('groqVisionModelsList');
           if (!dl || !models.length) return;
@@ -5098,22 +5194,68 @@
       }
     };
 
-    window.saveGroqSettings = function(returnTarget = '') {
+    window.saveGroqSettings = async function(returnTarget = '') {
       const key = (document.getElementById('groqKeyInput')?.value || '').trim();
-      const model = (document.getElementById('groqModelInput')?.value || '').trim() || DEFAULT_GROQ_VISION_MODEL;
-      if (!key) {
+      const isAdmin = !!state.isAdmin;
+      const modelInputEl = document.getElementById('groqModelInput');
+      const nextModel = isAdmin
+        ? ((modelInputEl?.value || '').trim() || DEFAULT_GROQ_VISION_MODEL)
+        : getGroqVisionModel();
+
+      if (!key && !isAdmin) {
         showToast('Pega una API Key válida de Groq');
         return;
       }
-      try {
-        localStorage.setItem(GROQ_KEY_STORAGE, key);
-        localStorage.setItem(GROQ_MODEL_STORAGE, model);
-      } catch (_) {
-        showToast('No se pudo guardar en el almacenamiento local');
-        return;
+
+      if (key) {
+        try {
+          localStorage.setItem(GROQ_KEY_STORAGE, key);
+        } catch (_) {
+          showToast('No se pudo guardar en el almacenamiento local');
+          return;
+        }
       }
+      try { localStorage.removeItem('gea_groq_vision_model'); } catch (_) {}
+
+      if (isAdmin && currentUser) {
+        const btn = document.getElementById('groqSaveBtn');
+        if (btn) {
+          btn.disabled = true;
+          btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i><span>Guardando...</span>';
+        }
+        try {
+          const { error } = await supabase
+            .from('gea_app_settings')
+            .upsert({
+              key: 'groq_vision_model',
+              value: nextModel,
+              updated_at: new Date().toISOString(),
+              updated_by: currentUser.id
+            });
+          if (error) {
+            if (isMissingTableError(error)) {
+              hasAppSettingsTable = false;
+              showToast('Ejecuta gea-admin-settings.sql en Supabase para guardar el modelo global');
+              return;
+            }
+            throw error;
+          }
+          hasAppSettingsTable = true;
+          state.groqVisionModel = nextModel;
+        } catch (err) {
+          console.error('Error guardando modelo global en Supabase:', err);
+          showToast('No se pudo actualizar el modelo global en Supabase');
+          return;
+        } finally {
+          if (btn) {
+            btn.disabled = false;
+            btn.innerHTML = '<i class="fa-solid fa-floppy-disk"></i><span>Guardar configuración</span>';
+          }
+        }
+      }
+
       updateGroqProfileBadge();
-      showToast('Clave Groq guardada en este dispositivo');
+      showToast(isAdmin ? 'Configuración IA guardada' : 'Clave Groq guardada en este dispositivo');
       window.returnFromGroqSettings(returnTarget);
     };
 
@@ -5652,8 +5794,9 @@
                 ${opt.p}g P · ${opt.c}g C · <span class="${opt.g > remG ? 'text-geaRed font-bold' : 'text-geaYellow'}">${opt.g}g G</span> <span class="text-slate-400">(~${opt.estimatedGrams}g)</span>
               </div>
               ${opt.tip ? `<p class="text-[11px] text-slate-300 leading-snug">${escapeHtml(opt.tip)}</p>` : ''}
-              <button type="button" onclick="window.selectMenuRecommendation(${i})" class="w-full py-2 rounded-xl bg-geaYellow text-geaNavy font-extrabold text-xs active:scale-95">
-                Elegir y revisar plato
+              <button type="button" onclick="window.selectMenuRecommendation(${i})" class="w-full py-2 rounded-xl bg-geaYellow text-geaNavy font-extrabold text-xs flex items-center justify-center gap-1.5 active:scale-95">
+                <i class="fa-solid fa-check text-[11px]"></i>
+                <span>Elegir y revisar plato</span>
               </button>
             </div>
           `).join('');
@@ -5758,8 +5901,8 @@
               </div>
             </div>
             <div class="flex gap-2">
-              <button type="button" onclick="window.saveEditedQuickMealItem('${mealKey}', ${idx})" class="flex-1 py-2.5 rounded-xl bg-geaYellow text-geaNavy font-extrabold text-xs">Guardar cambios</button>
-              <button type="button" onclick="window.removeMealItem('${mealKey}', ${idx}, true)" class="px-4 py-2.5 rounded-xl bg-geaRed/20 text-geaRed font-bold text-xs">Eliminar</button>
+              <button type="button" onclick="window.saveEditedQuickMealItem('${mealKey}', ${idx})" class="flex-1 py-2.5 rounded-xl bg-geaYellow text-geaNavy font-extrabold text-xs flex items-center justify-center gap-1.5"><i class="fa-solid fa-floppy-disk"></i><span>Guardar cambios</span></button>
+              <button type="button" onclick="window.removeMealItem('${mealKey}', ${idx}, true)" class="px-4 py-2.5 rounded-xl bg-geaRed/20 text-geaRed font-bold text-xs flex items-center justify-center gap-1.5"><i class="fa-solid fa-trash-can text-[11px]"></i><span>Eliminar</span></button>
             </div>
           </div>
           `
@@ -5769,8 +5912,8 @@
 
       const quickPresets = item.name.toLowerCase().includes('claras')
         ? `<div class="flex gap-2 mt-2">
-             <button type="button" onclick="document.getElementById('editItemGramsInput').value=65" class="px-2.5 py-1 rounded-lg bg-white/10 text-xs font-mono text-geaYellow">65g (2 claras)</button>
-             <button type="button" onclick="document.getElementById('editItemGramsInput').value=130" class="px-2.5 py-1 rounded-lg bg-white/10 text-xs font-mono text-geaYellow">130g (4 claras)</button>
+             <button type="button" onclick="document.getElementById('editItemGramsInput').value=65" class="px-2.5 py-1 rounded-lg bg-white/10 text-xs font-mono text-geaYellow inline-flex items-center gap-1.5"><i class="fa-solid fa-egg text-[10px]"></i><span>65g (2 claras)</span></button>
+             <button type="button" onclick="document.getElementById('editItemGramsInput').value=130" class="px-2.5 py-1 rounded-lg bg-white/10 text-xs font-mono text-geaYellow inline-flex items-center gap-1.5"><i class="fa-solid fa-egg text-[10px]"></i><span>130g (4 claras)</span></button>
            </div>`
         : '';
 
@@ -5784,8 +5927,8 @@
             ${quickPresets}
           </div>
           <div class="flex gap-2">
-            <button onclick="window.saveMealItemGrams('${mealKey}', ${idx})" class="flex-1 py-2.5 rounded-xl bg-geaYellow text-geaNavy font-extrabold text-xs">Guardar gramos</button>
-            <button onclick="window.removeMealItem('${mealKey}', ${idx}, true)" class="px-4 py-2.5 rounded-xl bg-geaRed/20 text-geaRed font-bold text-xs">Eliminar</button>
+            <button onclick="window.saveMealItemGrams('${mealKey}', ${idx})" class="flex-1 py-2.5 rounded-xl bg-geaYellow text-geaNavy font-extrabold text-xs flex items-center justify-center gap-1.5"><i class="fa-solid fa-floppy-disk"></i><span>Guardar gramos</span></button>
+            <button onclick="window.removeMealItem('${mealKey}', ${idx}, true)" class="px-4 py-2.5 rounded-xl bg-geaRed/20 text-geaRed font-bold text-xs flex items-center justify-center gap-1.5"><i class="fa-solid fa-trash-can text-[11px]"></i><span>Eliminar</span></button>
           </div>
         </div>
         `
@@ -6127,8 +6270,9 @@
                   <span class="font-mono text-[11px] text-slate-300">${round1(macros.p)}P · ${round1(macros.c)}C · ${round1(macros.g)}G · ${round0(macros.kcal)} kcal</span>
                 </div>
                 <div class="flex flex-wrap gap-1.5 text-xs">${entries}</div>
-                <button onclick="window.applyGeneralBalanceSuggestion(${index})" class="w-full py-2 rounded-xl bg-white/10 border border-geaYellow/30 text-geaYellow font-bold text-xs">
-                  Añadir sugerencia
+                <button onclick="window.applyGeneralBalanceSuggestion(${index})" class="w-full py-2 rounded-xl bg-white/10 hover:bg-white/15 border border-geaYellow/30 text-geaYellow font-bold text-xs flex items-center justify-center gap-1.5 active:scale-[0.99]">
+                  <i class="fa-solid fa-plus text-[10px]"></i>
+                  <span>Añadir sugerencia</span>
                 </button>
               </div>
             `;
@@ -6308,8 +6452,9 @@
             <h4 class="text-xs font-extrabold text-geaYellow mb-1">${phase.isRest ? 'Merienda' : 'Post-entreno'}</h4>
             ${renderPlanList(postPlan)}
           </div>
-          <button onclick="window.applyAutocuadre()" class="w-full py-3 rounded-xl bg-geaYellow text-geaNavy font-extrabold text-xs sm:text-sm">
-            ${phase.isRest ? 'Aplicar en Merienda' : 'Aplicar en Pre-entreno y Post-entreno'}
+          <button onclick="window.applyAutocuadre()" class="w-full py-3 rounded-xl bg-geaYellow text-geaNavy font-extrabold text-xs sm:text-sm flex items-center justify-center gap-1.5 active:scale-[0.99]">
+            <i class="fa-solid fa-check"></i>
+            <span>${phase.isRest ? 'Aplicar en Merienda' : 'Aplicar en Pre-entreno y Post-entreno'}</span>
           </button>
         </div>
         `
@@ -6443,12 +6588,14 @@
           </div>
 
           <div class="flex gap-2">
-            <button type="button" onclick="window.saveBasicFoodPortion('${food.id}')" class="flex-1 py-2.5 rounded-xl bg-geaYellow text-geaNavy font-extrabold text-xs active:scale-95">
-              Guardar ración
+            <button type="button" onclick="window.saveBasicFoodPortion('${food.id}')" class="flex-1 py-2.5 rounded-xl bg-geaYellow text-geaNavy font-extrabold text-xs flex items-center justify-center gap-1.5 active:scale-95">
+              <i class="fa-solid fa-floppy-disk"></i>
+              <span>Guardar ración</span>
             </button>
             ${food.defGrams !== food.baseDefGrams ? `
-              <button type="button" onclick="window.resetBasicFoodPortion('${food.id}')" class="px-3.5 py-2.5 rounded-xl bg-white/10 hover:bg-white/15 text-slate-200 font-bold text-xs active:scale-95">
-                Por defecto (${food.baseDefGrams}g)
+              <button type="button" onclick="window.resetBasicFoodPortion('${food.id}')" class="px-3.5 py-2.5 rounded-xl bg-white/10 hover:bg-white/15 text-slate-200 font-bold text-xs flex items-center justify-center gap-1.5 active:scale-95">
+                <i class="fa-solid fa-rotate-left text-[11px]"></i>
+                <span>Por defecto (${food.baseDefGrams}g)</span>
               </button>
             ` : ''}
           </div>
@@ -6494,9 +6641,9 @@
       document.getElementById('pantryCategoryPills').innerHTML = categories.map(cat => {
         const active = !state.showHiddenBasics && state.selectedCategory === cat;
         return `
-          <button type="button" onclick="window.setPantryCategory('${cat}')" class="px-3 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap transition ${
+          <button type="button" onclick="window.setPantryCategory('${cat}')" class="px-3 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap transition inline-flex items-center gap-1.5 ${
             active ? 'bg-geaYellow text-geaNavy' : 'bg-[#001842] text-slate-300 border border-white/10'
-          }">${cat}</button>
+          }"><i class="fa-solid ${cat === 'Todos' ? 'fa-layer-group' : getFoodCategoryIcon(cat)} text-[10.5px] opacity-85"></i><span>${cat}</span></button>
         `;
       }).join('') + (hiddenList.length > 0 ? `
         <button type="button" onclick="window.toggleShowHiddenBasics()" class="px-3 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap transition flex items-center gap-1.5 ${
@@ -6519,7 +6666,7 @@
         document.getElementById('pantryFoodsList').innerHTML = `
           <div class="px-3 py-2 bg-sky-500/10 flex items-center justify-between gap-2">
             <span class="text-[11px] text-sky-200 font-semibold">Básicos ocultos (${hiddenList.length})</span>
-            <button type="button" onclick="window.toggleShowHiddenBasics()" class="text-[11px] font-bold text-geaYellow hover:underline">Volver a despensa</button>
+            <button type="button" onclick="window.toggleShowHiddenBasics()" class="text-[11px] font-bold text-geaYellow hover:underline inline-flex items-center gap-1"><i class="fa-solid fa-arrow-left text-[10px]"></i><span>Volver a despensa</span></button>
           </div>
           ${filteredHidden.length === 0
             ? '<p class="text-xs text-slate-400 italic py-6 text-center">No hay básicos ocultos que coincidan con tu búsqueda.</p>'
@@ -6681,8 +6828,9 @@
               <input id="fEditKcal" type="number" value="${f.kcal}" class="w-full px-2.5 py-2 rounded-xl bg-[#040B1A] border border-geaYellow/40 text-xs font-mono text-geaYellow focus:border-geaYellow focus:outline-none" />
             </div>
           </div>
-          <button id="fEditSaveBtn" type="button" onclick="window.saveFoodFromModal('${existingIdStr}')" class="w-full py-2.5 rounded-xl bg-geaYellow text-geaNavy font-extrabold text-xs active:scale-[0.99] transition disabled:opacity-60">
-            Guardar
+          <button id="fEditSaveBtn" type="button" onclick="window.saveFoodFromModal('${existingIdStr}')" class="w-full py-2.5 rounded-xl bg-geaYellow text-geaNavy font-extrabold text-xs flex items-center justify-center gap-1.5 active:scale-[0.99] transition disabled:opacity-60">
+            <i class="fa-solid fa-floppy-disk"></i>
+            <span>Guardar</span>
           </button>
 
           <div class="pt-2.5 border-t border-white/10 space-y-2">
@@ -6923,7 +7071,7 @@
       const btn = document.getElementById('fEditSaveBtn');
       if (btn) {
         btn.disabled = true;
-        btn.textContent = 'Guardando...';
+        btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i><span>Guardando...</span>';
       }
 
       const foodId = existingId || ('f_' + Date.now());
@@ -6968,7 +7116,7 @@
       } finally {
         if (btn) {
           btn.disabled = false;
-          btn.textContent = 'Guardar';
+          btn.innerHTML = '<i class="fa-solid fa-floppy-disk"></i><span>Guardar</span>';
         }
       }
     };
@@ -7050,6 +7198,7 @@
     window.openPackEditorModal = function(packId = null) {
       const existing = packId ? state.packs.find(x => x.id === packId) : null;
       window._draftPack = existing ? structuredClone(existing) : { id: '', name: '', items: [] };
+      window._initialDraftPackSnapshot = serializePackDraftSnapshot(window._draftPack);
       window._draftPackCategory = 'Todos';
       renderPackEditorModalContent();
     };
@@ -7075,31 +7224,32 @@
       const pk = window._draftPack;
 
       window.openModal(
-        pk.id ? 'Editar Plato' : 'Nuevo Plato',
+        `<i class="fa-solid fa-bowl-food text-geaYellow mr-1.5"></i> ${pk.id ? 'Editar Plato' : 'Nuevo Plato'}`,
         `
-        <div class="space-y-3">
-          <div>
+        <div class="gap-2.5">
+          <div class="shrink-0">
             <label for="packDraftName" class="text-xs text-slate-300 block mb-1">Nombre del Plato</label>
             <input id="packDraftName" oninput="window._draftPack.name=this.value" type="text" value="${escapeHtml(pk.name)}" placeholder="Ej. Cena Salmón + Tallarines" class="w-full px-3 py-2.5 rounded-xl bg-[#040B1A] border border-white/15 text-xs text-white focus:border-geaYellow focus:outline-none" />
           </div>
 
-          <div class="p-3 rounded-2xl bg-[#040B1A] border border-white/10 space-y-2">
-            <div class="flex items-center justify-between gap-2">
-              <span class="text-[10.5px] uppercase tracking-wider font-bold text-slate-400">
+          <div id="packDraftBox" class="p-3 rounded-2xl bg-[#040B1A] border border-white/10 gap-2">
+            <div class="flex items-center justify-between gap-1.5 shrink-0 pb-1 border-b border-white/[0.06]">
+              <span class="text-[10px] uppercase tracking-wide font-bold text-slate-400 whitespace-nowrap shrink-0">
                 Ingredientes (<span id="packDraftCountLabel">0</span>)
               </span>
-              <span id="packDraftTotalsBadge" class="text-[11px] font-mono text-geaYellow font-bold truncate"></span>
+              <span id="packDraftTotalsBadge" class="text-[10.5px] font-mono tracking-tight text-geaYellow font-bold truncate text-right"></span>
             </div>
-            <div id="packDraftItemsList" class="divide-y divide-white/[0.08] max-h-72 overflow-y-auto overflow-x-hidden pr-0.5"></div>
+            <div id="packDraftItemsList" class="divide-y divide-white/[0.08] overflow-y-auto overflow-x-hidden pr-0.5"></div>
           </div>
 
-          <button type="button" onclick="window.openPackIngredientSearchModal()" class="w-full py-2.5 px-3.5 rounded-2xl bg-white/[0.06] hover:bg-white/12 border border-dashed border-geaYellow/45 text-xs sm:text-sm font-extrabold text-geaYellow flex items-center justify-center gap-2 active:scale-[0.99] transition">
+          <button type="button" onclick="window.openPackIngredientSearchModal()" class="w-full py-2.5 px-3.5 rounded-2xl bg-white/[0.06] hover:bg-white/12 border border-dashed border-geaYellow/45 text-xs sm:text-sm font-extrabold text-geaYellow flex items-center justify-center gap-2 shrink-0 active:scale-[0.99] transition">
             <i class="fa-solid fa-plus text-xs"></i>
             <span>Añadir ingrediente</span>
           </button>
 
-          <button type="button" onclick="window.saveDraftPack()" class="w-full py-3 rounded-xl bg-geaYellow text-geaNavy font-extrabold text-xs sm:text-sm active:scale-[0.99] transition">
-            Guardar Plato
+          <button type="button" onclick="window.saveDraftPack()" class="w-full py-3 rounded-xl bg-geaYellow text-geaNavy font-extrabold text-xs sm:text-sm flex items-center justify-center gap-1.5 shrink-0 active:scale-[0.99] transition">
+            <i class="fa-solid fa-floppy-disk"></i>
+            <span>Guardar Plato</span>
           </button>
         </div>
         `
@@ -7136,8 +7286,9 @@
 
           <div id="packFoodSearchResults" class="space-y-2 overflow-y-auto pr-0.5"></div>
 
-          <button type="button" onclick="window.closeSubModal()" class="w-full py-2.5 rounded-xl bg-white/10 hover:bg-white/15 border border-white/15 text-white font-extrabold text-xs shrink-0 active:scale-[0.99] transition">
-            Listo
+          <button type="button" onclick="window.closeSubModal()" class="w-full py-2.5 rounded-xl bg-white/10 hover:bg-white/15 border border-white/15 text-white font-extrabold text-xs flex items-center justify-center gap-1.5 shrink-0 active:scale-[0.99] transition">
+            <i class="fa-solid fa-check text-geaGreen"></i>
+            <span>Listo</span>
           </button>
         </div>
         `
@@ -7157,7 +7308,7 @@
       const t = calcDraftPackTotals(pk.items);
       if (countEl) countEl.textContent = pk.items.length;
       if (totalsEl) {
-        totalsEl.innerHTML = `${t.p}P · ${t.c}C · ${t.g}G · <span class="text-white">${t.kcal} kcal</span>`;
+        totalsEl.innerHTML = `${t.p}P<span class="text-slate-500 mx-0.5">·</span>${t.c}C<span class="text-slate-500 mx-0.5">·</span>${t.g}G<span class="text-slate-500 mx-0.5">·</span><span class="text-white">${t.kcal} kcal</span>`;
       }
       if (subSummaryEl) {
         subSummaryEl.innerHTML = pk.items.length === 0
@@ -7191,13 +7342,13 @@
               ${fd ? renderFoodThumbHtml(fd, 'w-10 h-10') : ''}
               <div class="min-w-0 flex-1">
                 <div class="font-semibold text-white leading-snug gea-clamp-2">${escapeHtml(fd ? fd.name : it.foodId)}</div>
-                <div id="packDraftItemMacros_${idx}" class="text-[10px] font-mono text-slate-400 truncate mt-0.5">
-                  ${ip}P · ${ic}C · ${ig}G · <span class="text-geaYellow font-semibold">${ik} kcal</span>
+                <div id="packDraftItemMacros_${idx}" class="text-[10px] font-mono tracking-tight text-slate-400 truncate mt-0.5">
+                  ${ip}P<span class="text-slate-600 mx-0.5">·</span>${ic}C<span class="text-slate-600 mx-0.5">·</span>${ig}G<span class="text-slate-600 mx-0.5">·</span><span class="text-geaYellow font-semibold">${ik} kcal</span>
                 </div>
               </div>
             </div>
             <div class="flex items-center gap-1.5 shrink-0">
-              <label class="h-8 w-[4.4rem] px-1.5 rounded-lg bg-[#001842] border border-geaYellow/35 focus-within:border-geaYellow flex items-center justify-center gap-0.5 cursor-text">
+              <label class="h-8 w-[4.15rem] px-1.5 rounded-lg bg-[#001842] border border-geaYellow/35 focus-within:border-geaYellow flex items-center justify-center gap-0.5 cursor-text">
                 <input type="number" inputmode="decimal" min="1" max="9999" value="${it.grams}" oninput="window.updateDraftPackItemGrams(${idx}, this.value)" class="w-full min-w-0 bg-transparent text-center font-mono text-xs font-bold text-geaYellow focus:outline-none" />
                 <span class="text-[10px] font-mono text-slate-400 shrink-0 select-none">g</span>
               </label>
@@ -7224,9 +7375,9 @@
       pillsEl.innerHTML = categories.map(cat => {
         const active = curCat === cat;
         return `
-          <button type="button" onclick="window.setPackEditorCategory('${cat}')" class="px-2.5 py-1 rounded-xl text-[11px] font-bold whitespace-nowrap transition ${
+          <button type="button" onclick="window.setPackEditorCategory('${cat}')" class="px-2.5 py-1 rounded-xl text-[11px] font-bold whitespace-nowrap transition inline-flex items-center gap-1.5 ${
             active ? 'bg-geaYellow text-geaNavy' : 'bg-[#040B1A] text-slate-300 border border-white/10'
-          }">${cat}</button>
+          }"><i class="fa-solid ${cat === 'Todos' ? 'fa-layer-group' : getFoodCategoryIcon(cat)} text-[10px] opacity-85"></i><span>${cat}</span></button>
         `;
       }).join('');
     };
@@ -7278,8 +7429,9 @@
                     <input id="packGramInput_${f.id}" type="number" inputmode="decimal" value="${useG}" min="1" max="9999" class="w-full min-w-0 bg-transparent text-center font-mono text-xs font-bold text-white focus:outline-none" />
                     <span class="text-[10px] font-mono text-slate-400 shrink-0 select-none">g</span>
                   </label>
-                  <button type="button" onclick="window.addFoodToDraftPack('${f.id}')" class="h-7 w-full rounded-lg bg-geaYellow text-geaNavy font-extrabold text-[11.5px] flex items-center justify-center active:scale-95 transition">
-                    Añadir
+                  <button type="button" onclick="window.addFoodToDraftPack('${f.id}')" class="h-7 w-full rounded-lg bg-geaYellow text-geaNavy font-extrabold text-[11.5px] flex items-center justify-center gap-1 whitespace-nowrap active:scale-95 transition">
+                    <i class="fa-solid fa-plus text-[9.5px]"></i>
+                    <span>Añadir</span>
                   </button>
                 </div>
               </div>
@@ -7325,7 +7477,7 @@
         const ip = round1(fd.p * factor);
         const ic = round1(fd.c * factor);
         const ig = round1(fd.g * factor);
-        rowMacroEl.innerHTML = `${ip}P · ${ic}C · ${ig}G · <span class="text-geaYellow font-semibold">${calcConsistentKcal(ip, ic, ig, fd.kcal * factor)} kcal</span>`;
+        rowMacroEl.innerHTML = `${ip}P<span class="text-slate-600 mx-0.5">·</span>${ic}C<span class="text-slate-600 mx-0.5">·</span>${ig}G<span class="text-slate-600 mx-0.5">·</span><span class="text-geaYellow font-semibold">${calcConsistentKcal(ip, ic, ig, fd.kcal * factor)} kcal</span>`;
       }
       window.updatePackDraftTotalsUI();
     };
@@ -7408,8 +7560,9 @@
 
     function renderCalendario() {
       const monthDate = new Date(state.calendarYear, state.calendarMonth, 1);
+      const rawMonthName = monthDate.toLocaleDateString('es-ES', { month: 'long' });
       document.getElementById('calendarMonthTitle').textContent =
-        monthDate.toLocaleDateString('es-ES', { month: 'long', year: 'numeric' });
+        `${rawMonthName.charAt(0).toUpperCase() + rawMonthName.slice(1)} ${state.calendarYear}`;
 
       const todayIso = getLocalISODate();
       const loggedEntries = Object.entries(state.days)
@@ -7540,8 +7693,9 @@
               <h4 class="font-bold text-sm text-white capitalize">${formatSpanishDateLabel(selIso)}</h4>
               <p class="text-xs text-slate-400 mt-0.5">Sin comidas apuntadas en esta fecha.</p>
             </div>
-            <button onclick="window.jumpToDayInHoy('${selIso}')" class="px-3.5 py-2 rounded-xl bg-geaYellow text-geaNavy font-extrabold text-xs">
-              Registrar día
+            <button onclick="window.jumpToDayInHoy('${selIso}')" class="px-3.5 py-2 rounded-xl bg-geaYellow text-geaNavy font-extrabold text-xs flex items-center gap-1.5 shrink-0 active:scale-95">
+              <i class="fa-solid fa-plus text-[11px]"></i>
+              <span>Registrar día</span>
             </button>
           </div>
         `;
@@ -7559,8 +7713,9 @@
               <h4 class="font-extrabold text-sm text-white capitalize">${formatSpanishDateLabel(selIso)}</h4>
               <span class="text-[11px] text-geaYellow font-mono">${escapeHtml(selPhase.name)}</span>
             </div>
-            <button onclick="window.jumpToDayInHoy('${selIso}')" class="px-3 py-2 rounded-xl bg-geaYellow text-geaNavy font-extrabold text-xs">
-              Editar día
+            <button onclick="window.jumpToDayInHoy('${selIso}')" class="px-3 py-2 rounded-xl bg-geaYellow text-geaNavy font-extrabold text-xs flex items-center gap-1.5 shrink-0 active:scale-95">
+              <i class="fa-solid fa-pen text-[11px]"></i>
+              <span>Editar día</span>
             </button>
           </div>
           <div class="grid grid-cols-4 gap-2 text-center font-mono text-xs bg-[#040B1A] p-2.5 rounded-xl border border-white/10">
@@ -7842,8 +7997,9 @@
             <label class="text-xs text-slate-300 block mb-1">Notas de Fuerza / Sensaciones</label>
             <input id="wEditNote" type="text" value="${escapeHtml(entry.note || '')}" placeholder="Opcional..." class="w-full h-10 px-3 rounded-xl bg-[#040B1A] border border-white/15 text-xs text-white focus:border-geaYellow focus:outline-none" />
           </div>
-          <button type="button" onclick="window.saveEditedWeightEntry('${entry.id}')" class="w-full py-2.5 rounded-xl bg-geaYellow text-geaNavy font-extrabold text-xs">
-            Guardar Cambios
+          <button type="button" onclick="window.saveEditedWeightEntry('${entry.id}')" class="w-full py-2.5 rounded-xl bg-geaYellow text-geaNavy font-extrabold text-xs flex items-center justify-center gap-1.5 active:scale-[0.99]">
+            <i class="fa-solid fa-floppy-disk"></i>
+            <span>Guardar Cambios</span>
           </button>
         </div>
         `
@@ -8088,8 +8244,9 @@
 
           <div id="roadmapValidationError" class="hidden p-2.5 rounded-xl bg-geaRed/15 border border-geaRed/40 text-xs text-red-200 leading-relaxed"></div>
 
-          <button type="button" onclick="window.saveRoadmapFromModal('${existing ? existing.id : ''}')" class="w-full py-2.5 rounded-xl bg-geaYellow text-geaNavy font-extrabold text-xs">
-            Guardar Etapa
+          <button type="button" onclick="window.saveRoadmapFromModal('${existing ? existing.id : ''}')" class="w-full py-2.5 rounded-xl bg-geaYellow text-geaNavy font-extrabold text-xs flex items-center justify-center gap-1.5 active:scale-[0.99]">
+            <i class="fa-solid fa-floppy-disk"></i>
+            <span>Guardar Etapa</span>
           </button>
         </div>
         `
@@ -8222,12 +8379,13 @@
         pillsContainer.innerHTML = pillItems.map(b => {
           const active = state.exerciseBlockFilter === b.code;
           return `
-            <button type="button" onclick="window.setExerciseBlockFilter('${escapeHtml(b.code)}')" class="px-3 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap transition ${
+            <button type="button" onclick="window.setExerciseBlockFilter('${escapeHtml(b.code)}')" class="px-3 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap transition inline-flex items-center gap-1.5 ${
               active
                 ? 'bg-geaYellow text-geaNavy'
                 : 'bg-[#001842] text-slate-300 border border-white/10 hover:border-geaYellow/40'
             }">
-              ${escapeHtml(b.label)}
+              <i class="fa-solid ${b.code === 'todos' ? 'fa-layer-group' : 'fa-dumbbell'} text-[10px] opacity-85"></i>
+              <span>${escapeHtml(b.label)}</span>
             </button>
           `;
         }).join('');
@@ -8373,8 +8531,9 @@
             <label class="text-xs text-slate-300 block mb-1">Nota breve (opcional)</label>
             <input id="upNoteInput" type="text" placeholder="Ej. 3x10 limpias sin ayuda" class="w-full h-10 px-3 rounded-xl bg-[#040B1A] border border-white/15 text-xs text-white focus:border-geaYellow focus:outline-none" />
           </div>
-          <button onclick="window.saveWeightUp('${ex.id}')" class="w-full py-2.5 rounded-xl bg-geaYellow text-geaNavy font-extrabold text-xs">
-            Guardar
+          <button onclick="window.saveWeightUp('${ex.id}')" class="w-full py-2.5 rounded-xl bg-geaYellow text-geaNavy font-extrabold text-xs flex items-center justify-center gap-1.5 active:scale-[0.99]">
+            <i class="fa-solid fa-floppy-disk"></i>
+            <span>Guardar</span>
           </button>
         </div>
         `
@@ -8429,8 +8588,9 @@
             <label class="text-xs text-slate-300 block mb-1">Nota breve (opcional)</label>
             <input id="editExLogNote" type="text" value="${escapeHtml(cleanExerciseLogNote(lg.note))}" placeholder="Ej. 3x10 limpias" class="w-full h-10 px-3 rounded-xl bg-[#040B1A] border border-white/15 text-xs text-white focus:border-geaYellow focus:outline-none" />
           </div>
-          <button type="button" onclick="window.saveEditedExerciseLog('${lg.id}')" class="w-full py-2.5 rounded-xl bg-geaYellow text-geaNavy font-extrabold text-xs">
-            Guardar Cambios
+          <button type="button" onclick="window.saveEditedExerciseLog('${lg.id}')" class="w-full py-2.5 rounded-xl bg-geaYellow text-geaNavy font-extrabold text-xs flex items-center justify-center gap-1.5 active:scale-[0.99]">
+            <i class="fa-solid fa-floppy-disk"></i>
+            <span>Guardar Cambios</span>
           </button>
         </div>
         `
@@ -8547,10 +8707,11 @@
             <textarea id="exEditNotes" rows="2" placeholder="Tempo, pausas, ajustes posturales..." class="w-full p-3 rounded-xl bg-[#040B1A] border border-white/15 text-xs text-white focus:border-geaYellow focus:outline-none">${escapeHtml(ex.notes)}</textarea>
           </div>
           <div class="flex gap-2">
-            <button onclick="window.saveExerciseFromModal('${existing ? existing.id : ''}')" class="flex-1 py-2.5 rounded-xl bg-geaYellow text-geaNavy font-extrabold text-xs">
-              Guardar
+            <button onclick="window.saveExerciseFromModal('${existing ? existing.id : ''}')" class="flex-1 py-2.5 rounded-xl bg-geaYellow text-geaNavy font-extrabold text-xs flex items-center justify-center gap-1.5 active:scale-[0.99]">
+              <i class="fa-solid fa-floppy-disk"></i>
+              <span>Guardar</span>
             </button>
-            ${existing ? `<button onclick="window.deleteExercise('${existing.id}', true)" class="px-4 py-2.5 rounded-xl bg-geaRed/20 text-geaRed font-bold text-xs">Eliminar</button>` : ''}
+            ${existing ? `<button onclick="window.deleteExercise('${existing.id}', true)" class="px-4 py-2.5 rounded-xl bg-geaRed/20 text-geaRed font-bold text-xs flex items-center justify-center gap-1.5 active:scale-95"><i class="fa-solid fa-trash-can text-[11px]"></i><span>Eliminar</span></button>` : ''}
           </div>
         </div>
         `
@@ -8801,8 +8962,9 @@
               <span class="text-xs text-slate-200">Mostrar fase activa en Hoy</span>
             </label>
           </div>
-          <button onclick="window.savePhaseFromModal('${existing ? existing.id : ''}')" class="w-full py-2.5 rounded-xl bg-geaYellow text-geaNavy font-extrabold text-xs">
-            Guardar
+          <button onclick="window.savePhaseFromModal('${existing ? existing.id : ''}')" class="w-full py-2.5 rounded-xl bg-geaYellow text-geaNavy font-extrabold text-xs flex items-center justify-center gap-1.5 active:scale-[0.99]">
+            <i class="fa-solid fa-floppy-disk"></i>
+            <span>Guardar</span>
           </button>
         </div>
         `
@@ -8913,8 +9075,9 @@
             <input id="supEditActive" type="checkbox" ${isActiveChecked ? 'checked' : ''} class="w-4 h-4 accent-emerald-400" />
             <span class="text-xs text-slate-200">Mostrar suplemento activo en Hoy</span>
           </label>
-          <button onclick="window.saveSupplementFromModal('${existing ? existing.id : ''}')" class="w-full py-2.5 rounded-xl bg-geaYellow text-geaNavy font-extrabold text-xs">
-            Guardar
+          <button onclick="window.saveSupplementFromModal('${existing ? existing.id : ''}')" class="w-full py-2.5 rounded-xl bg-geaYellow text-geaNavy font-extrabold text-xs flex items-center justify-center gap-1.5 active:scale-[0.99]">
+            <i class="fa-solid fa-floppy-disk"></i>
+            <span>Guardar</span>
           </button>
         </div>
         `
