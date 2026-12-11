@@ -131,6 +131,16 @@
       animation: laserScan 1.9s ease-in-out infinite;
     }
 
+    /* Ocultar flechas internas en inputs numéricos para aprovechar ancho compacto */
+    input[type="number"]::-webkit-outer-spin-button,
+    input[type="number"]::-webkit-inner-spin-button {
+      -webkit-appearance: none;
+      margin: 0;
+    }
+    input[type="number"] {
+      -moz-appearance: textfield;
+    }
+
     /* Normalización y centrado (horizontal y vertical) de campos date en iOS Safari */
     input[type="date"] {
       -webkit-appearance: none;
@@ -674,9 +684,9 @@
     <!-- MODAL GENÉRICO -->
     <div id="modalOverlay" class="fixed z-50 hidden bg-black/75 backdrop-blur-sm flex justify-center px-2 sm:px-4 sm:items-center sm:pt-2">
       <div id="modalContent" class="w-full max-w-lg bg-[#001842] border border-geaYellow/30 rounded-3xl flex flex-col overflow-hidden shadow-2xl">
-        <div class="px-4 py-3.5 border-b border-white/10 flex items-center justify-between shrink-0">
-          <h3 id="modalTitle" class="font-extrabold text-sm sm:text-base text-white"></h3>
-          <button onclick="window.closeModal()" class="w-8 h-8 rounded-full bg-white/10 text-slate-300 hover:text-white flex items-center justify-center">
+        <div class="px-4 py-3.5 border-b border-white/10 flex items-center justify-between gap-2.5 shrink-0">
+          <h3 id="modalTitle" class="flex-1 min-w-0 font-extrabold text-sm sm:text-base text-white leading-snug"></h3>
+          <button onclick="window.closeModal()" class="w-8 h-8 shrink-0 rounded-full bg-white/10 text-slate-300 hover:text-white flex items-center justify-center">
             <i class="fa-solid fa-xmark"></i>
           </button>
         </div>
@@ -687,9 +697,9 @@
     <!-- SUB-MODAL APILADA (POPUP SOBRE MODAL PRINCIPAL) -->
     <div id="subModalOverlay" class="fixed z-[55] hidden bg-black/80 backdrop-blur-sm flex justify-center items-center px-3 sm:px-4">
       <div id="subModalContent" class="w-full max-w-md bg-[#001842] border border-geaYellow/45 rounded-3xl flex flex-col overflow-hidden shadow-2xl">
-        <div class="px-4 py-3 border-b border-white/10 flex items-center justify-between shrink-0">
-          <h3 id="subModalTitle" class="font-extrabold text-sm sm:text-base text-white"></h3>
-          <button type="button" onclick="window.closeSubModal()" class="w-8 h-8 rounded-full bg-white/10 text-slate-300 hover:text-white flex items-center justify-center">
+        <div class="px-4 py-3 border-b border-white/10 flex items-center justify-between gap-2.5 shrink-0">
+          <h3 id="subModalTitle" class="flex-1 min-w-0 font-extrabold text-sm sm:text-base text-white leading-snug"></h3>
+          <button type="button" onclick="window.closeSubModal()" class="w-8 h-8 shrink-0 rounded-full bg-white/10 text-slate-300 hover:text-white flex items-center justify-center">
             <i class="fa-solid fa-xmark"></i>
           </button>
         </div>
@@ -2738,21 +2748,18 @@
       container.innerHTML = filtered.length === 0
         ? '<p class="text-xs text-slate-400 italic text-center py-4">No se encontraron alimentos.</p>'
         : filtered.map(f => `
-          <div class="p-2.5 rounded-xl bg-[#040B1A] border border-white/10 flex items-center justify-between gap-2.5">
-            <div class="flex items-center gap-2.5 min-w-0 flex-1">
-              ${renderFoodThumbHtml(f, 'w-10 h-10')}
+          <div class="p-2 rounded-xl bg-[#040B1A] border border-white/10 flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2 min-w-0 flex-1">
+              ${renderFoodThumbHtml(f, 'w-9 h-9')}
               <div class="min-w-0 flex-1">
-                <div class="flex items-center gap-1.5 min-w-0">
-                  <span class="font-bold text-xs text-white truncate">${escapeHtml(f.name)}</span>
-                  ${f.isBasic ? '<span class="text-[9px] font-bold px-1.5 py-0.5 rounded bg-sky-500/15 text-sky-300 border border-sky-400/25 shrink-0">Básico</span>' : ''}
-                </div>
-                <div class="text-[10px] font-mono text-slate-400 truncate">100g: ${f.p}P · ${f.c}C · ${f.g}G · ${f.kcal}kcal</div>
+                <div class="font-bold text-xs text-white truncate">${escapeHtml(f.name)}</div>
+                <div class="text-[10px] font-mono tracking-tight text-slate-400 truncate mt-0.5">${f.p}P · ${f.c}C · ${f.g}G · <span class="text-geaYellow font-semibold">${f.kcal}kcal</span></div>
               </div>
             </div>
-            <div class="flex items-center gap-1.5 shrink-0">
-              <input id="gramInput_${f.id}" type="number" value="${f.defGrams}" min="1" class="w-16 px-2 py-1.5 rounded-lg bg-[#001842] border border-geaYellow/40 text-center font-mono text-xs text-white" />
+            <div class="flex items-center gap-1 shrink-0">
+              <input id="gramInput_${f.id}" type="number" inputmode="decimal" value="${f.defGrams}" min="1" max="9999" class="w-11 px-1 py-1.5 rounded-lg bg-[#001842] border border-geaYellow/40 text-center font-mono text-xs text-white focus:border-geaYellow focus:outline-none" />
               <span class="text-[10px] text-slate-400">g</span>
-              <button onclick="window.confirmAddFoodToMeal('${mealKey}', '${f.id}')" class="px-2.5 py-1.5 rounded-lg bg-geaYellow text-geaNavy font-extrabold text-xs">
+              <button onclick="window.confirmAddFoodToMeal('${mealKey}', '${f.id}')" class="px-2.5 py-1.5 rounded-lg bg-geaYellow text-geaNavy font-extrabold text-xs active:scale-95">
                 Añadir
               </button>
             </div>
@@ -3581,16 +3588,16 @@
       container.innerHTML = matches.map(f => {
         const useG = grams || f.defGrams || 100;
         return `
-          <div class="p-2.5 rounded-xl bg-[#040B1A] border border-white/10 flex items-center justify-between gap-2">
-            <div class="flex items-center gap-2.5 min-w-0 flex-1">
+          <div class="p-2 rounded-xl bg-[#040B1A] border border-white/10 flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2 min-w-0 flex-1">
               ${renderFoodThumbHtml(f, 'w-9 h-9')}
               <div class="min-w-0 flex-1">
                 <div class="font-bold text-xs text-white truncate">${escapeHtml(f.name)}</div>
-                <div class="text-[10px] font-mono text-slate-400 truncate">100g: ${f.p}P · ${f.c}C · ${f.g}G · ${f.kcal}kcal</div>
+                <div class="text-[10px] font-mono tracking-tight text-slate-400 truncate mt-0.5">${f.p}P · ${f.c}C · ${f.g}G · <span class="text-geaYellow font-semibold">${f.kcal}kcal</span></div>
               </div>
             </div>
-            <div class="flex items-center gap-1.5 shrink-0">
-              <input id="subIngGram_${f.id}" type="number" value="${useG}" min="1" class="w-16 h-8 px-1.5 rounded-lg bg-[#001842] border border-geaYellow/40 text-center font-mono text-xs font-bold text-geaYellow focus:outline-none" />
+            <div class="flex items-center gap-1 shrink-0">
+              <input id="subIngGram_${f.id}" type="number" inputmode="decimal" value="${useG}" min="1" max="9999" class="w-11 h-8 px-1 rounded-lg bg-[#001842] border border-geaYellow/40 text-center font-mono text-xs font-bold text-geaYellow focus:border-geaYellow focus:outline-none" />
               <span class="text-[10px] text-slate-400">g</span>
               <button type="button" onclick="window.confirmSubModalPantryFood('${f.id}')" class="px-2.5 h-8 rounded-lg bg-geaYellow text-geaNavy font-extrabold text-xs active:scale-95">
                 Añadir
@@ -6227,6 +6234,7 @@
     };
 
     window.setPantryCategory = function(cat) {
+      state.showHiddenBasics = false;
       state.selectedCategory = cat;
       renderPantryFoods();
     };
@@ -6276,16 +6284,13 @@
       const food = getEffectiveBasicFoods(true).find(b => b.id === foodId);
       if (!food) return;
       window.openModal(
-        '<i class="fa-solid fa-scale-balanced text-geaYellow mr-1.5"></i> Tu Ración Habitual',
+        '<span class="inline-flex items-center gap-1.5 whitespace-nowrap"><i class="fa-solid fa-scale-balanced text-geaYellow"></i><span>Tu Ración Habitual</span></span>',
         `
         <div class="space-y-3">
           <div class="p-3 rounded-2xl bg-[#040B1A] border border-white/10 flex items-center gap-3">
             ${renderFoodThumbHtml(food, 'w-12 h-12')}
             <div class="min-w-0 flex-1">
-              <div class="flex items-center gap-1.5">
-                <span class="font-extrabold text-sm text-white truncate">${escapeHtml(food.name)}</span>
-                <span class="text-[9.5px] font-bold px-1.5 py-0.5 rounded bg-sky-500/15 text-sky-300 border border-sky-400/25 shrink-0">Básico</span>
-              </div>
+              <div class="font-extrabold text-sm text-white truncate">${escapeHtml(food.name)}</div>
               <div class="text-[11px] font-mono text-slate-300 mt-1">
                 100g: ${food.p}P · ${food.c}C · ${food.g}G · <span class="text-geaYellow font-bold">${food.kcal} kcal</span>
               </div>
@@ -6353,12 +6358,12 @@
       document.getElementById('pantryCategoryPills').innerHTML = categories.map(cat => {
         const active = !state.showHiddenBasics && state.selectedCategory === cat;
         return `
-          <button onclick="state.showHiddenBasics=false; window.setPantryCategory('${cat}')" class="px-3 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap transition ${
+          <button type="button" onclick="window.setPantryCategory('${cat}')" class="px-3 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap transition ${
             active ? 'bg-geaYellow text-geaNavy' : 'bg-[#001842] text-slate-300 border border-white/10'
           }">${cat}</button>
         `;
       }).join('') + (hiddenList.length > 0 ? `
-        <button onclick="window.toggleShowHiddenBasics()" class="px-3 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap transition flex items-center gap-1.5 ${
+        <button type="button" onclick="window.toggleShowHiddenBasics()" class="px-3 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap transition flex items-center gap-1.5 ${
           state.showHiddenBasics ? 'bg-sky-400 text-geaNavy' : 'bg-[#001842] text-slate-300 border border-sky-400/35'
         }">
           <i class="fa-solid ${state.showHiddenBasics ? 'fa-eye' : 'fa-eye-slash'} text-[10px]"></i>
@@ -6383,15 +6388,12 @@
           ${filteredHidden.length === 0
             ? '<p class="text-xs text-slate-400 italic py-6 text-center">No hay básicos ocultos que coincidan con tu búsqueda.</p>'
             : filteredHidden.map(f => `
-              <div class="px-3 py-2.5 flex items-center justify-between gap-2.5 opacity-85 hover:opacity-100 hover:bg-white/[0.03] transition">
+              <div class="px-3 py-2.5 flex items-center justify-between gap-2 opacity-85 hover:opacity-100 hover:bg-white/[0.03] transition">
                 <div class="flex items-center gap-2.5 min-w-0 flex-1">
                   ${renderFoodThumbHtml(f, 'w-10 h-10')}
                   <div class="min-w-0 flex-1">
-                    <div class="flex items-center gap-1.5">
-                      <span class="font-semibold text-[13.5px] sm:text-sm text-white leading-snug truncate">${escapeHtml(f.name)}</span>
-                      <span class="text-[10px] px-1.5 py-0.5 rounded-md bg-white/[0.08] text-slate-300 shrink-0">${escapeHtml(f.cat)}</span>
-                    </div>
-                    <div class="text-[11.5px] font-mono text-slate-400 mt-0.5 truncate">
+                    <div class="font-semibold text-[13.5px] sm:text-sm text-white leading-snug truncate">${escapeHtml(f.name)}</div>
+                    <div class="text-[10.5px] font-mono tracking-tight text-slate-400 mt-0.5 truncate">
                       100g: ${f.p}P · ${f.c}C · ${f.g}G · ${f.kcal} kcal
                     </div>
                   </div>
@@ -6417,18 +6419,13 @@
       document.getElementById('pantryFoodsList').innerHTML = list.length === 0
         ? '<p class="text-xs text-slate-400 italic py-6 text-center">No hay alimentos que coincidan con tu filtro.</p>'
         : list.map(f => `
-          <div class="px-3 py-2.5 flex items-center justify-between gap-2.5 hover:bg-white/[0.03] transition">
+          <div class="px-3 py-2.5 flex items-center justify-between gap-2 hover:bg-white/[0.03] transition">
             <div class="flex items-center gap-2.5 min-w-0 flex-1">
               ${renderFoodThumbHtml(f, 'w-10 h-10')}
               <div class="min-w-0 flex-1">
-                <div class="flex items-center gap-1.5 min-w-0">
-                  <span class="font-semibold text-[13.5px] sm:text-sm text-white leading-snug truncate">${escapeHtml(f.name)}</span>
-                  ${f.isBasic ? '<span class="text-[9.5px] font-bold px-1.5 py-0.5 rounded-md bg-sky-500/15 text-sky-300 border border-sky-400/25 shrink-0">Básico</span>' : ''}
-                  <span class="text-[10.5px] px-1.5 py-0.5 rounded-md bg-white/[0.08] text-slate-300 shrink-0">${escapeHtml(f.cat)}</span>
-                </div>
-                <div class="text-[11.5px] font-mono text-slate-300 mt-0.5 truncate">
+                <div class="font-semibold text-[13.5px] sm:text-sm text-white leading-snug truncate">${escapeHtml(f.name)}</div>
+                <div class="text-[10.5px] font-mono tracking-tight text-slate-300 mt-0.5 truncate">
                   100g: <span class="text-white">${f.p}P</span> · <span class="text-white">${f.c}C</span> · <span class="text-white">${f.g}G</span> · <span class="text-geaYellow font-bold">${f.kcal} kcal</span>
-                  <span class="text-slate-400 ml-1">(${f.defGrams}g)</span>
                 </div>
               </div>
             </div>
