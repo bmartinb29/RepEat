@@ -89,6 +89,12 @@
     }
     .no-scrollbar::-webkit-scrollbar { display: none; }
     .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    .gea-clamp-2 {
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
     .phase-scroll-track {
       scroll-snap-type: x proximity;
       -webkit-overflow-scrolling: touch;
@@ -1192,22 +1198,41 @@
       return map[cat] || 'fa-utensils';
     }
 
-    function renderFoodThumbHtml(food, sizeClass = 'w-10 h-10') {
+    function renderFoodThumbHtml(food, sizeClass = 'w-[3.75rem] h-[3.75rem]') {
       const icon = getFoodCategoryIcon(food?.cat);
       const url = String(food?.imageUrl || '').trim();
+      const isLarge = /w-12|w-14|w-16|3\.75rem|3\.5rem|4rem/.test(sizeClass);
+      const radiusClass = isLarge ? 'rounded-2xl' : 'rounded-xl';
+      const iconSizeClass = isLarge ? 'text-base' : 'text-xs';
       if (url) {
         return `
-          <div class="${sizeClass} rounded-xl bg-[#040B1A] border border-white/15 overflow-hidden shrink-0 flex items-center justify-center">
+          <div class="${sizeClass} ${radiusClass} bg-[#040B1A] border border-white/15 overflow-hidden shrink-0 flex items-center justify-center">
             <img src="${escapeHtml(url)}" alt="" loading="lazy" class="w-full h-full object-cover" onerror="this.classList.add('hidden');this.nextElementSibling.classList.remove('hidden');" />
-            <i class="fa-solid ${icon} text-xs text-slate-500 hidden"></i>
+            <i class="fa-solid ${icon} ${iconSizeClass} text-slate-500 hidden"></i>
           </div>
         `;
       }
       return `
-        <div class="${sizeClass} rounded-xl bg-[#040B1A]/90 border border-white/10 shrink-0 flex items-center justify-center text-slate-500">
-          <i class="fa-solid ${icon} text-xs"></i>
+        <div class="${sizeClass} ${radiusClass} bg-[#040B1A]/90 border border-white/10 shrink-0 flex items-center justify-center text-slate-500">
+          <i class="fa-solid ${icon} ${iconSizeClass}"></i>
         </div>
       `;
+    }
+
+    function parseSearchQueryWithOptionalGrams(rawQuery) {
+      const txt = String(rawQuery || '').trim();
+      if (!txt) return { grams: null, tokens: [] };
+      const gMatch = txt.match(/(?:^|\s)(\d+(?:[.,]\d+)?)\s*(?:g|gr|gramos|ml)\b/i);
+      const grams = gMatch ? Math.max(1, round1(parseFloat(gMatch[1].replace(',', '.')))) : null;
+      const cleaned = gMatch
+        ? txt
+            .replace(/(?:^|\s)\d+(?:[.,]\d+)?\s*(?:g|gr|gramos|ml)\b/gi, ' ')
+            .replace(/^\s*(?:de|del)\b\s+/i, '')
+            .trim()
+        : txt;
+      const q = normalizeSearchText(cleaned || txt);
+      const tokens = q ? q.split(/\s+/).filter(Boolean) : [];
+      return { grams, tokens };
     }
 
     function findFoodSmart(idCandidate, keyword) {
@@ -2735,8 +2760,8 @@
     };
 
     window.filterModalFoodList = function(mealKey) {
-      const q = normalizeSearchText(document.getElementById('modalFoodSearch')?.value);
-      const tokens = q ? q.split(/\s+/).filter(Boolean) : [];
+      const rawInput = document.getElementById('modalFoodSearch')?.value || '';
+      const { grams: typedGrams, tokens } = parseSearchQueryWithOptionalGrams(rawInput);
       const filtered = getAllVisibleFoods().filter(f => {
         if (!tokens.length) return true;
         const hay = normalizeSearchText(`${f.name} ${f.cat}`);
@@ -2747,24 +2772,31 @@
 
       container.innerHTML = filtered.length === 0
         ? '<p class="text-xs text-slate-400 italic text-center py-4">No se encontraron alimentos.</p>'
-        : filtered.map(f => `
-          <div class="p-2 rounded-xl bg-[#040B1A] border border-white/10 flex items-center justify-between gap-2">
-            <div class="flex items-center gap-2 min-w-0 flex-1">
-              ${renderFoodThumbHtml(f, 'w-9 h-9')}
-              <div class="min-w-0 flex-1">
-                <div class="font-bold text-xs text-white truncate">${escapeHtml(f.name)}</div>
-                <div class="text-[10px] font-mono tracking-tight text-slate-400 truncate mt-0.5">${f.p}P · ${f.c}C · ${f.g}G · <span class="text-geaYellow font-semibold">${f.kcal}kcal</span></div>
+        : filtered.map(f => {
+            const useG = typedGrams || f.defGrams || 100;
+            return `
+              <div class="p-2.5 rounded-2xl bg-[#040B1A] border border-white/10 flex items-center justify-between gap-2.5">
+                <div class="flex items-center gap-2.5 min-w-0 flex-1">
+                  ${renderFoodThumbHtml(f, 'w-[3.75rem] h-[3.75rem]')}
+                  <div class="min-w-0 flex-1">
+                    <div class="font-bold text-[13px] sm:text-[13.5px] text-white leading-snug gea-clamp-2">${escapeHtml(f.name)}</div>
+                    <div class="text-[10.5px] font-mono tracking-tight text-slate-300 truncate mt-1">
+                      ${f.p}P<span class="text-slate-500 mx-0.5">·</span>${f.c}C<span class="text-slate-500 mx-0.5">·</span>${f.g}G<span class="text-slate-500 mx-0.5">·</span><span class="text-geaYellow font-semibold">${f.kcal} kcal</span>
+                    </div>
+                  </div>
+                </div>
+                <div class="flex flex-col gap-1 w-[4.5rem] shrink-0">
+                  <label class="h-7 px-1.5 rounded-lg bg-[#001842] border border-geaYellow/40 focus-within:border-geaYellow flex items-center justify-center gap-0.5 cursor-text">
+                    <input id="gramInput_${f.id}" type="number" inputmode="decimal" value="${useG}" min="1" max="9999" class="w-full min-w-0 bg-transparent text-center font-mono text-xs font-bold text-white focus:outline-none" />
+                    <span class="text-[10px] font-mono text-slate-400 shrink-0 select-none">g</span>
+                  </label>
+                  <button type="button" onclick="window.confirmAddFoodToMeal('${mealKey}', '${f.id}')" class="h-7 w-full rounded-lg bg-geaYellow text-geaNavy font-extrabold text-[11.5px] flex items-center justify-center active:scale-95 transition">
+                    Añadir
+                  </button>
+                </div>
               </div>
-            </div>
-            <div class="flex items-center gap-1 shrink-0">
-              <input id="gramInput_${f.id}" type="number" inputmode="decimal" value="${f.defGrams}" min="1" max="9999" class="w-11 px-1 py-1.5 rounded-lg bg-[#001842] border border-geaYellow/40 text-center font-mono text-xs text-white focus:border-geaYellow focus:outline-none" />
-              <span class="text-[10px] text-slate-400">g</span>
-              <button onclick="window.confirmAddFoodToMeal('${mealKey}', '${f.id}')" class="px-2.5 py-1.5 rounded-lg bg-geaYellow text-geaNavy font-extrabold text-xs active:scale-95">
-                Añadir
-              </button>
-            </div>
-          </div>
-        `).join('');
+            `;
+          }).join('');
     };
 
     window.confirmAddFoodToMeal = function(mealKey, foodId) {
@@ -3588,18 +3620,22 @@
       container.innerHTML = matches.map(f => {
         const useG = grams || f.defGrams || 100;
         return `
-          <div class="p-2 rounded-xl bg-[#040B1A] border border-white/10 flex items-center justify-between gap-2">
-            <div class="flex items-center gap-2 min-w-0 flex-1">
-              ${renderFoodThumbHtml(f, 'w-9 h-9')}
+          <div class="p-2.5 rounded-2xl bg-[#040B1A] border border-white/10 flex items-center justify-between gap-2.5">
+            <div class="flex items-center gap-2.5 min-w-0 flex-1">
+              ${renderFoodThumbHtml(f, 'w-[3.75rem] h-[3.75rem]')}
               <div class="min-w-0 flex-1">
-                <div class="font-bold text-xs text-white truncate">${escapeHtml(f.name)}</div>
-                <div class="text-[10px] font-mono tracking-tight text-slate-400 truncate mt-0.5">${f.p}P · ${f.c}C · ${f.g}G · <span class="text-geaYellow font-semibold">${f.kcal}kcal</span></div>
+                <div class="font-bold text-[13px] text-white leading-snug gea-clamp-2">${escapeHtml(f.name)}</div>
+                <div class="text-[10.5px] font-mono tracking-tight text-slate-300 truncate mt-1">
+                  ${f.p}P<span class="text-slate-500 mx-0.5">·</span>${f.c}C<span class="text-slate-500 mx-0.5">·</span>${f.g}G<span class="text-slate-500 mx-0.5">·</span><span class="text-geaYellow font-semibold">${f.kcal} kcal</span>
+                </div>
               </div>
             </div>
-            <div class="flex items-center gap-1 shrink-0">
-              <input id="subIngGram_${f.id}" type="number" inputmode="decimal" value="${useG}" min="1" max="9999" class="w-11 h-8 px-1 rounded-lg bg-[#001842] border border-geaYellow/40 text-center font-mono text-xs font-bold text-geaYellow focus:border-geaYellow focus:outline-none" />
-              <span class="text-[10px] text-slate-400">g</span>
-              <button type="button" onclick="window.confirmSubModalPantryFood('${f.id}')" class="px-2.5 h-8 rounded-lg bg-geaYellow text-geaNavy font-extrabold text-xs active:scale-95">
+            <div class="flex flex-col gap-1 w-[4.5rem] shrink-0">
+              <label class="h-7 px-1.5 rounded-lg bg-[#001842] border border-geaYellow/40 focus-within:border-geaYellow flex items-center justify-center gap-0.5 cursor-text">
+                <input id="subIngGram_${f.id}" type="number" inputmode="decimal" value="${useG}" min="1" max="9999" class="w-full min-w-0 bg-transparent text-center font-mono text-xs font-bold text-geaYellow focus:outline-none" />
+                <span class="text-[10px] font-mono text-slate-400 shrink-0 select-none">g</span>
+              </label>
+              <button type="button" onclick="window.confirmSubModalPantryFood('${f.id}')" class="h-7 w-full rounded-lg bg-geaYellow text-geaNavy font-extrabold text-[11.5px] flex items-center justify-center active:scale-95 transition">
                 Añadir
               </button>
             </div>
@@ -6288,9 +6324,9 @@
         `
         <div class="space-y-3">
           <div class="p-3 rounded-2xl bg-[#040B1A] border border-white/10 flex items-center gap-3">
-            ${renderFoodThumbHtml(food, 'w-12 h-12')}
+            ${renderFoodThumbHtml(food, 'w-[3.75rem] h-[3.75rem]')}
             <div class="min-w-0 flex-1">
-              <div class="font-extrabold text-sm text-white truncate">${escapeHtml(food.name)}</div>
+              <div class="font-extrabold text-sm text-white leading-snug gea-clamp-2">${escapeHtml(food.name)}</div>
               <div class="text-[11px] font-mono text-slate-300 mt-1">
                 100g: ${food.p}P · ${food.c}C · ${food.g}G · <span class="text-geaYellow font-bold">${food.kcal} kcal</span>
               </div>
@@ -6388,13 +6424,13 @@
           ${filteredHidden.length === 0
             ? '<p class="text-xs text-slate-400 italic py-6 text-center">No hay básicos ocultos que coincidan con tu búsqueda.</p>'
             : filteredHidden.map(f => `
-              <div class="px-3 py-2.5 flex items-center justify-between gap-2 opacity-85 hover:opacity-100 hover:bg-white/[0.03] transition">
-                <div class="flex items-center gap-2.5 min-w-0 flex-1">
-                  ${renderFoodThumbHtml(f, 'w-10 h-10')}
+              <div class="px-3 py-2.5 flex items-center justify-between gap-2.5 opacity-85 hover:opacity-100 hover:bg-white/[0.03] transition">
+                <div class="flex items-center gap-3 min-w-0 flex-1">
+                  ${renderFoodThumbHtml(f, 'w-[3.75rem] h-[3.75rem]')}
                   <div class="min-w-0 flex-1">
-                    <div class="font-semibold text-[13.5px] sm:text-sm text-white leading-snug truncate">${escapeHtml(f.name)}</div>
-                    <div class="text-[10.5px] font-mono tracking-tight text-slate-400 mt-0.5 truncate">
-                      100g: ${f.p}P · ${f.c}C · ${f.g}G · ${f.kcal} kcal
+                    <div class="font-semibold text-[13.5px] sm:text-sm text-white leading-snug gea-clamp-2">${escapeHtml(f.name)}</div>
+                    <div class="text-[11px] font-mono tracking-tight text-slate-400 mt-1 truncate">
+                      100g: ${f.p}P<span class="text-slate-600 mx-0.5">·</span>${f.c}C<span class="text-slate-600 mx-0.5">·</span>${f.g}G<span class="text-slate-600 mx-0.5">·</span>${f.kcal} kcal
                     </div>
                   </div>
                 </div>
@@ -6419,13 +6455,13 @@
       document.getElementById('pantryFoodsList').innerHTML = list.length === 0
         ? '<p class="text-xs text-slate-400 italic py-6 text-center">No hay alimentos que coincidan con tu filtro.</p>'
         : list.map(f => `
-          <div class="px-3 py-2.5 flex items-center justify-between gap-2 hover:bg-white/[0.03] transition">
-            <div class="flex items-center gap-2.5 min-w-0 flex-1">
-              ${renderFoodThumbHtml(f, 'w-10 h-10')}
+          <div class="px-3 py-2.5 flex items-center justify-between gap-2.5 hover:bg-white/[0.03] transition">
+            <div class="flex items-center gap-3 min-w-0 flex-1">
+              ${renderFoodThumbHtml(f, 'w-[3.75rem] h-[3.75rem]')}
               <div class="min-w-0 flex-1">
-                <div class="font-semibold text-[13.5px] sm:text-sm text-white leading-snug truncate">${escapeHtml(f.name)}</div>
-                <div class="text-[10.5px] font-mono tracking-tight text-slate-300 mt-0.5 truncate">
-                  100g: <span class="text-white">${f.p}P</span> · <span class="text-white">${f.c}C</span> · <span class="text-white">${f.g}G</span> · <span class="text-geaYellow font-bold">${f.kcal} kcal</span>
+                <div class="font-semibold text-[13.5px] sm:text-sm text-white leading-snug gea-clamp-2">${escapeHtml(f.name)}</div>
+                <div class="text-[11px] font-mono tracking-tight text-slate-300 mt-1 truncate">
+                  100g: <span class="text-white">${f.p}P</span><span class="text-slate-500 mx-0.5">·</span><span class="text-white">${f.c}C</span><span class="text-slate-500 mx-0.5">·</span><span class="text-white">${f.g}G</span><span class="text-slate-500 mx-0.5">·</span><span class="text-geaYellow font-bold">${f.kcal} kcal</span>
                 </div>
               </div>
             </div>
@@ -6913,89 +6949,249 @@
     window.openPackEditorModal = function(packId = null) {
       const existing = packId ? state.packs.find(x => x.id === packId) : null;
       window._draftPack = existing ? structuredClone(existing) : { id: '', name: '', items: [] };
-      window._draftPackSelectedFoodId = '';
+      window._draftPackCategory = 'Todos';
       renderPackEditorModalContent();
     };
 
+    function calcDraftPackTotals(items = []) {
+      let p = 0, c = 0, g = 0, k = 0;
+      items.forEach(it => {
+        const fd = findFoodById(it.foodId);
+        if (!fd) return;
+        const factor = (Number(it.grams) || 0) / 100;
+        p += fd.p * factor;
+        c += fd.c * factor;
+        g += fd.g * factor;
+        k += fd.kcal * factor;
+      });
+      return { p: round1(p), c: round1(c), g: round1(g), kcal: round0(k) };
+    }
+
     function renderPackEditorModalContent() {
       const pk = window._draftPack;
-      const sortedFoods = getAllVisibleFoods();
-      const selectedFood = sortedFoods.find(f => f.id === window._draftPackSelectedFoodId) || sortedFoods[0];
-
-      const itemsHtml = pk.items.length === 0
-        ? '<p class="text-xs text-slate-400 italic py-2">Añade ingredientes desde el selector inferior.</p>'
-        : pk.items.map((it, idx) => {
-            const fd = findFoodById(it.foodId);
-            return `
-              <div class="grid grid-cols-[minmax(0,1fr)_4.25rem_1rem_1.75rem] items-center gap-1.5 py-1.5 border-b border-white/10 text-xs">
-                <span class="text-white truncate">${escapeHtml(fd ? fd.name : it.foodId)}</span>
-                <input type="number" value="${it.grams}" onchange="window.updateDraftPackItemGrams(${idx}, this.value)" class="w-full min-w-0 px-2 py-1 rounded bg-[#040B1A] border border-white/20 text-center font-mono text-geaYellow" />
-                <span class="text-[10px] text-slate-400 text-center">g</span>
-                <button type="button" onclick="window.removeDraftPackItem(${idx})" class="w-7 h-7 rounded-lg bg-geaRed/15 text-geaRed flex items-center justify-center">
-                  <i class="fa-solid fa-trash-can text-[10px]"></i>
-                </button>
-              </div>
-            `;
-          }).join('');
-
-      const foodOptions = sortedFoods.map(f =>
-        `<option value="${f.id}" ${selectedFood && f.id === selectedFood.id ? 'selected' : ''}>${escapeHtml(f.name)} (${f.defGrams}g)</option>`
-      ).join('');
 
       window.openModal(
         pk.id ? 'Editar Plato' : 'Nuevo Plato',
         `
         <div class="space-y-3">
           <div>
-            <label class="text-xs text-slate-300 block mb-1">Nombre del Plato</label>
-            <input id="packDraftName" oninput="window._draftPack.name=this.value" type="text" value="${escapeHtml(pk.name)}" placeholder="Ej. Cena Salmón + Tallarines" class="w-full px-3 py-2 rounded-xl bg-[#040B1A] border border-white/15 text-xs text-white" />
+            <label for="packDraftName" class="text-xs text-slate-300 block mb-1">Nombre del Plato</label>
+            <input id="packDraftName" oninput="window._draftPack.name=this.value" type="text" value="${escapeHtml(pk.name)}" placeholder="Ej. Cena Salmón + Tallarines" class="w-full px-3 py-2.5 rounded-xl bg-[#040B1A] border border-white/15 text-xs text-white focus:border-geaYellow focus:outline-none" />
           </div>
-          <div class="p-3 rounded-xl bg-[#040B1A] border border-white/10 space-y-1 max-h-48 overflow-y-auto overflow-x-hidden">
-            <div class="text-[10px] uppercase font-bold text-slate-400">Ingredientes del Plato</div>
-            ${itemsHtml}
+
+          <div class="p-3 rounded-2xl bg-[#040B1A] border border-white/10 space-y-2">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-[10.5px] uppercase tracking-wider font-bold text-slate-400">
+                Ingredientes (<span id="packDraftCountLabel">0</span>)
+              </span>
+              <span id="packDraftTotalsBadge" class="text-[11px] font-mono text-geaYellow font-bold truncate"></span>
+            </div>
+            <div id="packDraftItemsList" class="divide-y divide-white/[0.08] max-h-44 overflow-y-auto overflow-x-hidden pr-0.5"></div>
           </div>
-          <div class="p-2.5 rounded-xl bg-white/5 border border-white/10 space-y-2 overflow-hidden">
-            <div class="text-[11px] font-semibold text-slate-300">Añadir ingrediente</div>
-            <div class="grid grid-cols-[minmax(0,1fr)_4.25rem_2.5rem] items-center gap-2 w-full">
-              <select id="packAddFoodSelect" onchange="window.syncPackFoodDefaultGrams()" class="w-full min-w-0 h-10 px-2.5 rounded-xl bg-[#040B1A] border border-white/15 text-xs text-white truncate focus:border-geaYellow focus:outline-none">
-                ${foodOptions}
-              </select>
-              <input id="packAddFoodGrams" type="number" value="${selectedFood?.defGrams || 100}" class="w-full min-w-0 h-10 px-2 rounded-xl bg-[#040B1A] border border-white/15 text-xs font-mono text-center text-white focus:border-geaYellow focus:outline-none" />
-              <button type="button" onclick="window.addDraftPackIngredient()" class="w-10 h-10 rounded-xl bg-geaYellow text-geaNavy font-extrabold text-xs flex items-center justify-center shrink-0 active:scale-95" aria-label="Añadir ingrediente">
-                <i class="fa-solid fa-plus"></i>
+
+          <div id="packSearchSection" class="p-2.5 rounded-2xl bg-white/[0.04] border border-white/10 space-y-2.5 overflow-hidden">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-xs font-bold text-white flex items-center gap-1.5">
+                <i class="fa-solid fa-magnifying-glass text-geaYellow text-[11px]"></i>
+                <span>Añadir ingrediente</span>
+              </span>
+              <span id="packSearchMatchesLabel" class="text-[10.5px] font-mono text-slate-400"></span>
+            </div>
+
+            <div class="relative">
+              <i class="fa-solid fa-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-xs"></i>
+              <input id="packFoodSearchInput" type="text" autocomplete="off"
+                onfocus="setTimeout(() => document.getElementById('packSearchSection')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 110)"
+                oninput="window.filterPackEditorFoodList()"
+                placeholder="Buscar alimento o ej. 70g avena..."
+                class="w-full h-10 pl-9 pr-9 rounded-xl bg-[#040B1A] border border-white/15 text-xs text-white placeholder-slate-400 focus:border-geaYellow focus:outline-none" />
+              <button type="button" onclick="window.clearSearch('packFoodSearchInput', window.filterPackEditorFoodList)" aria-label="Limpiar búsqueda" class="absolute right-2 top-1/2 -translate-y-1/2 w-7 h-7 rounded-lg text-slate-400 hover:text-white hover:bg-white/10 flex items-center justify-center search-clear-btn hidden">
+                <i class="fa-solid fa-xmark text-xs"></i>
               </button>
             </div>
+
+            <div id="packFoodCategoryPills" class="flex gap-1.5 overflow-x-auto no-scrollbar pb-0.5"></div>
+
+            <div id="packFoodSearchResults" class="space-y-2 max-h-64 overflow-y-auto pr-0.5"></div>
           </div>
-          <button onclick="window.saveDraftPack()" class="w-full py-2.5 rounded-xl bg-geaYellow text-geaNavy font-extrabold text-xs">
-            Guardar
+
+          <button type="button" onclick="window.saveDraftPack()" class="w-full py-3 rounded-xl bg-geaYellow text-geaNavy font-extrabold text-xs sm:text-sm active:scale-[0.99] transition">
+            Guardar Plato
           </button>
         </div>
         `
       );
+
+      window.renderPackDraftItemsSection();
+      window.renderPackEditorCategoryPills();
+      window.filterPackEditorFoodList();
     }
 
-    window.syncPackFoodDefaultGrams = function() {
-      const fid = document.getElementById('packAddFoodSelect')?.value;
-      window._draftPackSelectedFoodId = fid || '';
-      const fd = findFoodById(fid);
-      if (fd) document.getElementById('packAddFoodGrams').value = fd.defGrams;
+    window.updatePackDraftTotalsUI = function() {
+      const pk = window._draftPack;
+      if (!pk) return;
+      const countEl = document.getElementById('packDraftCountLabel');
+      const totalsEl = document.getElementById('packDraftTotalsBadge');
+      if (countEl) countEl.textContent = pk.items.length;
+      if (totalsEl) {
+        const t = calcDraftPackTotals(pk.items);
+        totalsEl.innerHTML = `${t.p}P · ${t.c}C · ${t.g}G · <span class="text-white">${t.kcal} kcal</span>`;
+      }
     };
 
-    window.addDraftPackIngredient = function() {
-      const fid = document.getElementById('packAddFoodSelect')?.value;
-      const g = Number(document.getElementById('packAddFoodGrams')?.value || 100);
-      if (!fid || g <= 0) return;
-      window._draftPackSelectedFoodId = fid;
-      window._draftPack.items.push({ foodId: fid, grams: g });
-      renderPackEditorModalContent();
+    window.renderPackDraftItemsSection = function() {
+      const pk = window._draftPack;
+      const listEl = document.getElementById('packDraftItemsList');
+      if (!pk || !listEl) return;
+
+      window.updatePackDraftTotalsUI();
+
+      if (pk.items.length === 0) {
+        listEl.innerHTML = '<p class="text-xs text-slate-400 italic py-2 text-center">Busca y añade ingredientes desde el buscador inferior.</p>';
+        return;
+      }
+
+      listEl.innerHTML = pk.items.map((it, idx) => {
+        const fd = findFoodById(it.foodId);
+        const factor = (Number(it.grams) || 0) / 100;
+        const ip = fd ? round1(fd.p * factor) : 0;
+        const ic = fd ? round1(fd.c * factor) : 0;
+        const ig = fd ? round1(fd.g * factor) : 0;
+        const ik = fd ? round0(fd.kcal * factor) : 0;
+        return `
+          <div class="py-2 flex items-center justify-between gap-2 text-xs">
+            <div class="flex items-center gap-2 min-w-0 flex-1">
+              ${fd ? renderFoodThumbHtml(fd, 'w-9 h-9') : ''}
+              <div class="min-w-0 flex-1">
+                <div class="font-semibold text-white leading-snug gea-clamp-2">${escapeHtml(fd ? fd.name : it.foodId)}</div>
+                <div id="packDraftItemMacros_${idx}" class="text-[10px] font-mono text-slate-400 truncate mt-0.5">
+                  ${ip}P · ${ic}C · ${ig}G · <span class="text-geaYellow font-semibold">${ik} kcal</span>
+                </div>
+              </div>
+            </div>
+            <div class="flex items-center gap-1.5 shrink-0">
+              <label class="h-8 w-[4.4rem] px-1.5 rounded-lg bg-[#001842] border border-geaYellow/35 focus-within:border-geaYellow flex items-center justify-center gap-0.5 cursor-text">
+                <input type="number" inputmode="decimal" min="1" max="9999" value="${it.grams}" oninput="window.updateDraftPackItemGrams(${idx}, this.value)" class="w-full min-w-0 bg-transparent text-center font-mono text-xs font-bold text-geaYellow focus:outline-none" />
+                <span class="text-[10px] font-mono text-slate-400 shrink-0 select-none">g</span>
+              </label>
+              <button type="button" onclick="window.removeDraftPackItem(${idx})" class="w-8 h-8 rounded-lg bg-geaRed/15 hover:bg-geaRed/25 text-geaRed flex items-center justify-center shrink-0 active:scale-95" aria-label="Quitar ingrediente">
+                <i class="fa-solid fa-trash-can text-[11px]"></i>
+              </button>
+            </div>
+          </div>
+        `;
+      }).join('');
+    };
+
+    window.setPackEditorCategory = function(cat) {
+      window._draftPackCategory = cat || 'Todos';
+      window.renderPackEditorCategoryPills();
+      window.filterPackEditorFoodList();
+    };
+
+    window.renderPackEditorCategoryPills = function() {
+      const pillsEl = document.getElementById('packFoodCategoryPills');
+      if (!pillsEl) return;
+      const curCat = window._draftPackCategory || 'Todos';
+      const categories = ['Todos', ...FOOD_CATEGORIES];
+      pillsEl.innerHTML = categories.map(cat => {
+        const active = curCat === cat;
+        return `
+          <button type="button" onclick="window.setPackEditorCategory('${cat}')" class="px-2.5 py-1 rounded-xl text-[11px] font-bold whitespace-nowrap transition ${
+            active ? 'bg-geaYellow text-geaNavy' : 'bg-[#040B1A] text-slate-300 border border-white/10'
+          }">${cat}</button>
+        `;
+      }).join('');
+    };
+
+    window.filterPackEditorFoodList = function() {
+      const container = document.getElementById('packFoodSearchResults');
+      if (!container) return;
+      const rawInput = document.getElementById('packFoodSearchInput')?.value || '';
+      const { grams: typedGrams, tokens } = parseSearchQueryWithOptionalGrams(rawInput);
+      const curCat = window._draftPackCategory || 'Todos';
+
+      const matches = getAllVisibleFoods().filter(f => {
+        if (curCat !== 'Todos' && f.cat !== curCat) return false;
+        if (!tokens.length) return true;
+        const hay = normalizeSearchText(`${f.name} ${f.cat}`);
+        return tokens.every(t => hay.includes(t));
+      });
+
+      const matchesLbl = document.getElementById('packSearchMatchesLabel');
+      if (matchesLbl) {
+        matchesLbl.textContent = `${matches.length} alimento${matches.length === 1 ? '' : 's'}`;
+      }
+
+      const addedMap = new Map();
+      (window._draftPack?.items || []).forEach(it => {
+        addedMap.set(it.foodId, round1((addedMap.get(it.foodId) || 0) + (Number(it.grams) || 0)));
+      });
+
+      container.innerHTML = matches.length === 0
+        ? '<p class="text-xs text-slate-400 italic py-5 text-center">No hay alimentos que coincidan con tu búsqueda.</p>'
+        : matches.map(f => {
+            const useG = typedGrams || f.defGrams || 100;
+            const inPackGrams = addedMap.get(f.id);
+            return `
+              <div class="p-2.5 rounded-2xl bg-[#040B1A] border ${inPackGrams ? 'border-geaGreen/40' : 'border-white/10'} flex items-center justify-between gap-2.5">
+                <div class="flex items-center gap-2.5 min-w-0 flex-1">
+                  ${renderFoodThumbHtml(f, 'w-[3.75rem] h-[3.75rem]')}
+                  <div class="min-w-0 flex-1">
+                    <div class="font-bold text-[13px] text-white leading-snug gea-clamp-2">${escapeHtml(f.name)}</div>
+                    <div class="text-[10.5px] font-mono tracking-tight text-slate-300 truncate mt-1">
+                      ${f.p}P<span class="text-slate-500 mx-0.5">·</span>${f.c}C<span class="text-slate-500 mx-0.5">·</span>${f.g}G<span class="text-slate-500 mx-0.5">·</span><span class="text-geaYellow font-semibold">${f.kcal} kcal</span>
+                    </div>
+                    ${inPackGrams ? `<div class="text-[10px] font-mono font-bold text-geaGreen mt-0.5"><i class="fa-solid fa-check text-[9px] mr-0.5"></i>En el plato (${inPackGrams}g)</div>` : ''}
+                  </div>
+                </div>
+                <div class="flex flex-col gap-1 w-[4.5rem] shrink-0">
+                  <label class="h-7 px-1.5 rounded-lg bg-[#001842] border border-geaYellow/40 focus-within:border-geaYellow flex items-center justify-center gap-0.5 cursor-text">
+                    <input id="packGramInput_${f.id}" type="number" inputmode="decimal" value="${useG}" min="1" max="9999" class="w-full min-w-0 bg-transparent text-center font-mono text-xs font-bold text-white focus:outline-none" />
+                    <span class="text-[10px] font-mono text-slate-400 shrink-0 select-none">g</span>
+                  </label>
+                  <button type="button" onclick="window.addFoodToDraftPack('${f.id}')" class="h-7 w-full rounded-lg bg-geaYellow text-geaNavy font-extrabold text-[11.5px] flex items-center justify-center active:scale-95 transition">
+                    Añadir
+                  </button>
+                </div>
+              </div>
+            `;
+          }).join('');
+    };
+
+    window.addFoodToDraftPack = function(foodId) {
+      const pk = window._draftPack;
+      const fd = findFoodById(foodId);
+      if (!pk || !fd) return;
+      const g = round1(Number(document.getElementById(`packGramInput_${foodId}`)?.value || fd.defGrams || 100));
+      if (!Number.isFinite(g) || g <= 0) {
+        showToast('Indica una cantidad en gramos mayor a 0');
+        return;
+      }
+      pk.items.push({ foodId: fd.id, grams: g });
+      window.renderPackDraftItemsSection();
+      window.filterPackEditorFoodList();
+      const itemsListEl = document.getElementById('packDraftItemsList');
+      if (itemsListEl) itemsListEl.scrollTop = itemsListEl.scrollHeight;
+      showToast(`«${fd.name} (${g}g)» añadido al plato`);
     };
 
     window.updateDraftPackItemGrams = function(idx, val) {
-      window._draftPack.items[idx].grams = Number(val) || 1;
+      const item = window._draftPack?.items?.[idx];
+      if (!item) return;
+      const g = round1(Math.max(1, Number(val) || 1));
+      item.grams = g;
+      const fd = findFoodById(item.foodId);
+      const rowMacroEl = document.getElementById(`packDraftItemMacros_${idx}`);
+      if (fd && rowMacroEl) {
+        const factor = g / 100;
+        rowMacroEl.innerHTML = `${round1(fd.p * factor)}P · ${round1(fd.c * factor)}C · ${round1(fd.g * factor)}G · <span class="text-geaYellow font-semibold">${round0(fd.kcal * factor)} kcal</span>`;
+      }
+      window.updatePackDraftTotalsUI();
     };
 
     window.removeDraftPackItem = function(idx) {
-      const item = window._draftPack.items[idx];
+      const item = window._draftPack?.items?.[idx];
       if (!item) return;
       const fd = findFoodById(item.foodId);
       const itemName = fd ? fd.name : item.foodId;
@@ -7004,7 +7200,8 @@
         `¿Seguro que quieres quitar «${itemName}» de este plato?`,
         () => {
           window._draftPack.items.splice(idx, 1);
-          renderPackEditorModalContent();
+          window.renderPackDraftItemsSection();
+          window.filterPackEditorFoodList();
         }
       );
     };
