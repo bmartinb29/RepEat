@@ -213,7 +213,10 @@
       transition: opacity 0.18s ease, border-color 0.15s ease, background-color 0.15s ease, transform 0.1s ease;
     }
     .cal-day-cell.cal-outside-month {
-      opacity: 0.42;
+      opacity: 0.40;
+    }
+    [data-active-week="true"] .cal-day-cell.cal-outside-month {
+      opacity: 0.88;
     }
     #pullRefreshIndicator {
       top: calc(var(--safe-top) + 4px);
@@ -533,8 +536,8 @@
             <div>LUN</div><div>MAR</div><div>MIÉ</div><div>JUE</div><div>VIE</div><div>SÁB</div><div>DOM</div>
           </div>
 
-          <div id="calendarScrollViewport" data-scroll-area="calendar-weeks" class="h-[21.25rem] sm:h-[23rem] overflow-y-auto overflow-x-hidden no-scrollbar px-1.5 -mx-1.5 py-1.5">
-            <div id="calendarGrid" class="space-y-1.5"></div>
+          <div id="calendarScrollViewport" data-scroll-area="calendar-weeks" class="relative h-[21.25rem] sm:h-[23rem] overflow-y-auto overflow-x-hidden no-scrollbar px-1.5 -mx-1.5 py-1.5">
+            <div id="calendarGrid" class="relative space-y-1.5"></div>
           </div>
 
           <div class="flex flex-wrap items-center justify-center gap-x-3 gap-y-1 mt-2.5 pt-2.5 border-t border-white/10 text-[10px] text-slate-300">
@@ -8352,20 +8355,47 @@
       }
     }
 
-    function scrollCalendarToWeekMonday(targetMonIso, align = 'center', smooth = true) {
+    function getRowTopInCalendarViewport(viewport, rowEl) {
+      const vpRect = viewport.getBoundingClientRect();
+      const rowRect = rowEl.getBoundingClientRect();
+      return (rowRect.top - vpRect.top) + viewport.scrollTop;
+    }
+
+    function scrollCalendarToWeekMonday(targetMonIso, align = 'center', smooth = true, lockYm = null) {
       const viewport = document.getElementById('calendarScrollViewport');
       if (!viewport) return;
       const rowEl = viewport.querySelector(`[data-week-mon="${targetMonIso}"]`);
       if (!rowEl) return;
-      let targetTop = rowEl.offsetTop - 6;
+
+      const rowTopInVp = getRowTopInCalendarViewport(viewport, rowEl);
+      const rowH = rowEl.getBoundingClientRect().height || rowEl.offsetHeight || 56;
+      let targetTop = rowTopInVp - 6;
       if (align === 'center') {
-        targetTop = rowEl.offsetTop - Math.max(0, (viewport.clientHeight - rowEl.offsetHeight) / 2);
+        targetTop = rowTopInVp - Math.max(0, (viewport.clientHeight - rowH) / 2);
       }
-      window._calendarProgrammaticScrollUntil = performance.now() + (smooth ? 480 : 80);
-      viewport.scrollTo({
-        top: Math.max(0, targetTop),
-        behavior: smooth ? 'smooth' : 'auto'
-      });
+      const maxScroll = Math.max(0, viewport.scrollHeight - viewport.clientHeight);
+      const clampedTop = Math.max(0, Math.min(maxScroll, Math.round(targetTop)));
+      const distance = Math.abs(viewport.scrollTop - clampedTop);
+      const useSmooth = smooth && distance > 2 && distance <= 960;
+
+      clearTimeout(window._calProgScrollTimer);
+      window._calProgScroll = {
+        targetTop: clampedTop,
+        lockYear: lockYm ? lockYm.year : state.calendarYear,
+        lockMonth: lockYm ? lockYm.month : state.calendarMonth,
+        until: performance.now() + (useSmooth ? 850 : 120)
+      };
+
+      if (useSmooth) {
+        viewport.scrollTo({ top: clampedTop, behavior: 'smooth' });
+        window._calProgScrollTimer = setTimeout(() => {
+          window._calProgScroll = null;
+          if (lockYm) applyCalendarFocalMonthUI(lockYm.year, lockYm.month);
+        }, 560);
+      } else {
+        viewport.scrollTop = clampedTop;
+        if (lockYm) applyCalendarFocalMonthUI(lockYm.year, lockYm.month);
+      }
     }
 
     window.changeCalendarMonth = function(delta) {
@@ -8387,25 +8417,31 @@
       } else {
         applyCalendarFocalMonthUI(y, m);
       }
-      scrollCalendarToWeekMonday(firstWeekMon, 'top', true);
+      scrollCalendarToWeekMonday(firstWeekMon, 'top', true, { year: y, month: m });
     };
 
     window.goCalendarCurrentWeek = function() {
       const now = new Date();
       const todayIso = getLocalISODate(now);
       const todayMon = getMondayIsoFromIso(todayIso);
-      state.calendarYear = now.getFullYear();
-      state.calendarMonth = now.getMonth();
+      const y = now.getFullYear();
+      const m = now.getMonth();
+      state.calendarYear = y;
+      state.calendarMonth = m;
       state.calendarSelectedDate = todayIso;
       state.calendarWeekMonIso = todayMon;
       ensureCalendarWeeksRange(todayMon);
       renderCalendario({ preserveScroll: true });
-      scrollCalendarToWeekMonday(todayMon, 'center', true);
+      scrollCalendarToWeekMonday(todayMon, 'center', true, { year: y, month: m });
     };
 
     window.selectCalendarWeek = function(monIso) {
       if (!monIso) return;
       state.calendarWeekMonIso = monIso;
+      const thuIso = addDaysToIso(monIso, 3);
+      const [ty, tm] = thuIso.split('-').map(Number);
+      state.calendarYear = ty;
+      state.calendarMonth = tm - 1;
       renderCalendario({ preserveScroll: true });
     };
 
@@ -8489,10 +8525,11 @@
       const viewport = document.getElementById('calendarScrollViewport');
       const rowEl = viewport?.querySelector(`[data-week-mon="${nextMon}"]`);
       if (viewport && rowEl) {
-        const rowTop = rowEl.offsetTop;
-        const rowBot = rowTop + rowEl.offsetHeight;
+        const rowTop = getRowTopInCalendarViewport(viewport, rowEl);
+        const rowH = rowEl.getBoundingClientRect().height || rowEl.offsetHeight || 56;
+        const rowBot = rowTop + rowH;
         if (rowTop < viewport.scrollTop + 8 || rowBot > viewport.scrollTop + viewport.clientHeight - 8) {
-          scrollCalendarToWeekMonday(nextMon, 'center', true);
+          scrollCalendarToWeekMonday(nextMon, 'center', true, { year: ny, month: nm - 1 });
         }
       }
     };
@@ -8616,13 +8653,13 @@
             if (state.activeTab !== 'calendario') return;
 
             // Expansión continua del rango si el usuario se acerca al borde superior o inferior
-            if (!window._calExpandingRange) {
+            if (!window._calExpandingRange && !window._calProgScroll) {
               if (calViewport.scrollTop < 120) {
                 window._calExpandingRange = true;
                 const oldHeight = calViewport.scrollHeight;
                 const oldTop = calViewport.scrollTop;
                 state.calendarRangeStartMonIso = addDaysToIso(state.calendarRangeStartMonIso, -26 * 7);
-                renderCalendario({ preserveScroll: true });
+                renderCalendario({ skipScrollRestore: true });
                 calViewport.scrollTop = oldTop + (calViewport.scrollHeight - oldHeight);
                 window._calExpandingRange = false;
               } else if (calViewport.scrollHeight - calViewport.scrollTop - calViewport.clientHeight < 120) {
@@ -8633,16 +8670,27 @@
               }
             }
 
-            if (performance.now() < (window._calendarProgrammaticScrollUntil || 0)) return;
+            const prog = window._calProgScroll;
+            if (prog && performance.now() < prog.until) {
+              if (Math.abs(calViewport.scrollTop - prog.targetTop) <= 5) {
+                window._calProgScroll = null;
+                applyCalendarFocalMonthUI(prog.lockYear, prog.lockMonth);
+              }
+              return;
+            }
+            window._calProgScroll = null;
 
-            // Detectar mes dominante en la franja central del viewport sin reconstruir el DOM
-            const focalY = calViewport.scrollTop + calViewport.clientHeight * 0.38;
+            // Detectar mes dominante en el centro exacto del viewport usando coordenadas reales en pantalla
+            const vpRect = calViewport.getBoundingClientRect();
+            if (vpRect.height <= 0) return;
+            const focalClientY = vpRect.top + vpRect.height * 0.5;
             const rows = calViewport.querySelectorAll('[data-week-mon]');
             let bestRow = null;
             let bestDist = Infinity;
             rows.forEach(r => {
-              const mid = r.offsetTop + r.offsetHeight / 2;
-              const dist = Math.abs(mid - focalY);
+              const rr = r.getBoundingClientRect();
+              const midY = rr.top + rr.height / 2;
+              const dist = Math.abs(midY - focalClientY);
               if (dist < bestDist) {
                 bestDist = dist;
                 bestRow = r;
@@ -8956,7 +9004,7 @@
                 : (isActiveKpiWeek ? 'bg-[#081533]/55 border-geaYellow/15 text-slate-400 hover:border-geaYellow/40' : 'bg-[#040B1A]/35 border-white/[0.05] text-slate-500 hover:border-white/15')
             }">
               <div class="w-full flex items-center justify-between px-0.5 gap-0.5">
-                <span class="text-[11.5px] font-bold leading-none ${isSelected ? 'text-geaYellow' : isTodayCell ? 'text-sky-300 underline decoration-sky-400/70 underline-offset-2' : 'text-white'}">${day}</span>
+                <span class="${isTodayCell ? 'px-1 py-[1.5px] rounded bg-geaYellow text-geaNavy text-[10.5px] font-extrabold leading-none shadow-sm' : `text-[11.5px] font-bold leading-none ${isSelected ? 'text-geaYellow' : 'text-white'}`}">${day}</span>
                 ${hasLog && ph ? `<span class="text-[9px] font-mono font-semibold px-1 py-[1px] rounded bg-white/10 text-geaYellow leading-none">${escapeHtml(ph.code || ph.name[0])}</span>` : ''}
               </div>
               ${hasLog ? `
@@ -8996,7 +9044,7 @@
         `;
 
         weeksHtml += `
-          <div data-week-mon="${rowMonIso}" data-dominant-ym="${dominantYm}" class="grid grid-cols-[1.125rem_repeat(7,minmax(0,1fr))] gap-1 items-center transition-all ${
+          <div data-week-mon="${rowMonIso}" data-dominant-ym="${dominantYm}" data-active-week="${isActiveKpiWeek ? 'true' : 'false'}" class="grid grid-cols-[1.125rem_repeat(7,minmax(0,1fr))] gap-1 items-center transition-all ${
             isActiveKpiWeek
               ? 'p-1 -mx-1 rounded-2xl bg-geaYellow/[0.08] border border-geaYellow/55 shadow-[0_0_16px_-4px_rgba(255,209,0,0.32)]'
               : ''
@@ -9013,10 +9061,12 @@
       applyCalendarFocalMonthUI(state.calendarYear, state.calendarMonth);
 
       if (viewport && state.activeTab === 'calendario') {
-        if (state.calendarNeedsInitialScroll && !opts.preserveScroll) {
+        if (state.calendarNeedsInitialScroll && !opts.preserveScroll && !opts.skipScrollRestore) {
           state.calendarNeedsInitialScroll = false;
-          requestAnimationFrame(() => scrollCalendarToWeekMonday(monIso, 'center', false));
-        } else if (opts.preserveScroll) {
+          const thuInit = addDaysToIso(monIso, 3);
+          const [iy, im] = thuInit.split('-').map(Number);
+          requestAnimationFrame(() => scrollCalendarToWeekMonday(monIso, 'center', false, { year: iy, month: im - 1 }));
+        } else if (opts.preserveScroll && !opts.skipScrollRestore) {
           viewport.scrollTop = prevScrollTop;
         }
       }
