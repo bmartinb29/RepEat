@@ -8867,12 +8867,6 @@
       // Semana activa para los KPIs superiores (Lunes a Domingo), desacoplada de abrir el detalle de un día
       const monIso = state.calendarWeekMonIso;
       const sunIso = addDaysToIso(monIso, 6);
-      const [mY, mM, mD] = monIso.split('-').map(Number);
-      const [sY, sM, sD] = sunIso.split('-').map(Number);
-      const moShort = ['Ene', 'Feb', 'Mar', 'Abr', 'May', 'Jun', 'Jul', 'Ago', 'Sep', 'Oct', 'Nov', 'Dic'];
-      const weekRangeCompact = mM === sM
-        ? `${mD}–${sD} ${moShort[mM - 1]}`
-        : `${mD} ${moShort[mM - 1]}–${sD} ${moShort[sM - 1]}`;
 
       const weekEntries = closedEntries.filter(x => x.date >= monIso && x.date <= sunIso);
       const sumWeekKcal = weekEntries.reduce((s, x) => s + x.totals.kcal, 0);
@@ -8923,8 +8917,8 @@
         .join('·');
 
       const bagStatusShort = !weekEntries.length
-        ? weekRangeCompact
-        : `${weekNetBag === 0 ? 'Equilibrio' : weekNetBag > 0 ? 'Superávit' : 'Déficit'} · ${weekRangeCompact}`;
+        ? 'Sin días cerrados'
+        : (weekNetBag === 0 ? 'Equilibrio' : weekNetBag > 0 ? 'Superávit neto' : 'Déficit neto');
 
       document.getElementById('calendarStatsPanel').innerHTML = `
         <div class="gea-card rounded-2xl p-2 sm:p-2.5 min-w-0">
@@ -8959,9 +8953,11 @@
         const thuDt = new Date(curMonDt.getFullYear(), curMonDt.getMonth(), curMonDt.getDate() + 3);
         const dominantYm = `${thuDt.getFullYear()}-${String(thuDt.getMonth() + 1).padStart(2, '0')}`;
 
-        // Calcular semáforo de la cápsula izquierda según cómo fue esa semana (días cerrados)
+        // Calcular semáforo de la cápsula izquierda (Opción B: peor desvío entre Calorías acumuladas y Exceso de Grasas acumuladas)
         let wkSumK = 0;
         let wkTargetK = 0;
+        let wkSumG = 0;
+        let wkTargetG = 0;
         let wkClosedCnt = 0;
         let rowCellsHtml = '';
 
@@ -8981,6 +8977,8 @@
           if (hasLog && iso < todayIso && ph && ph.kcal > 0) {
             wkSumK += totals.kcal;
             wkTargetK += ph.kcal;
+            wkSumG += (Number(totals.g) || 0);
+            wkTargetG += (Number(ph.g) || 0);
             wkClosedCnt++;
           }
 
@@ -9023,7 +9021,9 @@
             ? 'bg-geaYellow/25 border-geaYellow shadow-[0_0_8px_rgba(255,209,0,0.35)]'
             : 'bg-[#040B1A]/45 border-white/[0.10] hover:border-geaYellow/45 hover:bg-white/[0.06]';
         } else {
-          const wkDevPct = (Math.abs(wkSumK - wkTargetK) / wkTargetK) * 100;
+          const wkKcalDevPct = (Math.abs(wkSumK - wkTargetK) / wkTargetK) * 100;
+          const wkFatExcessPct = wkTargetG > 0 ? Math.max(0, ((wkSumG - wkTargetG) / wkTargetG) * 100) : 0;
+          const wkDevPct = Math.max(wkKcalDevPct, wkFatExcessPct);
           if (wkDevPct <= 5) {
             weekPillClasses = isActiveKpiWeek
               ? 'bg-[#6CCFA0] border-white/80 shadow-[0_0_10px_rgba(108,207,160,0.55)]'
