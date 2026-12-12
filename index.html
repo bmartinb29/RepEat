@@ -1045,7 +1045,9 @@
     }
 
     function getAllVisibleFoods() {
-      return sortByNameES([...state.foods, ...getEffectiveBasicFoods(false)]);
+      const customIds = new Set(state.foods.map(f => f.id));
+      const basics = getEffectiveBasicFoods(false).filter(b => !customIds.has(b.id));
+      return sortByNameES([...state.foods, ...basics]);
     }
 
     function findFoodById(foodId) {
@@ -1966,7 +1968,7 @@
       return '';
     }
 
-    async function uploadFoodImageToStorage(foodId, imageSource, eanCode = '') {
+    async function uploadFoodImageToStorage(foodId, imageSource, eanCode = '', isPublicBasic = false) {
       if (!currentUser || (!foodId && !eanCode) || !imageSource) return '';
       const cleanEan = String(eanCode || '').replace(/\D+/g, '').trim();
 
@@ -1994,6 +1996,21 @@
         }
 
         const fallbackId = foodId || (`ean_${cleanEan}`);
+        if (isPublicBasic && state.isAdmin) {
+          const basicPath = `basics/${fallbackId}.jpg`;
+          const { error: basicErr } = await supabase.storage
+            .from(FOOD_IMAGES_BUCKET)
+            .upload(basicPath, thumbBlob, {
+              contentType: 'image/jpeg',
+              cacheControl: '3600',
+              upsert: true
+            });
+          if (!basicErr) {
+            const { data } = supabase.storage.from(FOOD_IMAGES_BUCKET).getPublicUrl(basicPath);
+            if (data?.publicUrl) return `${data.publicUrl}?v=${Date.now()}`;
+          }
+        }
+
         const userPath = `${currentUser.id}/${fallbackId}.jpg`;
         const { error: upErr } = await supabase.storage
           .from(FOOD_IMAGES_BUCKET)
@@ -2015,11 +2032,21 @@
       }
     }
 
-    async function removeFoodImageFromStorage(foodId, imageUrl = '') {
+    async function removeFoodImageFromStorage(foodId, imageUrl = '', isPublicBasic = false) {
       if (!currentUser || !foodId) return;
-      if (String(imageUrl || '').includes(`/${FOOD_IMAGES_BUCKET}/ean/`)) return;
+      const urlStr = String(imageUrl || '');
+      if (urlStr.includes(`/${FOOD_IMAGES_BUCKET}/ean/`)) return;
       try {
-        await supabase.storage.from(FOOD_IMAGES_BUCKET).remove([`${currentUser.id}/${foodId}.jpg`]);
+        const pathsToRemove = [];
+        if (urlStr.includes(`/${FOOD_IMAGES_BUCKET}/basics/`) && isPublicBasic && state.isAdmin) {
+          pathsToRemove.push(`basics/${foodId}.jpg`);
+        }
+        if (urlStr.includes(`/${FOOD_IMAGES_BUCKET}/${currentUser.id}/`) || !isPublicBasic) {
+          pathsToRemove.push(`${currentUser.id}/${foodId}.jpg`);
+        }
+        if (pathsToRemove.length) {
+          await supabase.storage.from(FOOD_IMAGES_BUCKET).remove([...new Set(pathsToRemove)]);
+        }
       } catch (_) {}
     }
 
@@ -4816,12 +4843,16 @@
     // ---------------------------------------------------------
 
     window.openBarcodeScannerModal = function(targetKey = '__food__') {
+      if (targetKey === '__food__') {
+        window._foodEditorCarry = null;
+      }
       const isFoodTarget = targetKey.startsWith('__food__');
-      const foodId = isFoodTarget && targetKey.includes(':') ? targetKey.split(':')[1] : '';
+      const hasEditorReturn = targetKey.startsWith('__food__:');
+      const foodId = hasEditorReturn ? targetKey.slice('__food__:'.length) : '';
       const slot = !isFoodTarget ? MEAL_SLOTS.find(s => s.key === targetKey) : null;
       const targetTitle = isFoodTarget ? (foodId ? 'Editar Alimento' : 'Nuevo Alimento') : (slot?.label || 'Comida');
       const backCall = isFoodTarget
-        ? `window.openFoodEditorModal(${foodId ? `'${escapeHtml(foodId)}'` : 'null'})`
+        ? (hasEditorReturn ? `window.openFoodEditorModal(${foodId ? `'${escapeHtml(foodId)}'` : 'null'}, window._foodEditorCarry ? { keepIsPublic: window._foodEditorCarry.targetIsPublic } : null)` : 'window.closeModal()')
         : `window.openAddToMealHubModal('${escapeHtml(targetKey)}')`;
 
       window.openModal(
@@ -5067,7 +5098,10 @@
         stopActiveMediaResources();
 
         if (targetKey.startsWith('__food__')) {
-          const foodId = targetKey.includes(':') ? targetKey.split(':')[1] : null;
+          const foodId = targetKey.includes(':') ? targetKey.slice('__food__:'.length) : null;
+          const carriedPublic = (targetKey.startsWith('__food__:') && window._foodEditorCarry)
+            ? window._foodEditorCarry.targetIsPublic
+            : undefined;
           window.openFoodEditorModal(foodId || null, {
             ean: code,
             name: fullName,
@@ -5079,7 +5113,8 @@
             kcal: kcal100,
             imagePreview: finalThumb,
             alreadyUploadedUrl: storedThumb || '',
-            badgeText: `EAN ${code} · Valores por 100g`
+            badgeText: `EAN ${code} · Valores por 100g`,
+            keepIsPublic: carriedPublic
           });
         } else {
           const f = servingGrams / 100;
@@ -6779,14 +6814,20 @@
               </div>
             </div>
             <div class="flex items-center gap-1 shrink-0">
-              ${f.isBasic ? `
-                <button onclick="window.openBasicFoodPortionModal('${f.id}')" title="Ajustar tu ración habitual" aria-label="Ajustar ración habitual" class="w-8 h-8 rounded-xl bg-white/[0.08] hover:bg-white/15 text-geaYellow flex items-center justify-center active:scale-95">
-                  <i class="fa-solid fa-scale-balanced text-xs"></i>
-                </button>
-                <button onclick="window.hideBasicFood('${f.id}')" title="Ocultar alimento básico" aria-label="Ocultar alimento básico" class="w-8 h-8 rounded-xl bg-white/[0.06] hover:bg-geaRed/20 text-slate-300 hover:text-geaRed flex items-center justify-center active:scale-95">
-                  <i class="fa-solid fa-eye-slash text-xs"></i>
-                </button>
-              ` : `
+              ${f.isBasic ? (
+                state.isAdmin ? `
+                  <button onclick="window.openFoodEditorModal('${f.id}')" title="Editar alimento" aria-label="Editar alimento" class="w-8 h-8 rounded-xl bg-white/[0.08] hover:bg-white/15 text-geaYellow flex items-center justify-center active:scale-95">
+                    <i class="fa-solid fa-pen text-xs"></i>
+                  </button>
+                ` : `
+                  <button onclick="window.openBasicFoodPortionModal('${f.id}')" title="Ajustar tu ración habitual" aria-label="Ajustar ración habitual" class="w-8 h-8 rounded-xl bg-white/[0.08] hover:bg-white/15 text-geaYellow flex items-center justify-center active:scale-95">
+                    <i class="fa-solid fa-scale-balanced text-xs"></i>
+                  </button>
+                  <button onclick="window.hideBasicFood('${f.id}')" title="Ocultar alimento básico" aria-label="Ocultar alimento básico" class="w-8 h-8 rounded-xl bg-white/[0.06] hover:bg-geaRed/20 text-slate-300 hover:text-geaRed flex items-center justify-center active:scale-95">
+                    <i class="fa-solid fa-eye-slash text-xs"></i>
+                  </button>
+                `
+              ) : `
                 <button onclick="window.openFoodEditorModal('${f.id}')" aria-label="Editar alimento" class="w-8 h-8 rounded-xl bg-white/[0.08] hover:bg-white/15 text-geaYellow flex items-center justify-center active:scale-95">
                   <i class="fa-solid fa-pen text-xs"></i>
                 </button>
@@ -6800,9 +6841,26 @@
     };
 
     window.openFoodEditorModal = function(foodId = null, aiPrefill = null) {
-      const existing = foodId ? state.foods.find(x => x.id === foodId) : null;
+      if (!aiPrefill) {
+        window._foodEditorCarry = null;
+      }
+      const isAdmin = !!state.isAdmin;
+      const existingCustom = foodId ? state.foods.find(x => x.id === foodId) : null;
+      const existingBasicEff = (!existingCustom && foodId && isAdmin)
+        ? getEffectiveBasicFoods(true).find(x => x.id === foodId)
+        : null;
+      const existing = existingCustom || existingBasicEff || null;
+      const existingIsBasic = !!existingBasicEff;
+
       const base = existing || { name: '', cat: FOOD_CATEGORIES[0], p: '', c: '', g: '', kcal: '', defGrams: 100, imageUrl: '' };
-      const f = aiPrefill ? {
+      const hasAiFields = aiPrefill && (
+        aiPrefill.name !== undefined ||
+        aiPrefill.p !== undefined ||
+        aiPrefill.c !== undefined ||
+        aiPrefill.g !== undefined ||
+        aiPrefill.imagePreview !== undefined
+      );
+      const f = hasAiFields ? {
         ...base,
         name: aiPrefill.name || base.name || '',
         cat: aiPrefill.cat || base.cat || FOOD_CATEGORIES[0],
@@ -6815,6 +6873,16 @@
       const existingIdStr = existing ? existing.id : '';
       const hasGroq = !!getGroqApiKey();
 
+      const initialTargetPublic = isAdmin
+        ? (aiPrefill?.keepIsPublic !== undefined ? !!aiPrefill.keepIsPublic : existingIsBasic)
+        : false;
+
+      window._foodEditorMeta = {
+        foodId: existingIdStr,
+        existingIsBasic,
+        targetIsPublic: initialTargetPublic
+      };
+
       const initialPreview = aiPrefill?.imagePreview || existing?.imageUrl || '';
       window._foodEditorImgState = {
         ean: aiPrefill?.ean || '',
@@ -6825,7 +6893,7 @@
       };
 
       window.openModal(
-        aiPrefill
+        hasAiFields
           ? `<i class="fa-solid ${aiPrefill.ean ? 'fa-barcode' : 'fa-wand-magic-sparkles'} text-geaYellow mr-1"></i> ${aiPrefill.ean ? 'Revisar Producto Escaneado (por 100g)' : 'Revisar Alimento IA (por 100g)'}`
           : (existing ? 'Editar Alimento' : 'Nuevo Alimento (Valores por 100g)'),
         `
@@ -6860,44 +6928,76 @@
           </div>
 
           <div>
-            <label class="text-xs text-slate-300 block mb-1">Nombre del alimento</label>
+            <label for="fEditName" class="text-xs text-slate-300 block mb-1">Nombre del alimento</label>
             <input id="fEditName" type="text" value="${escapeHtml(f.name)}" oninput="${existing ? '' : 'window.checkBasicFoodDuplicateHint(this.value)'}" placeholder="Ej. Solomillo de pavo" class="w-full px-3 py-2 rounded-xl bg-[#040B1A] border border-white/15 text-xs text-white focus:border-geaYellow focus:outline-none" />
             <p id="fEditBasicDupHint" class="hidden text-[11px] text-amber-200 bg-geaAmber/10 border border-geaAmber/30 rounded-lg px-2.5 py-1.5 mt-1.5 leading-snug"></p>
           </div>
           <div class="grid grid-cols-2 gap-2.5">
             <div>
-              <label class="text-xs text-slate-300 block mb-1">Categoría</label>
+              <label for="fEditCat" class="text-xs text-slate-300 block mb-1">Categoría</label>
               <select id="fEditCat" class="w-full px-3 py-2 rounded-xl bg-[#040B1A] border border-white/15 text-xs text-white focus:border-geaYellow focus:outline-none">
                 ${FOOD_CATEGORIES.map(c => `<option value="${c}" ${f.cat === c ? 'selected' : ''}>${c}</option>`).join('')}
               </select>
             </div>
             <div>
-              <label class="text-xs text-slate-300 block mb-1">Ración habitual (g)</label>
+              <label id="fEditDefGLabel" for="fEditDefG" class="text-xs text-slate-300 block mb-1 truncate">Ración habitual (g)</label>
               <input id="fEditDefG" type="number" value="${f.defGrams}" class="w-full px-3 py-2 rounded-xl bg-[#040B1A] border border-white/15 text-xs font-mono text-white focus:border-geaYellow focus:outline-none" />
             </div>
           </div>
           <div class="grid grid-cols-4 gap-2">
             <div>
-              <label class="text-[11px] text-slate-300 block mb-1">P / 100g</label>
+              <label for="fEditP" class="text-[11px] text-slate-300 block mb-1 whitespace-nowrap">P / 100g</label>
               <input id="fEditP" oninput="window.autoCalcFoodModalKcal()" type="number" step="0.1" value="${f.p}" class="w-full px-2.5 py-2 rounded-xl bg-[#040B1A] border border-white/15 text-xs font-mono text-white focus:border-geaYellow focus:outline-none" />
             </div>
             <div>
-              <label class="text-[11px] text-slate-300 block mb-1">C / 100g</label>
+              <label for="fEditC" class="text-[11px] text-slate-300 block mb-1 whitespace-nowrap">C / 100g</label>
               <input id="fEditC" oninput="window.autoCalcFoodModalKcal()" type="number" step="0.1" value="${f.c}" class="w-full px-2.5 py-2 rounded-xl bg-[#040B1A] border border-white/15 text-xs font-mono text-white focus:border-geaYellow focus:outline-none" />
             </div>
             <div>
-              <label class="text-[11px] text-slate-300 block mb-1">G / 100g</label>
+              <label for="fEditG" class="text-[11px] text-slate-300 block mb-1 whitespace-nowrap">G / 100g</label>
               <input id="fEditG" oninput="window.autoCalcFoodModalKcal()" type="number" step="0.1" value="${f.g}" class="w-full px-2.5 py-2 rounded-xl bg-[#040B1A] border border-white/15 text-xs font-mono text-white focus:border-geaYellow focus:outline-none" />
             </div>
             <div>
-              <label class="text-[11px] text-geaYellow block mb-1">Kcal/100g</label>
+              <label for="fEditKcal" class="text-[11px] text-geaYellow block mb-1 whitespace-nowrap">Kcal / 100g</label>
               <input id="fEditKcal" type="number" value="${f.kcal}" class="w-full px-2.5 py-2 rounded-xl bg-[#040B1A] border border-geaYellow/40 text-xs font-mono text-geaYellow focus:border-geaYellow focus:outline-none" />
             </div>
           </div>
-          <button id="fEditSaveBtn" type="button" onclick="window.saveFoodFromModal('${existingIdStr}')" class="w-full py-2.5 rounded-xl bg-geaYellow text-geaNavy font-extrabold text-xs flex items-center justify-center gap-1.5 active:scale-[0.99] transition disabled:opacity-60">
-            <i class="fa-solid fa-floppy-disk"></i>
-            <span>Guardar</span>
-          </button>
+
+          ${isAdmin ? `
+            <div class="p-2.5 rounded-2xl bg-[#040B1A]/90 border border-white/10 space-y-2">
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-[11px] font-bold text-slate-200 flex items-center gap-1.5">
+                  <i id="fEditVisIcon" class="fa-solid fa-globe text-geaGreen text-xs"></i>
+                  <span>Visibilidad del alimento</span>
+                </span>
+                <span class="text-[9.5px] font-mono font-bold px-1.5 py-0.5 rounded bg-geaYellow/15 text-geaYellow border border-geaYellow/30">Admin</span>
+              </div>
+              <div class="grid grid-cols-2 gap-1.5 p-1 rounded-xl bg-[#001842]/80 border border-white/10">
+                <button id="fEditVisBtnPrivate" type="button" onclick="window.setFoodEditorPublicMode(false)" class="py-1.5 px-2 rounded-lg text-xs font-bold flex items-center justify-center gap-1.5 transition">
+                  <i class="fa-solid fa-lock text-[10px]"></i>
+                  <span>Privado (solo tú)</span>
+                </button>
+                <button id="fEditVisBtnPublic" type="button" onclick="window.setFoodEditorPublicMode(true)" class="py-1.5 px-2 rounded-lg text-xs font-bold flex items-center justify-center gap-1.5 transition">
+                  <i class="fa-solid fa-globe text-[10px]"></i>
+                  <span>Público (todos)</span>
+                </button>
+              </div>
+              <p id="fEditVisHelp" class="text-[10.5px] text-slate-400 leading-snug"></p>
+            </div>
+          ` : ''}
+
+          <div class="flex gap-2">
+            <button id="fEditSaveBtn" type="button" onclick="window.saveFoodFromModal('${existingIdStr}')" class="flex-1 py-2.5 rounded-xl bg-geaYellow text-geaNavy font-extrabold text-xs flex items-center justify-center gap-1.5 active:scale-[0.99] transition disabled:opacity-60">
+              <i class="fa-solid fa-floppy-disk"></i>
+              <span>Guardar</span>
+            </button>
+            ${(existing && isAdmin) ? `
+              <button id="fEditDeleteBtn" type="button" onclick="window.deleteFood('${existingIdStr}', true)" class="px-4 py-2.5 rounded-xl bg-geaRed/20 hover:bg-geaRed/30 text-geaRed font-bold text-xs flex items-center justify-center gap-1.5 active:scale-95 transition disabled:opacity-60">
+                <i class="fa-solid fa-trash-can text-[11px]"></i>
+                <span>Eliminar</span>
+              </button>
+            ` : ''}
+          </div>
 
           <div class="pt-2.5 border-t border-white/10 space-y-2">
             <div class="text-[10.5px] uppercase tracking-wider font-bold text-slate-400 text-center">O autocompletar producto / etiqueta</div>
@@ -6915,7 +7015,7 @@
                 </div>
               </button>
 
-              <button type="button" onclick="window.openBarcodeScannerModal('__food__:${existingIdStr}')" class="p-3 rounded-2xl text-left bg-[#040B1A] border border-white/15 hover:border-geaYellow/40 hover:bg-white/[0.04] flex flex-col justify-between gap-2 transition active:scale-[0.98]">
+              <button type="button" onclick="window.launchFoodBarcodeFromEditor('${existingIdStr}')" class="p-3 rounded-2xl text-left bg-[#040B1A] border border-white/15 hover:border-geaYellow/40 hover:bg-white/[0.04] flex flex-col justify-between gap-2 transition active:scale-[0.98]">
                 <div class="flex items-center justify-between w-full">
                   <span class="w-10 h-10 rounded-xl bg-purple-500/15 border border-purple-400/35 text-purple-300 flex items-center justify-center text-base">
                     <i class="fa-solid fa-barcode"></i>
@@ -6932,6 +7032,79 @@
         </div>
         `
       );
+
+      if (isAdmin) {
+        window.setFoodEditorPublicMode(initialTargetPublic);
+      }
+    };
+
+    function getFoodEditorSaveButtonHtml() {
+      const meta = window._foodEditorMeta;
+      if (!state.isAdmin || !meta) {
+        return '<i class="fa-solid fa-floppy-disk"></i><span>Guardar</span>';
+      }
+      const { foodId, existingIsBasic, targetIsPublic } = meta;
+      if (!foodId && targetIsPublic) {
+        return '<i class="fa-solid fa-globe"></i><span>Guardar y hacer público</span>';
+      }
+      if (foodId && !existingIsBasic && targetIsPublic) {
+        return '<i class="fa-solid fa-globe"></i><span>Guardar y hacer público</span>';
+      }
+      if (foodId && existingIsBasic && !targetIsPublic) {
+        return '<i class="fa-solid fa-lock"></i><span>Guardar y quitar de público</span>';
+      }
+      return '<i class="fa-solid fa-floppy-disk"></i><span>Guardar</span>';
+    }
+
+    window.setFoodEditorPublicMode = function(isPublic) {
+      if (!state.isAdmin || !window._foodEditorMeta) return;
+      const pub = !!isPublic;
+      window._foodEditorMeta.targetIsPublic = pub;
+      const { foodId, existingIsBasic } = window._foodEditorMeta;
+
+      const btnPriv = document.getElementById('fEditVisBtnPrivate');
+      const btnPub = document.getElementById('fEditVisBtnPublic');
+      const visIcon = document.getElementById('fEditVisIcon');
+      const helpEl = document.getElementById('fEditVisHelp');
+      const defGLabel = document.getElementById('fEditDefGLabel');
+      const saveBtn = document.getElementById('fEditSaveBtn');
+
+      if (btnPriv) {
+        btnPriv.className = !pub
+          ? 'py-1.5 px-2 rounded-lg text-xs font-extrabold bg-geaYellow text-geaNavy shadow-sm flex items-center justify-center gap-1.5 transition'
+          : 'py-1.5 px-2 rounded-lg text-xs font-semibold text-slate-300 hover:text-white hover:bg-white/[0.06] flex items-center justify-center gap-1.5 transition';
+      }
+      if (btnPub) {
+        btnPub.className = pub
+          ? 'py-1.5 px-2 rounded-lg text-xs font-extrabold bg-geaGreen text-geaNavy shadow-sm flex items-center justify-center gap-1.5 transition'
+          : 'py-1.5 px-2 rounded-lg text-xs font-semibold text-slate-300 hover:text-white hover:bg-white/[0.06] flex items-center justify-center gap-1.5 transition';
+      }
+      if (visIcon) {
+        visIcon.className = pub
+          ? 'fa-solid fa-globe text-geaGreen text-xs'
+          : 'fa-solid fa-lock text-geaYellow text-xs';
+      }
+      if (helpEl) {
+        if (!foodId) {
+          helpEl.textContent = pub
+            ? 'Se publicará para todos los usuarios con esta ración inicial por defecto.'
+            : 'Se guardará únicamente en tu despensa personal.';
+        } else if (!existingIsBasic && pub) {
+          helpEl.textContent = 'Al guardar se liberará como alimento público para todos los usuarios.';
+        } else if (existingIsBasic && pub) {
+          helpEl.textContent = 'Visible para todos. «Tu ración habitual» ajusta solo tu usuario Admin.';
+        } else if (existingIsBasic && !pub) {
+          helpEl.textContent = 'Al guardar dejará de ser público y pasará solo a tu despensa personal.';
+        } else {
+          helpEl.textContent = 'Visible únicamente en tu despensa personal.';
+        }
+      }
+      if (defGLabel) {
+        defGLabel.textContent = (existingIsBasic && pub) ? 'Tu ración habitual (g)' : 'Ración habitual (g)';
+      }
+      if (saveBtn && !saveBtn.disabled) {
+        saveBtn.innerHTML = getFoodEditorSaveButtonHtml();
+      }
     };
 
     window.checkBasicFoodDuplicateHint = function(val) {
@@ -6954,8 +7127,20 @@
       }
     };
 
+    window.launchFoodBarcodeFromEditor = function(foodId = '') {
+      window._foodEditorCarry = {
+        foodId: foodId || '',
+        targetIsPublic: window._foodEditorMeta?.targetIsPublic ?? false
+      };
+      window.openBarcodeScannerModal('__food__:' + (foodId || ''));
+    };
+
     window.launchFoodAiFromEditor = function(foodId = '') {
       const typedName = (document.getElementById('fEditName')?.value || '').trim();
+      window._foodEditorCarry = {
+        foodId: foodId || '',
+        targetIsPublic: window._foodEditorMeta?.targetIsPublic ?? false
+      };
       window.openFoodAiPhotoModal(foodId, typedName);
     };
 
@@ -6976,7 +7161,7 @@
         `
         <div class="space-y-3">
           <div class="flex items-center justify-between">
-            <button type="button" onclick="window.openFoodEditorModal(${foodId ? `'${escapeHtml(foodId)}'` : 'null'})" class="text-[11px] font-bold text-slate-300 hover:text-geaYellow flex items-center gap-1.5">
+            <button type="button" onclick="window.openFoodEditorModal(${foodId ? `'${escapeHtml(foodId)}'` : 'null'}, window._foodEditorCarry ? { keepIsPublic: window._foodEditorCarry.targetIsPublic } : null)" class="text-[11px] font-bold text-slate-300 hover:text-geaYellow flex items-center gap-1.5">
               <i class="fa-solid fa-arrow-left text-[10px] text-geaYellow"></i>
               <span>Volver a ${targetLabel}</span>
             </button>
@@ -7064,7 +7249,8 @@
 
         window.openFoodEditorModal(foodId || null, {
           ...parsed,
-          imagePreview: dataUrl
+          imagePreview: dataUrl,
+          keepIsPublic: window._foodEditorCarry?.targetIsPublic
         });
       } catch (error) {
         console.error('Error Groq Vision (Alimento):', error);
@@ -7128,44 +7314,332 @@
       document.getElementById('fEditThumbRemoveBtn')?.classList.add('hidden');
     };
 
+    async function fetchOtherUsersPackUsage(foodId) {
+      if (!state.isAdmin || !currentUser || !foodId) {
+        return { otherPacksCount: 0, otherUsersCount: 0, items: [] };
+      }
+      try {
+        const { data, error } = await supabase.rpc('gea_admin_check_food_pack_usage', { p_food_id: foodId });
+        if (error) {
+          console.warn('Aviso comprobando uso de alimento público en platos de otros usuarios:', error);
+          return { otherPacksCount: 0, otherUsersCount: 0, items: [] };
+        }
+        return {
+          otherPacksCount: Number(data?.other_packs_count || 0),
+          otherUsersCount: Number(data?.other_users_count || 0),
+          items: Array.isArray(data?.items) ? data.items : []
+        };
+      } catch (err) {
+        console.warn('Aviso RPC gea_admin_check_food_pack_usage:', err);
+        return { otherPacksCount: 0, otherUsersCount: 0, items: [] };
+      }
+    }
+
+    window.openPackFromFoodBlocker = function(packId) {
+      window.closeSubModal();
+      if (state.activeTab === 'despensa' && state.pantrySubtab !== 'packs') {
+        window.switchPantrySubtab('packs');
+      }
+      window.openPackEditorModal(packId);
+    };
+
+    function showFoodPackUsageBlockerModal(food, ownMatchingPacks = [], otherUsage = null, actionType = 'delete') {
+      const isUnpublish = actionType === 'unpublish';
+      const otherCount = Number(otherUsage?.otherPacksCount || 0);
+      const otherUsers = Number(otherUsage?.otherUsersCount || 0);
+      const otherItems = Array.isArray(otherUsage?.items) ? otherUsage.items : [];
+
+      const ownSectionHtml = ownMatchingPacks.length > 0 ? `
+        <div class="space-y-2">
+          <p class="text-xs text-slate-300 leading-relaxed">
+            El alimento <strong class="text-white">«${escapeHtml(food.name)}»</strong> forma parte de ${ownMatchingPacks.length === 1 ? 'este plato tuyo' : 'estos platos tuyos'}:
+          </p>
+          <div class="space-y-1.5 max-h-48 overflow-y-auto pr-0.5">
+            ${ownMatchingPacks.map(pk => {
+              const ing = (pk.items || []).find(it => it.foodId === food.id);
+              const gramsInfo = ing ? ` · ${ing.grams}g` : '';
+              return `
+                <div class="p-2.5 rounded-xl bg-[#040B1A] border border-geaAmber/35 flex items-center justify-between gap-2">
+                  <div class="flex items-center gap-2 min-w-0">
+                    <i class="fa-solid fa-bowl-food text-geaYellow text-xs shrink-0"></i>
+                    <div class="min-w-0">
+                      <div class="font-bold text-xs text-white truncate">${escapeHtml(pk.name)}</div>
+                      <div class="text-[10.5px] font-mono text-slate-400">En el plato${gramsInfo}</div>
+                    </div>
+                  </div>
+                  <button type="button" onclick="window.openPackFromFoodBlocker('${pk.id}')" class="px-2.5 py-1.5 rounded-lg bg-white/10 hover:bg-white/15 border border-geaYellow/35 text-geaYellow font-extrabold text-[11px] flex items-center gap-1 shrink-0 active:scale-95">
+                    <i class="fa-solid fa-pen text-[9.5px]"></i>
+                    <span>Modificar</span>
+                  </button>
+                </div>
+              `;
+            }).join('')}
+          </div>
+          <div class="p-2.5 rounded-xl bg-geaAmber/10 border border-geaAmber/30 text-[11.5px] text-amber-200 leading-relaxed">
+            Antes de eliminar el alimento tienes que modificar ${ownMatchingPacks.length === 1 ? 'el plato' : 'estos platos'} y quitarlo.
+          </div>
+        </div>
+      ` : '';
+
+      const otherSectionHtml = otherCount > 0 ? `
+        <div class="space-y-2 ${ownMatchingPacks.length > 0 ? 'pt-2 border-t border-white/10' : ''}">
+          <p class="text-xs text-slate-300 leading-relaxed">
+            Este alimento público está incluido en <strong class="text-geaYellow">${otherCount} ${otherCount === 1 ? 'plato' : 'platos'}</strong> de ${otherUsers === 1 ? 'otro usuario' : `${otherUsers} usuarios`}:
+          </p>
+          ${otherItems.length > 0 ? `
+            <div class="space-y-1 max-h-36 overflow-y-auto pr-0.5">
+              ${otherItems.map(it => `
+                <div class="px-2.5 py-2 rounded-xl bg-[#040B1A] border border-white/10 flex items-center justify-between gap-2 text-xs">
+                  <span class="font-semibold text-white truncate"><i class="fa-solid fa-bowl-food text-sky-300 text-[10px] mr-1.5"></i>${escapeHtml(it.pack_name || 'Plato')}</span>
+                  <span class="text-[10.5px] font-mono text-slate-400 shrink-0">${escapeHtml(it.owner_name || 'Usuario')}${it.grams ? ` · ${it.grams}g` : ''}</span>
+                </div>
+              `).join('')}
+            </div>
+          ` : ''}
+          <div class="p-2.5 rounded-xl bg-geaRed/10 border border-geaRed/35 text-[11.5px] text-red-200 leading-relaxed">
+            Para no romper sus platos, no se puede ${isUnpublish ? 'quitar de público' : 'eliminar'} mientras otro usuario lo tenga en uso.
+          </div>
+        </div>
+      ` : '';
+
+      window.openSubModal(
+        `<span class="inline-flex items-center gap-1.5"><i class="fa-solid fa-triangle-exclamation text-geaAmber"></i><span>${isUnpublish ? 'Alimento público en uso' : 'Alimento usado en Platos'}</span></span>`,
+        `
+        <div class="space-y-3">
+          ${ownSectionHtml}
+          ${otherSectionHtml}
+          <button type="button" onclick="window.closeSubModal()" class="w-full py-2.5 rounded-xl bg-geaYellow text-geaNavy font-extrabold text-xs flex items-center justify-center gap-1.5 active:scale-[0.99]">
+            <i class="fa-solid fa-check"></i>
+            <span>Entendido</span>
+          </button>
+        </div>
+        `
+      );
+    }
+
     window.saveFoodFromModal = async function(existingId) {
       const name = (document.getElementById('fEditName')?.value || '').trim();
       if (!name) {
         showToast('Indica el nombre del alimento');
         return;
       }
+
+      const cat = document.getElementById('fEditCat')?.value || FOOD_CATEGORIES[0];
+      const rawDefG = Number(document.getElementById('fEditDefG')?.value || 100);
+      const defGramsVal = Number.isFinite(rawDefG) && rawDefG > 0 ? round1(rawDefG) : 100;
+      const defGramsInt = Math.max(1, round0(defGramsVal));
+      const p = round1(document.getElementById('fEditP')?.value);
+      const c = round1(document.getElementById('fEditC')?.value);
+      const g = round1(document.getElementById('fEditG')?.value);
+      const kcal = round0(document.getElementById('fEditKcal')?.value);
+
+      const isAdmin = !!state.isAdmin;
+      const existingCustom = existingId ? state.foods.find(x => x.id === existingId) : null;
+      const existingBasicRaw = (!existingCustom && existingId && isAdmin)
+        ? state.basicFoods.find(x => x.id === existingId)
+        : null;
+      const existingIsBasic = !!existingBasicRaw;
+      const targetIsPublic = isAdmin ? !!(window._foodEditorMeta?.targetIsPublic) : false;
+
       const btn = document.getElementById('fEditSaveBtn');
       if (btn) {
         btn.disabled = true;
         btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i><span>Guardando...</span>';
       }
 
-      const foodId = existingId || ('f_' + Date.now());
-      const existingObj = existingId ? state.foods.find(x => x.id === existingId) : null;
+      const foodId = existingId || ((targetIsPublic && isAdmin ? 'bf_' : 'f_') + Date.now());
+      const existingObj = existingCustom || existingBasicRaw || null;
       let finalImageUrl = existingObj?.imageUrl || '';
       const imgSt = window._foodEditorImgState;
 
       try {
+        // Caso E: Admin pasa un alimento público existente a privado -> comprobar antes platos de otros usuarios (3A)
+        if (isAdmin && existingId && existingIsBasic && !targetIsPublic) {
+          const otherUsage = await fetchOtherUsersPackUsage(foodId);
+          if (otherUsage.otherPacksCount > 0) {
+            showFoodPackUsageBlockerModal(existingBasicRaw, [], otherUsage, 'unpublish');
+            return;
+          }
+        }
+
         if (imgSt?.removeImage) {
           finalImageUrl = '';
-          if (existingObj?.imageUrl) removeFoodImageFromStorage(foodId, existingObj.imageUrl);
+          if (existingObj?.imageUrl) {
+            removeFoodImageFromStorage(foodId, existingObj.imageUrl, existingIsBasic);
+          }
         } else if (imgSt?.alreadyUploadedUrl) {
           finalImageUrl = imgSt.alreadyUploadedUrl;
         } else if (imgSt?.pendingSource) {
-          const uploaded = await uploadFoodImageToStorage(foodId, imgSt.pendingSource, imgSt.ean || '');
+          const uploaded = await uploadFoodImageToStorage(foodId, imgSt.pendingSource, imgSt.ean || '', targetIsPublic);
           if (uploaded) finalImageUrl = uploaded;
         }
 
+        // 1) Guardado como Público (nuevo básico, edición de básico existente, o liberación de privado a público)
+        if (isAdmin && targetIsPublic) {
+          const nowIso = new Date().toISOString();
+          // 2A: Al crear o liberar a público por primera vez, su ración inicial queda como base para todos.
+          //     Al editar un alimento ya público, la ración base pública se respeta y el campo ajusta la ración personal del Admin.
+          const publicDefaultGrams = existingIsBasic
+            ? Math.max(1, round0(existingBasicRaw.defGrams || 100))
+            : defGramsInt;
+
+          const { error: bfErr } = await supabase
+            .from('gea_basic_foods')
+            .upsert({
+              id: foodId,
+              name,
+              category: cat,
+              p,
+              c,
+              g,
+              kcal,
+              default_grams: publicDefaultGrams,
+              image_url: finalImageUrl || null,
+              updated_at: nowIso
+            });
+
+          if (bfErr) {
+            console.error('Error guardando en gea_basic_foods:', bfErr);
+            showToast('Ejecuta gea-admin-settings.sql en Supabase para gestionar alimentos públicos');
+            return;
+          }
+
+          if (existingCustom && currentUser) {
+            await supabase.from('gea_foods').delete().eq('user_id', currentUser.id).eq('id', foodId);
+            state.foods = state.foods.filter(x => x.id !== foodId);
+          }
+
+          const basicEntry = {
+            id: foodId,
+            name,
+            cat,
+            p,
+            c,
+            g,
+            kcal,
+            defGrams: publicDefaultGrams,
+            imageUrl: finalImageUrl || '',
+            isBasic: true
+          };
+          const bIdx = state.basicFoods.findIndex(x => x.id === foodId);
+          if (bIdx >= 0) state.basicFoods[bIdx] = basicEntry;
+          else state.basicFoods.push(basicEntry);
+          state.basicFoods = sortByNameES(state.basicFoods);
+
+          let configChanged = !!existingCustom;
+          if (state.hiddenBasics.includes(foodId)) {
+            state.hiddenBasics = state.hiddenBasics.filter(id => id !== foodId);
+            configChanged = true;
+          }
+
+          if (existingIsBasic) {
+            if (defGramsVal === publicDefaultGrams) {
+              if (state.basicGrams && Object.prototype.hasOwnProperty.call(state.basicGrams, foodId)) {
+                const nextG = { ...state.basicGrams };
+                delete nextG[foodId];
+                state.basicGrams = nextG;
+                configChanged = true;
+              }
+            } else if (Number(state.basicGrams?.[foodId]) !== defGramsVal) {
+              state.basicGrams = { ...(state.basicGrams || {}), [foodId]: defGramsVal };
+              configChanged = true;
+            }
+          } else if (state.basicGrams && Object.prototype.hasOwnProperty.call(state.basicGrams, foodId)) {
+            const nextG = { ...state.basicGrams };
+            delete nextG[foodId];
+            state.basicGrams = nextG;
+            configChanged = true;
+          }
+
+          if (configChanged) scheduleSave('config');
+          window.closeModal();
+          renderAll();
+          showToast(
+            !existingId
+              ? 'Alimento público creado para todos'
+              : (!existingIsBasic ? `«${name}» ahora es público para todos` : 'Alimento público actualizado')
+          );
+          return;
+        }
+
+        // 2) Admin quita un alimento existente de Público y lo pasa a su despensa privada
+        if (isAdmin && existingId && existingIsBasic && !targetIsPublic) {
+          const nowIso = new Date().toISOString();
+          const privRow = {
+            user_id: currentUser.id,
+            id: foodId,
+            name,
+            category: cat,
+            p,
+            c,
+            g,
+            kcal,
+            default_grams: defGramsInt,
+            image_url: finalImageUrl || null,
+            updated_at: nowIso
+          };
+          let upRes = await supabase.from('gea_foods').upsert(privRow);
+          if (upRes.error && /image_url/i.test(upRes.error.message || '')) {
+            const { image_url, ...legacyRow } = privRow;
+            upRes = await supabase.from('gea_foods').upsert(legacyRow);
+          }
+          if (upRes.error) {
+            console.error('Error moviendo alimento a gea_foods:', upRes.error);
+            showToast('No se pudo mover el alimento a tu despensa privada');
+            return;
+          }
+
+          const { error: delPubErr } = await supabase.from('gea_basic_foods').delete().eq('id', foodId);
+          if (delPubErr) {
+            console.error('Error quitando alimento de gea_basic_foods:', delPubErr);
+            showToast('Ejecuta gea-admin-settings.sql en Supabase para quitar alimentos de público');
+            return;
+          }
+
+          state.basicFoods = state.basicFoods.filter(x => x.id !== foodId);
+          state.hiddenBasics = state.hiddenBasics.filter(id => id !== foodId);
+          if (state.basicGrams && Object.prototype.hasOwnProperty.call(state.basicGrams, foodId)) {
+            const nextG = { ...state.basicGrams };
+            delete nextG[foodId];
+            state.basicGrams = nextG;
+          }
+
+          const privObj = {
+            id: foodId,
+            name,
+            cat,
+            defGrams: defGramsInt,
+            p,
+            c,
+            g,
+            kcal,
+            imageUrl: finalImageUrl || '',
+            isBasic: false
+          };
+          const fIdx = state.foods.findIndex(x => x.id === foodId);
+          if (fIdx >= 0) state.foods[fIdx] = privObj;
+          else state.foods.push(privObj);
+          state.foods = sortByNameES(state.foods);
+
+          scheduleSave('config');
+          window.closeModal();
+          renderAll();
+          showToast(`«${name}» retirado de público (solo en tu despensa)`);
+          return;
+        }
+
+        // 3) Guardado privado normal (usuario estándar o alimento privado del Admin)
         const obj = {
           id: foodId,
           name,
-          cat: document.getElementById('fEditCat').value,
-          defGrams: Number(document.getElementById('fEditDefG').value || 100),
-          p: round1(document.getElementById('fEditP').value),
-          c: round1(document.getElementById('fEditC').value),
-          g: round1(document.getElementById('fEditG').value),
-          kcal: round0(document.getElementById('fEditKcal').value),
-          imageUrl: finalImageUrl
+          cat,
+          defGrams: defGramsInt,
+          p,
+          c,
+          g,
+          kcal,
+          imageUrl: finalImageUrl,
+          isBasic: false
         };
 
         if (existingId) {
@@ -7182,20 +7656,81 @@
       } finally {
         if (btn) {
           btn.disabled = false;
-          btn.innerHTML = '<i class="fa-solid fa-floppy-disk"></i><span>Guardar</span>';
+          btn.innerHTML = getFoodEditorSaveButtonHtml();
         }
       }
     };
 
-    window.deleteFood = function(foodId) {
-      const food = state.foods.find(x => x.id === foodId);
+    window.deleteFood = async function(foodId, fromModal = false) {
+      const customFood = state.foods.find(x => x.id === foodId);
+      const basicFood = (!customFood && state.isAdmin) ? state.basicFoods.find(x => x.id === foodId) : null;
+      const food = customFood || basicFood;
       if (!food) return;
+      const isBasic = !!basicFood;
+
+      const ownMatchingPacks = sortByNameES(
+        (state.packs || []).filter(pk => (pk.items || []).some(it => it.foodId === foodId))
+      );
+
+      let otherUsage = { otherPacksCount: 0, otherUsersCount: 0, items: [] };
+      if (isBasic && state.isAdmin) {
+        const delBtn = document.getElementById('fEditDeleteBtn');
+        if (delBtn) {
+          delBtn.disabled = true;
+          delBtn.innerHTML = '<i class="fa-solid fa-spinner fa-spin text-[11px]"></i><span>Comprobando...</span>';
+        }
+        try {
+          otherUsage = await fetchOtherUsersPackUsage(foodId);
+        } finally {
+          if (delBtn) {
+            delBtn.disabled = false;
+            delBtn.innerHTML = '<i class="fa-solid fa-trash-can text-[11px]"></i><span>Eliminar</span>';
+          }
+        }
+      }
+
+      if (ownMatchingPacks.length > 0 || otherUsage.otherPacksCount > 0) {
+        showFoodPackUsageBlockerModal(food, ownMatchingPacks, otherUsage, 'delete');
+        return;
+      }
+
       window.askConfirm(
-        'Eliminar alimento',
-        `¿Seguro que quieres eliminar «${food.name}» de tu despensa?`,
-        () => {
-          if (food.imageUrl) removeFoodImageFromStorage(foodId, food.imageUrl);
+        isBasic ? 'Eliminar alimento público' : 'Eliminar alimento',
+        isBasic
+          ? `¿Seguro que quieres eliminar «${food.name}» del catálogo público de todos los usuarios?`
+          : `¿Seguro que quieres eliminar «${food.name}» de tu despensa?`,
+        async () => {
+          if (isBasic) {
+            const { error } = await supabase.from('gea_basic_foods').delete().eq('id', foodId);
+            if (error) {
+              console.error('Error eliminando alimento público:', error);
+              showToast('Ejecuta gea-admin-settings.sql en Supabase para eliminar alimentos públicos');
+              return;
+            }
+            if (food.imageUrl) removeFoodImageFromStorage(foodId, food.imageUrl, true);
+            state.basicFoods = state.basicFoods.filter(x => x.id !== foodId);
+
+            let cfgDirty = false;
+            if (state.hiddenBasics.includes(foodId)) {
+              state.hiddenBasics = state.hiddenBasics.filter(id => id !== foodId);
+              cfgDirty = true;
+            }
+            if (state.basicGrams && Object.prototype.hasOwnProperty.call(state.basicGrams, foodId)) {
+              const nextG = { ...state.basicGrams };
+              delete nextG[foodId];
+              state.basicGrams = nextG;
+              cfgDirty = true;
+            }
+            if (cfgDirty) scheduleSave('config');
+            if (fromModal) window.closeModal();
+            renderAll();
+            showToast('Alimento público eliminado');
+            return;
+          }
+
+          if (food.imageUrl) removeFoodImageFromStorage(foodId, food.imageUrl, false);
           state.foods = state.foods.filter(x => x.id !== foodId);
+          if (fromModal) window.closeModal();
           scheduleSave('config');
           renderDespensa();
           showToast('Alimento eliminado');
