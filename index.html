@@ -535,7 +535,7 @@
             </div>
           </div>
 
-          <div class="grid grid-cols-[0.375rem_repeat(7,minmax(0,1fr))] gap-1 text-center text-[10px] font-bold text-slate-400 mb-1.5">
+          <div class="grid grid-cols-[0.5rem_repeat(7,minmax(0,1fr))] gap-1 text-center text-[10px] font-bold text-slate-400 mb-1.5">
             <div aria-hidden="true"></div>
             <div>LUN</div><div>MAR</div><div>MIÉ</div><div>JUE</div><div>VIE</div><div>SÁB</div><div>DOM</div>
           </div>
@@ -544,12 +544,23 @@
             <div id="calendarGrid" class="relative space-y-1.5"></div>
           </div>
 
-          <div class="flex flex-wrap items-center justify-center gap-x-3 gap-y-1.5 mt-2.5 pt-2.5 border-t border-white/10 text-[10px] text-slate-300">
-            <span class="flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-[#6CCFA0]"></span> En rango (95–105%)</span>
-            <span class="flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-[#F5B942]"></span> En curso (hoy)</span>
-            <span class="flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-[#E24F62]"></span> Fuera de rango / G</span>
-            <span class="flex items-center gap-1"><span class="w-[3.5px] h-2.5 rounded-full bg-gradient-to-b from-[#6CCFA0] via-[#F5B942] to-[#E24F62]"></span> Balance semanal</span>
-            <span class="flex items-center gap-1"><span class="w-2.5 h-2 rounded-sm border border-geaYellow/65 bg-geaYellow/15"></span> Semana seleccionada</span>
+          <div class="mt-2.5 pt-2.5 border-t border-white/10 space-y-1.5 text-[10px] text-slate-300">
+            <div class="flex flex-wrap items-center justify-center gap-x-3 gap-y-1">
+              <span class="flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-[#6CCFA0] shrink-0"></span> En rango (95–105%)</span>
+              <span class="flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-[#F5B942] shrink-0"></span> Bajo (&lt;95%)</span>
+              <span class="flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-[#E24F62] shrink-0"></span> Excedido (&gt;105% / G)</span>
+            </div>
+            <div class="flex flex-wrap items-center justify-center gap-x-3.5 gap-y-1 text-slate-400">
+              <span class="flex items-center gap-1.5">
+                <span class="inline-flex items-center gap-[1.5px] shrink-0">
+                  <span class="w-[2.5px] h-2.5 rounded-full bg-[#6CCFA0]"></span>
+                  <span class="w-[2.5px] h-2.5 rounded-full bg-[#F5B942]"></span>
+                  <span class="w-[2.5px] h-2.5 rounded-full bg-[#E24F62]"></span>
+                </span>
+                <span>Barra izq.: resumen semana</span>
+              </span>
+              <span class="flex items-center gap-1"><span class="w-2.5 h-2 rounded-sm border border-geaYellow/65 bg-geaYellow/15 shrink-0"></span> Semana seleccionada</span>
+            </div>
           </div>
         </div>
       </section>
@@ -1241,27 +1252,20 @@
       if (pct > 105) {
         return { pct: round1(pct), dispPct, color: 'text-[#ED8BA2]', bg: 'bg-[#E24F62]', badge: 'bg-[#E24F62]/15 text-[#ED8BA2] border border-[#E24F62]/40', status: 'red', label: 'Excedido' };
       }
-      if (isClosed) {
-        return { pct: round1(pct), dispPct, color: 'text-[#ED8BA2]', bg: 'bg-[#E24F62]', badge: 'bg-[#E24F62]/15 text-[#ED8BA2] border border-[#E24F62]/40', status: 'red', label: 'Bajo rango' };
-      }
-      return { pct: round1(pct), dispPct, color: 'text-[#F5B942]', bg: 'bg-[#F5B942]', badge: 'bg-[#F5B942]/15 text-[#F5B942] border border-[#F5B942]/40', status: 'amber', label: 'En curso' };
+      return {
+        pct: round1(pct),
+        dispPct,
+        color: 'text-[#F5B942]',
+        bg: 'bg-[#F5B942]',
+        badge: 'bg-[#F5B942]/15 text-[#F5B942] border border-[#F5B942]/40',
+        status: 'amber',
+        label: isClosed ? 'Bajo rango' : 'En curso'
+      };
     }
 
-    // Semáforo específico para Grasas (techo estricto 100%, margen tolerancia 105%; estar por debajo en día cerrado es válido)
+    // Semáforo de Grasas unificado: <95% ámbar (no llega), 95-105% verde (en rango), >105% rojo (exceso)
     function getFatCeilingSemaphore(val, target, isClosed = false) {
-      if (!target || target <= 0) return { pct: 0, dispPct: 0, color: 'text-slate-400', bg: 'bg-slate-500', badge: 'bg-white/10 text-slate-300', status: 'neutral', label: '—' };
-      const pct = (val / target) * 100;
-      const dispPct = formatSemaphoreDisplayPct(pct);
-      if (pct > 105) {
-        return { pct: round1(pct), dispPct, color: 'text-[#ED8BA2]', bg: 'bg-[#E24F62]', badge: 'bg-[#E24F62]/15 text-[#ED8BA2] border border-[#E24F62]/40', status: 'red', label: 'Exceso G' };
-      }
-      if (pct >= 95 && pct <= 105) {
-        return { pct: round1(pct), dispPct, color: 'text-[#6CCFA0]', bg: 'bg-[#6CCFA0]', badge: 'bg-[#6CCFA0]/15 text-[#6CCFA0] border border-[#6CCFA0]/40', status: 'green', label: 'En rango' };
-      }
-      if (isClosed) {
-        return { pct: round1(pct), dispPct, color: 'text-[#6CCFA0]', bg: 'bg-[#6CCFA0]', badge: 'bg-[#6CCFA0]/15 text-[#6CCFA0] border border-[#6CCFA0]/40', status: 'green', label: 'Bajo techo' };
-      }
-      return { pct: round1(pct), dispPct, color: 'text-[#F5B942]', bg: 'bg-[#F5B942]', badge: 'bg-[#F5B942]/15 text-[#F5B942] border border-[#F5B942]/40', status: 'amber', label: 'En curso' };
+      return getGeaSemaphore(val, target, isClosed);
     }
 
     // Estado combinado del día (conecta 100% el punto del Calendario con la píldora de Hoy y de la Ficha diaria)
@@ -1302,7 +1306,7 @@
             dotClass: 'bg-[#E24F62]',
             badgeClass: 'bg-[#E24F62]/15 text-[#ED8BA2] border border-[#E24F62]/45',
             label: 'Bajo rango · Exceso G',
-            hasDotInPill: false,
+            hasDotInPill: true,
             status: 'red',
             overFat: true,
             semK
@@ -8796,7 +8800,7 @@
           status: 'none',
           textColor: 'text-slate-400',
           barActiveClass: 'bg-geaYellow/65 shadow-[0_0_8px_rgba(255,209,0,0.4)]',
-          barIdleClass: 'bg-white/[0.12] group-hover:bg-geaYellow/45',
+          barIdleClass: 'bg-white/[0.16] group-hover:bg-geaYellow/45',
           fatTriggered: false,
           kcalDevPct: 0,
           fatExcessPct: 0
@@ -9178,13 +9182,13 @@
         const stripeColorClass = isActiveKpiWeek ? rowWeekBal.barActiveClass : rowWeekBal.barIdleClass;
 
         const weekSelectBtnHtml = `
-          <button type="button" onclick="window.selectCalendarWeek('${rowMonIso}')" aria-label="Seleccionar semana del ${formatDateDDMMYYYY(rowMonIso)}" title="Ver balance de esta semana" class="group relative h-[3.35rem] w-full -ml-1.5 pl-1.5 pr-1 flex items-center justify-start active:scale-95 z-10">
-            <span class="w-[4px] h-[2.75rem] rounded-full transition-all ${stripeColorClass}"></span>
+          <button type="button" onclick="window.selectCalendarWeek('${rowMonIso}')" aria-label="Seleccionar semana del ${formatDateDDMMYYYY(rowMonIso)}" title="Ver resumen de esta semana" class="group relative h-[3.35rem] w-full p-0 flex items-center justify-center active:scale-95 z-10 before:content-[''] before:absolute before:inset-y-0 before:-left-2 before:-right-1">
+            <span class="block w-1 min-w-[4px] h-11 rounded-full shrink-0 transition-all ${stripeColorClass}"></span>
           </button>
         `;
 
         weeksHtml += `
-          <div data-week-mon="${rowMonIso}" data-dominant-ym="${dominantYm}" data-active-week="${isActiveKpiWeek ? 'true' : 'false'}" class="grid grid-cols-[0.375rem_repeat(7,minmax(0,1fr))] gap-1 items-center transition-all ${
+          <div data-week-mon="${rowMonIso}" data-dominant-ym="${dominantYm}" data-active-week="${isActiveKpiWeek ? 'true' : 'false'}" class="grid grid-cols-[0.5rem_repeat(7,minmax(0,1fr))] gap-1 items-center transition-all ${
             isActiveKpiWeek
               ? 'p-1 -mx-1 rounded-2xl bg-geaYellow/[0.08] border border-geaYellow/55 shadow-[0_0_16px_-4px_rgba(255,209,0,0.32)]'
               : ''
