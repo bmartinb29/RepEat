@@ -206,17 +206,21 @@
     #calendarScrollViewport {
       -webkit-overflow-scrolling: touch;
       overscroll-behavior-y: contain;
-      mask-image: linear-gradient(to bottom, transparent 0px, black 8px, black calc(100% - 10px), transparent 100%);
-      -webkit-mask-image: linear-gradient(to bottom, transparent 0px, black 8px, black calc(100% - 10px), transparent 100%);
+      mask-image: linear-gradient(to bottom, transparent 0px, rgba(0, 0, 0, 0.35) 10px, black 26px, black calc(100% - 28px), rgba(0, 0, 0, 0.35) calc(100% - 10px), transparent 100%);
+      -webkit-mask-image: linear-gradient(to bottom, transparent 0px, rgba(0, 0, 0, 0.35) 10px, black 26px, black calc(100% - 28px), rgba(0, 0, 0, 0.35) calc(100% - 10px), transparent 100%);
     }
     .cal-day-cell {
       transition: opacity 0.18s ease, border-color 0.15s ease, background-color 0.15s ease, transform 0.1s ease;
     }
-    .cal-day-cell.cal-outside-month {
-      opacity: 0.40;
+    .cal-day-cell.cal-outside-month,
+    .cal-day-cell.cal-future-empty {
+      opacity: 0.38;
     }
-    [data-active-week="true"] .cal-day-cell.cal-outside-month {
+    [data-active-week="true"] .cal-day-cell.cal-outside-month:not(.cal-future-empty) {
       opacity: 0.88;
+    }
+    [data-active-week="true"] .cal-day-cell.cal-future-empty {
+      opacity: 0.48;
     }
     #pullRefreshIndicator {
       top: calc(var(--safe-top) + 4px);
@@ -531,20 +535,21 @@
             </div>
           </div>
 
-          <div class="grid grid-cols-[1.125rem_repeat(7,minmax(0,1fr))] gap-1 text-center text-[10px] font-bold text-slate-400 mb-1.5">
+          <div class="grid grid-cols-[0.375rem_repeat(7,minmax(0,1fr))] gap-1 text-center text-[10px] font-bold text-slate-400 mb-1.5">
             <div aria-hidden="true"></div>
             <div>LUN</div><div>MAR</div><div>MIÉ</div><div>JUE</div><div>VIE</div><div>SÁB</div><div>DOM</div>
           </div>
 
-          <div id="calendarScrollViewport" data-scroll-area="calendar-weeks" class="relative h-[21.25rem] sm:h-[23rem] overflow-y-auto overflow-x-hidden no-scrollbar px-1.5 -mx-1.5 py-1.5">
+          <div id="calendarScrollViewport" data-scroll-area="calendar-weeks" class="relative h-[21.25rem] sm:h-[23rem] overflow-y-auto overflow-x-hidden no-scrollbar px-1.5 -mx-1.5 py-2.5">
             <div id="calendarGrid" class="relative space-y-1.5"></div>
           </div>
 
-          <div class="flex flex-wrap items-center justify-center gap-x-3 gap-y-1 mt-2.5 pt-2.5 border-t border-white/10 text-[10px] text-slate-300">
-            <span class="flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-[#6CCFA0]"></span> En rango (95-105%)</span>
-            <span class="flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-[#F5B942]"></span> En curso (&lt;95%)</span>
-            <span class="flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-[#E24F62]"></span> Excedido (&gt;105% / G)</span>
-            <span class="flex items-center gap-1"><span class="w-2.5 h-2 rounded-sm border border-geaYellow/60 bg-geaYellow/15"></span> Semana KPIs</span>
+          <div class="flex flex-wrap items-center justify-center gap-x-3 gap-y-1.5 mt-2.5 pt-2.5 border-t border-white/10 text-[10px] text-slate-300">
+            <span class="flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-[#6CCFA0]"></span> En rango (95–105%)</span>
+            <span class="flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-[#F5B942]"></span> En curso (hoy)</span>
+            <span class="flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-[#E24F62]"></span> Fuera de rango / G</span>
+            <span class="flex items-center gap-1"><span class="w-[3.5px] h-2.5 rounded-full bg-gradient-to-b from-[#6CCFA0] via-[#F5B942] to-[#E24F62]"></span> Balance semanal</span>
+            <span class="flex items-center gap-1"><span class="w-2.5 h-2 rounded-sm border border-geaYellow/65 bg-geaYellow/15"></span> Semana seleccionada</span>
           </div>
         </div>
       </section>
@@ -1242,32 +1247,96 @@
       return { pct: round1(pct), dispPct, color: 'text-[#F5B942]', bg: 'bg-[#F5B942]', badge: 'bg-[#F5B942]/15 text-[#F5B942] border border-[#F5B942]/40', status: 'amber', label: 'En curso' };
     }
 
-    // 1A: Paleta por macro del diseño (Proteína azul #63B9F4, Carbos verde menta #6CCFA0, Grasas/Kcal semáforo) + alerta coral #E24F62 al superar 105%
-    function getMacroVisualTheme(macroKey, sem) {
+    // Semáforo específico para Grasas (techo estricto 100%, margen tolerancia 105%; estar por debajo en día cerrado es válido)
+    function getFatCeilingSemaphore(val, target, isClosed = false) {
+      if (!target || target <= 0) return { pct: 0, dispPct: 0, color: 'text-slate-400', bg: 'bg-slate-500', badge: 'bg-white/10 text-slate-300', status: 'neutral', label: '—' };
+      const pct = (val / target) * 100;
+      const dispPct = formatSemaphoreDisplayPct(pct);
+      if (pct > 105) {
+        return { pct: round1(pct), dispPct, color: 'text-[#ED8BA2]', bg: 'bg-[#E24F62]', badge: 'bg-[#E24F62]/15 text-[#ED8BA2] border border-[#E24F62]/40', status: 'red', label: 'Exceso G' };
+      }
+      if (pct >= 95 && pct <= 105) {
+        return { pct: round1(pct), dispPct, color: 'text-[#6CCFA0]', bg: 'bg-[#6CCFA0]', badge: 'bg-[#6CCFA0]/15 text-[#6CCFA0] border border-[#6CCFA0]/40', status: 'green', label: 'En rango' };
+      }
+      if (isClosed) {
+        return { pct: round1(pct), dispPct, color: 'text-[#6CCFA0]', bg: 'bg-[#6CCFA0]', badge: 'bg-[#6CCFA0]/15 text-[#6CCFA0] border border-[#6CCFA0]/40', status: 'green', label: 'Bajo techo' };
+      }
+      return { pct: round1(pct), dispPct, color: 'text-[#F5B942]', bg: 'bg-[#F5B942]', badge: 'bg-[#F5B942]/15 text-[#F5B942] border border-[#F5B942]/40', status: 'amber', label: 'En curso' };
+    }
+
+    // Estado combinado del día (conecta 100% el punto del Calendario con la píldora de Hoy y de la Ficha diaria)
+    function getDayCombinedStatus(totals, phase, isClosed = false) {
+      const kcalVal = round0(totals?.kcal || 0);
+      const kcalTarget = round0(phase?.kcal || 0);
+      const fatVal = Number(totals?.g || 0);
+      const fatTarget = Number(phase?.g || 0);
+
+      const semK = getGeaSemaphore(kcalVal, kcalTarget, isClosed);
+      const overFat = fatTarget > 0 && fatVal > fatTarget * 1.05;
+
+      if (overFat) {
+        if (!isClosed && semK.pct < 95) {
+          return {
+            dotClass: 'bg-[#E24F62]',
+            badgeClass: 'bg-[#E24F62]/15 text-[#ED8BA2] border border-[#E24F62]/45',
+            label: 'En curso · Exceso G',
+            hasDotInPill: true,
+            status: 'red',
+            overFat: true,
+            semK
+          };
+        }
+        if (semK.pct >= 95 && semK.pct <= 105) {
+          return {
+            dotClass: 'bg-[#E24F62]',
+            badgeClass: 'bg-[#E24F62]/15 text-[#ED8BA2] border border-[#E24F62]/45',
+            label: 'Exceso G',
+            hasDotInPill: false,
+            status: 'red',
+            overFat: true,
+            semK
+          };
+        }
+        if (isClosed && semK.pct < 95) {
+          return {
+            dotClass: 'bg-[#E24F62]',
+            badgeClass: 'bg-[#E24F62]/15 text-[#ED8BA2] border border-[#E24F62]/45',
+            label: 'Bajo rango · Exceso G',
+            hasDotInPill: false,
+            status: 'red',
+            overFat: true,
+            semK
+          };
+        }
+      }
+
+      const dotClass = semK.status === 'red'
+        ? 'bg-[#E24F62]'
+        : semK.status === 'green'
+        ? 'bg-[#6CCFA0]'
+        : 'bg-[#F5B942]';
+
+      return {
+        dotClass,
+        badgeClass: semK.badge,
+        label: semK.label,
+        hasDotInPill: false,
+        status: semK.status,
+        overFat,
+        semK
+      };
+    }
+
+    // Colores semánticos unificados en las 4 barras (ámbar <95%, verde 95-105%, rojo >105%)
+    function getMacroVisualTheme(_macroKey, sem) {
       const pct = Number(sem?.pct) || 0;
-      const isExceeded = pct > 105;
-      if (isExceeded) {
+      const isRed = sem?.status === 'red' || pct > 105;
+      if (isRed) {
         return {
           barBg: 'bg-[#E24F62]',
           pctColor: 'text-[#ED8BA2]',
-          cardBorder: 'border-[#E24F62]/45',
-          cardBg: 'bg-[#171630]/95'
-        };
-      }
-      if (macroKey === 'p') {
-        return {
-          barBg: 'bg-[#63B9F4]',
-          pctColor: pct > 0 ? 'text-[#63B9F4]' : 'text-slate-400',
-          cardBorder: 'border-white/[0.08]',
-          cardBg: 'bg-[#131931]/95'
-        };
-      }
-      if (macroKey === 'c') {
-        return {
-          barBg: 'bg-[#6CCFA0]',
-          pctColor: pct > 0 ? 'text-[#6CCFA0]' : 'text-slate-400',
-          cardBorder: 'border-white/[0.08]',
-          cardBg: 'bg-[#131931]/95'
+          cardBorder: pct > 105 ? 'border-[#E24F62]/45' : 'border-[#E24F62]/30',
+          cardBg: pct > 105 ? 'bg-[#171630]/95' : 'bg-[#131931]/95'
         };
       }
       return {
@@ -1278,15 +1347,16 @@
       };
     }
 
-    function renderRangeProgressBarHtml(sem, heightClass = 'h-2', barBgOverride = '', showRangeLabels = false) {
+    function renderRangeProgressBarHtml(sem, heightClass = 'h-2', barBgOverride = '', mode = 'range') {
       const BAR_MAX_PCT = 115;
       const fillW = Math.min(100, Math.max(0, ((Number(sem?.pct) || 0) / BAR_MAX_PCT) * 100)).toFixed(2);
       const mark95 = ((95 / BAR_MAX_PCT) * 100).toFixed(2);
+      const mark100 = ((100 / BAR_MAX_PCT) * 100).toFixed(2);
       const mark105 = ((105 / BAR_MAX_PCT) * 100).toFixed(2);
       const zoneW = (((105 - 95) / BAR_MAX_PCT) * 100).toFixed(2);
       const fillClass = barBgOverride || sem?.bg || 'bg-slate-500';
 
-      if (showRangeLabels) {
+      if (mode === true || mode === 'hero') {
         return `
           <div>
             <div class="relative w-full ${heightClass}">
@@ -1305,6 +1375,15 @@
         `;
       }
 
+      if (mode === 'ceiling') {
+        return `
+          <div class="relative w-full ${heightClass} rounded-full bg-white/[0.08] overflow-hidden">
+            <div class="h-full rounded-full transition-all duration-300 ${fillClass}" style="width:${fillW}%"></div>
+            <span title="Techo 100%" class="absolute inset-y-0 w-[2px] bg-white/75 pointer-events-none" style="left:${mark100}%"></span>
+          </div>
+        `;
+      }
+
       return `
         <div class="relative w-full ${heightClass} rounded-full bg-white/[0.08] overflow-hidden">
           <div class="absolute inset-y-0 bg-white/[0.08] pointer-events-none" style="left:${mark95}%;width:${zoneW}%"></div>
@@ -1319,38 +1398,38 @@
       if (!targetInt || targetInt <= 0) {
         return '<span class="text-slate-500">Sin objetivo</span>';
       }
+      const uSep = unit === 'g' ? '' : ' ';
+      const unitStr = `${uSep}${unit}`;
       const diff = targetInt - valInt;
       const rawPct = (valInt / targetInt) * 100;
 
       if (diff === 0) {
         return isHero
           ? `<span class="text-[#6CCFA0] font-semibold">Objetivo clavado</span>`
-          : `<span class="text-[#6CCFA0] font-semibold">Clavado · 0 ${unit}</span>`;
+          : `<span class="text-[#6CCFA0] font-semibold">Clavado · 0${unitStr}</span>`;
       }
 
       if (diff > 0) {
         const word = diff === 1 ? 'Falta' : 'Faltan';
         if (isFatLimit && rawPct >= 92) {
-          return `<span class="text-[#F5B942] font-medium">${word} ${diff} ${unit}</span>`;
+          return `<span class="text-[#F5B942] font-medium">${word} ${diff}${unitStr}</span>`;
         }
-        return `<span class="text-slate-400">${word} <strong class="text-slate-200 font-semibold">${diff} ${unit}</strong></span>`;
+        return `<span class="text-slate-400">${word} <strong class="text-slate-200 font-semibold">${diff}${unitStr}</strong></span>`;
       }
 
       const excess = Math.abs(diff);
       if (rawPct <= 105) {
-        return `<span class="text-[#E6C875] font-medium">Exceso ${excess} ${unit}</span>`;
+        return `<span class="text-[#E6C875] font-medium">Exceso ${excess}${unitStr}</span>`;
       }
 
-      return `<span class="text-[#ED8BA2] font-semibold">Exceso ${excess} ${unit}</span>`;
+      return `<span class="text-[#ED8BA2] font-semibold">Exceso ${excess}${unitStr}</span>`;
     }
 
     function renderUnifiedMacroCardsHtml(totals, phase, isClosed = false) {
       const dispP = round0(totals?.p || 0);
       const dispC = round0(totals?.c || 0);
       const dispG = round0(totals?.g || 0);
-      const dispKcal = (dispP > 0 || dispC > 0 || dispG > 0)
-        ? round0(dispP * 4 + dispC * 4 + dispG * 9 + (totals?.extraKcal || 0))
-        : round0(totals?.kcal || 0);
+      const dispKcal = round0(totals?.kcal || 0);
 
       const targetP = round0(phase?.p || 0);
       const targetC = round0(phase?.c || 0);
@@ -1359,14 +1438,15 @@
 
       const semP = getGeaSemaphore(dispP, targetP, isClosed);
       const semC = getGeaSemaphore(dispC, targetC, isClosed);
-      const semG = getGeaSemaphore(dispG, targetG, isClosed);
-      const semK = getGeaSemaphore(dispKcal, targetKcal, isClosed);
+      const semG = getFatCeilingSemaphore(totals?.g || 0, phase?.g || 0, isClosed);
+      const combined = getDayCombinedStatus(totals, phase, isClosed);
+      const semK = combined.semK;
 
       const themeK = getMacroVisualTheme('kcal', semK);
       const subMacros = [
-        { key: 'p', labelHtml: 'Proteína', unit: 'g', val: dispP, max: targetP, sem: semP, theme: getMacroVisualTheme('p', semP), isFat: false },
-        { key: 'c', labelHtml: '<span class="sm:hidden">Carbos</span><span class="hidden sm:inline">Carbohidratos</span>', unit: 'g', val: dispC, max: targetC, sem: semC, theme: getMacroVisualTheme('c', semC), isFat: false },
-        { key: 'g', labelHtml: 'Grasas', unit: 'g', val: dispG, max: targetG, sem: semG, theme: getMacroVisualTheme('g', semG), isFat: true }
+        { key: 'p', labelHtml: 'Proteína', unit: 'g', val: dispP, max: targetP, sem: semP, theme: getMacroVisualTheme('p', semP), isFat: false, barMode: 'range' },
+        { key: 'c', labelHtml: '<span class="sm:hidden">Carbos</span><span class="hidden sm:inline">Carbohidratos</span>', unit: 'g', val: dispC, max: targetC, sem: semC, theme: getMacroVisualTheme('c', semC), isFat: false, barMode: 'range' },
+        { key: 'g', labelHtml: 'Grasas', unit: 'g', val: dispG, max: targetG, sem: semG, theme: getMacroVisualTheme('g', semG), isFat: true, barMode: 'ceiling' }
       ];
 
       const html = `
@@ -1384,7 +1464,7 @@
             </div>
           </div>
           <div class="mt-3">
-            ${renderRangeProgressBarHtml(semK, 'h-2.5', themeK.barBg, true)}
+            ${renderRangeProgressBarHtml(semK, 'h-2.5', themeK.barBg, 'hero')}
           </div>
         </div>
 
@@ -1399,7 +1479,7 @@
                 ${m.val}<span class="text-[11px] text-slate-400 font-normal"> / ${m.max}${m.unit}</span>
               </div>
               <div class="mt-2.5">
-                ${renderRangeProgressBarHtml(m.sem, 'h-2', m.theme.barBg, false)}
+                ${renderRangeProgressBarHtml(m.sem, 'h-2', m.theme.barBg, m.barMode)}
               </div>
               <div class="mt-2 text-[10.5px] font-mono leading-tight truncate">
                 ${renderMacroDeltaFooterHtml(m.val, m.max, m.unit, false, m.isFat)}
@@ -1409,7 +1489,7 @@
         </div>
       `;
 
-      return { html, semK, dispKcal, targetKcal };
+      return { html, semK, combined, dispKcal, targetKcal };
     }
 
     function showToast(msg) {
@@ -2887,11 +2967,11 @@
 
       const isClosedHoy = state.currentDate < getLocalISODate() && totals.kcal > 0;
       const unified = renderUnifiedMacroCardsHtml(totals, phase, isClosedHoy);
-      const semK = unified.semK;
+      const combHoy = unified.combined;
 
       const globalBadge = document.getElementById('globalSuccessBadge');
-      globalBadge.className = `px-2.5 py-0.5 rounded-full text-[11px] font-mono font-bold shrink-0 ${semK.badge}`;
-      globalBadge.textContent = semK.label;
+      globalBadge.className = `px-2.5 py-0.5 rounded-full text-[11px] font-mono font-bold shrink-0 inline-flex items-center gap-1.5 ${combHoy.badgeClass}`;
+      globalBadge.innerHTML = `${combHoy.hasDotInPill ? '<span class="w-1.5 h-1.5 rounded-full bg-[#E24F62] shrink-0"></span>' : ''}<span>${escapeHtml(combHoy.label)}</span>`;
 
       document.getElementById('macroCardsGrid').innerHTML = unified.html;
 
@@ -8709,6 +8789,79 @@
       }
     }
 
+    function evaluateCalendarWeekBalance(entries) {
+      if (!entries || entries.length === 0) {
+        return {
+          hasData: false,
+          status: 'none',
+          textColor: 'text-slate-400',
+          barActiveClass: 'bg-geaYellow/65 shadow-[0_0_8px_rgba(255,209,0,0.4)]',
+          barIdleClass: 'bg-white/[0.12] group-hover:bg-geaYellow/45',
+          fatTriggered: false,
+          kcalDevPct: 0,
+          fatExcessPct: 0
+        };
+      }
+      let sumK = 0, targetK = 0, sumG = 0, targetG = 0;
+      entries.forEach(x => {
+        sumK += Number(x.totals?.kcal || 0);
+        targetK += Number(x.phase?.kcal || 0);
+        sumG += Number(x.totals?.g || 0);
+        targetG += Number(x.phase?.g || 0);
+      });
+      if (targetK <= 0) {
+        return {
+          hasData: false,
+          status: 'none',
+          textColor: 'text-slate-400',
+          barActiveClass: 'bg-geaYellow/65 shadow-[0_0_8px_rgba(255,209,0,0.4)]',
+          barIdleClass: 'bg-white/[0.12] group-hover:bg-geaYellow/45',
+          fatTriggered: false,
+          kcalDevPct: 0,
+          fatExcessPct: 0
+        };
+      }
+      const kcalDevPct = (Math.abs(sumK - targetK) / targetK) * 100;
+      const fatExcessPct = targetG > 0 ? Math.max(0, ((sumG - targetG) / targetG) * 100) : 0;
+      const worstDevPct = Math.max(kcalDevPct, fatExcessPct);
+      const fatTriggered = fatExcessPct > 5 && fatExcessPct > kcalDevPct;
+
+      if (worstDevPct <= 5) {
+        return {
+          hasData: true,
+          status: 'green',
+          textColor: 'text-[#6CCFA0]',
+          barActiveClass: 'bg-[#6CCFA0] shadow-[0_0_10px_rgba(108,207,160,0.65)]',
+          barIdleClass: 'bg-[#6CCFA0]/80 group-hover:bg-[#6CCFA0]',
+          fatTriggered: false,
+          kcalDevPct,
+          fatExcessPct
+        };
+      }
+      if (worstDevPct <= 10) {
+        return {
+          hasData: true,
+          status: 'amber',
+          textColor: 'text-[#F5B942]',
+          barActiveClass: 'bg-[#F5B942] shadow-[0_0_10px_rgba(245,185,66,0.65)]',
+          barIdleClass: 'bg-[#F5B942]/85 group-hover:bg-[#F5B942]',
+          fatTriggered,
+          kcalDevPct,
+          fatExcessPct
+        };
+      }
+      return {
+        hasData: true,
+        status: 'red',
+        textColor: 'text-[#E24F62]',
+        barActiveClass: 'bg-[#E24F62] shadow-[0_0_10px_rgba(226,79,98,0.65)]',
+        barIdleClass: 'bg-[#E24F62]/85 group-hover:bg-[#E24F62]',
+        fatTriggered,
+        kcalDevPct,
+        fatExcessPct
+      };
+    }
+
     function renderCalendarDaySheet() {
       const inner = document.getElementById('calendarDaySheetInner');
       if (!inner) return;
@@ -8724,13 +8877,18 @@
       const dateTitle = formatCalendarSheetHeaderDate(selIso);
       const isToday = selIso === todayIso;
 
+      const hasFutureLoggedDays = Object.entries(state.days || {}).some(
+        ([d, r]) => d > selIso && calcDayTotals(r).kcal > 0
+      );
+      const dimNextDayBtn = selIso >= todayIso && !hasFutureLoggedDays;
+
       let statusPillHtml = '<span class="px-2.5 py-0.5 rounded-full text-[11px] font-mono font-bold bg-white/10 text-slate-400 border border-white/10">Sin datos</span>';
       let cardsSectionHtml = '';
 
       if (hasLog) {
         const unified = renderUnifiedMacroCardsHtml(selTotals, selPhase, isClosed);
-        const semK = unified.semK;
-        statusPillHtml = `<span class="px-2.5 py-0.5 rounded-full text-[11px] font-mono font-bold ${semK.badge}">${escapeHtml(semK.label)}</span>`;
+        const comb = unified.combined;
+        statusPillHtml = `<span class="px-2.5 py-0.5 rounded-full text-[11px] font-mono font-bold inline-flex items-center gap-1.5 ${comb.badgeClass}">${comb.hasDotInPill ? '<span class="w-1.5 h-1.5 rounded-full bg-[#E24F62] shrink-0"></span>' : ''}<span>${escapeHtml(comb.label)}</span></span>`;
 
         const mealRows = MEAL_SLOTS.map(s => {
           const list = selRec.meals?.[s.key] || [];
@@ -8786,35 +8944,42 @@
             </div>
             <div>
               <p class="text-xs font-bold text-white">Sin comidas registradas en esta fecha</p>
-              <p class="text-[11px] text-slate-400 mt-0.5">Pulsa «Registrar» para anotar alimentos o platos en este día.</p>
+              <p class="text-[11px] text-slate-400 mt-0.5">Pulsa «+ Comida» para anotar alimentos o platos en este día.</p>
             </div>
           </div>
         `;
       }
 
       inner.innerHTML = `
-        <div id="calendarSheetHeaderDragZone" class="pt-2.5 pb-2.5 px-4 border-b border-white/[0.08] shrink-0 select-none">
+        <div id="calendarSheetHeaderDragZone" class="pt-2.5 pb-3 px-4 border-b border-white/[0.08] shrink-0 select-none">
           <div class="w-10 h-1 rounded-full bg-white/25 mx-auto mb-2.5"></div>
+
           <div class="flex items-center justify-between gap-2">
-            <div class="min-w-0">
-              <div class="flex flex-wrap items-center gap-2">
-                <h3 class="font-extrabold text-base sm:text-lg text-white tracking-tight leading-none">${escapeHtml(dateTitle)}</h3>
-                ${isToday ? '<span class="px-1.5 py-0.5 rounded-md text-[9.5px] font-extrabold uppercase bg-geaYellow/20 text-geaYellow border border-geaYellow/35">Hoy</span>' : ''}
-                ${hasLog && selPhase ? `<span class="px-2 py-0.5 rounded-lg text-[11px] font-mono font-bold bg-[#193241] text-[#9FDAD8] border border-[#9FDAD8]/25">Fase ${escapeHtml(phaseCode)}</span>` : ''}
-              </div>
-              ${hasLog && selPhase?.name ? `<p class="text-[11px] text-slate-400 mt-1 truncate">${escapeHtml(selPhase.name)}</p>` : ''}
+            <div class="flex items-center gap-2 min-w-0">
+              <h3 class="font-extrabold text-base sm:text-lg text-white tracking-tight leading-none whitespace-nowrap">${escapeHtml(dateTitle)}</h3>
+              ${isToday ? '<span class="px-1.5 py-0.5 rounded-md text-[9.5px] font-extrabold uppercase bg-geaYellow/20 text-geaYellow border border-geaYellow/35 shrink-0">Hoy</span>' : ''}
             </div>
 
-            <div class="flex items-center gap-1.5 shrink-0">
+            <div class="flex items-center gap-2 shrink-0">
               ${statusPillHtml}
-              <button type="button" onclick="window.jumpToDayInHoy('${selIso}')" class="h-8 px-2.5 rounded-xl bg-geaYellow text-geaNavy font-extrabold text-[11.5px] flex items-center gap-1.5 shadow-sm shadow-geaYellow/15 active:scale-95 transition">
-                <i class="fa-solid ${hasLog ? 'fa-pen' : 'fa-plus'} text-[10px]"></i>
-                <span>${hasLog ? 'Editar' : 'Registrar'}</span>
-              </button>
-              <button type="button" onclick="window.closeCalendarDaySheet()" aria-label="Cerrar detalle del día" class="w-8 h-8 rounded-full bg-white/[0.08] hover:bg-white/15 text-slate-300 hover:text-white flex items-center justify-center active:scale-95 transition">
+              <button type="button" onclick="window.closeCalendarDaySheet()" aria-label="Cerrar detalle del día" class="w-8 h-8 rounded-full bg-white/[0.08] hover:bg-white/15 text-slate-300 hover:text-white flex items-center justify-center active:scale-95 transition shrink-0">
                 <i class="fa-solid fa-xmark text-sm"></i>
               </button>
             </div>
+          </div>
+
+          <div class="mt-2 flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2 min-w-0">
+              ${hasLog && selPhase ? `
+                <span class="px-2 py-0.5 rounded-lg text-[11px] font-mono font-bold bg-[#193241] text-[#9FDAD8] border border-[#9FDAD8]/25 shrink-0">Fase ${escapeHtml(phaseCode)}</span>
+                ${selPhase.name ? `<span class="text-xs text-slate-300 truncate">${escapeHtml(selPhase.name)}</span>` : ''}
+              ` : '<span class="text-xs text-slate-400 truncate">Día sin registros</span>'}
+            </div>
+
+            <button type="button" onclick="window.jumpToDayInHoy('${selIso}')" class="h-7 px-3 rounded-xl bg-geaYellow text-geaNavy font-extrabold text-[11.5px] flex items-center gap-1.5 shadow-sm shadow-geaYellow/15 active:scale-95 transition shrink-0">
+              <i class="fa-solid ${hasLog ? 'fa-pen' : 'fa-plus'} text-[10px]"></i>
+              <span>${hasLog ? 'Editar día' : '+ Comida'}</span>
+            </button>
           </div>
         </div>
 
@@ -8827,9 +8992,13 @@
             <i class="fa-solid fa-chevron-left text-[10px] text-slate-400"></i>
             <span>Día anterior</span>
           </button>
-          <button type="button" onclick="window.stepCalendarSheetDay(1)" class="py-2.5 px-3 rounded-2xl bg-[#131931] hover:bg-[#192242] border border-white/[0.10] text-xs font-bold text-slate-200 flex items-center justify-center gap-2 active:scale-[0.98] transition">
+          <button type="button" onclick="window.stepCalendarSheetDay(1)" class="py-2.5 px-3 rounded-2xl border text-xs font-bold flex items-center justify-center gap-2 active:scale-[0.98] transition ${
+            dimNextDayBtn
+              ? 'bg-[#131931]/45 border-white/[0.04] text-slate-500 opacity-45'
+              : 'bg-[#131931] hover:bg-[#192242] border-white/[0.10] text-slate-200'
+          }">
             <span>Día siguiente</span>
-            <i class="fa-solid fa-chevron-right text-[10px] text-slate-400"></i>
+            <i class="fa-solid fa-chevron-right text-[10px] ${dimNextDayBtn ? 'text-slate-600' : 'text-slate-400'}"></i>
           </button>
         </div>
       `;
@@ -8869,6 +9038,7 @@
       const sunIso = addDaysToIso(monIso, 6);
 
       const weekEntries = closedEntries.filter(x => x.date >= monIso && x.date <= sunIso);
+      const activeWeekBal = evaluateCalendarWeekBalance(weekEntries);
       const sumWeekKcal = weekEntries.reduce((s, x) => s + x.totals.kcal, 0);
       const sumWeekTargetKcal = weekEntries.reduce((s, x) => s + (x.phase?.kcal || 0), 0);
       const avgWeekKcal = weekEntries.length ? Math.round(sumWeekKcal / weekEntries.length) : 0;
@@ -8882,15 +9052,10 @@
         else mediaColor = 'text-[#E24F62]';
       }
 
+      // Bolsa Semanal alineada 100% con el estado real de la semana (calorías + techo de grasas)
       const weekNetBag = weekEntries.reduce((s, x) => s + (x.totals.kcal - (x.phase?.kcal || 0)), 0);
       const bagSign = weekNetBag > 0 ? '+' : '';
-      let bagColor = 'text-slate-400';
-      if (weekEntries.length > 0 && sumWeekTargetKcal > 0) {
-        const bagDevPct = (Math.abs(weekNetBag) / sumWeekTargetKcal) * 100;
-        if (bagDevPct <= 5) bagColor = 'text-[#6CCFA0]';
-        else if (bagDevPct <= 10) bagColor = 'text-[#F5B942]';
-        else bagColor = 'text-[#E24F62]';
-      }
+      const bagColor = activeWeekBal.textColor;
 
       const greenDays30 = last30.filter(x => {
         const pctK = (x.totals.kcal / x.phase.kcal) * 100;
@@ -8918,6 +9083,8 @@
 
       const bagStatusShort = !weekEntries.length
         ? 'Sin días cerrados'
+        : activeWeekBal.fatTriggered
+        ? 'Exceso grasas'
         : (weekNetBag === 0 ? 'Equilibrio' : weekNetBag > 0 ? 'Superávit neto' : 'Déficit neto');
 
       document.getElementById('calendarStatsPanel').innerHTML = `
@@ -8953,12 +9120,7 @@
         const thuDt = new Date(curMonDt.getFullYear(), curMonDt.getMonth(), curMonDt.getDate() + 3);
         const dominantYm = `${thuDt.getFullYear()}-${String(thuDt.getMonth() + 1).padStart(2, '0')}`;
 
-        // Calcular semáforo de la cápsula izquierda (Opción B: peor desvío entre Calorías acumuladas y Exceso de Grasas acumuladas)
-        let wkSumK = 0;
-        let wkTargetK = 0;
-        let wkSumG = 0;
-        let wkTargetG = 0;
-        let wkClosedCnt = 0;
+        const rowClosedEntries = [];
         let rowCellsHtml = '';
 
         for (let i = 0; i < 7; i++) {
@@ -8973,36 +9135,33 @@
           const ph = entry ? entry.phase : null;
           const isSelected = state.calendarSheetOpen && iso === state.calendarSelectedDate;
           const isTodayCell = iso === todayIso;
+          const isFutureEmpty = !hasLog && iso > todayIso;
 
           if (hasLog && iso < todayIso && ph && ph.kcal > 0) {
-            wkSumK += totals.kcal;
-            wkTargetK += ph.kcal;
-            wkSumG += (Number(totals.g) || 0);
-            wkTargetG += (Number(ph.g) || 0);
-            wkClosedCnt++;
+            rowClosedEntries.push(entry);
           }
 
           let dotClass = 'bg-slate-600';
           if (hasLog && ph) {
-            const semK = getGeaSemaphore(totals.kcal, ph.kcal, iso < todayIso);
-            const overFat = totals.g > ph.g * 1.05;
-            dotClass = overFat || semK.status === 'red'
-              ? 'bg-[#E24F62]'
-              : semK.status === 'green'
-              ? 'bg-[#6CCFA0]'
-              : 'bg-[#F5B942]';
+            dotClass = getDayCombinedStatus(totals, ph, iso < todayIso).dotClass;
           }
 
+          const dayNumColorClass = isSelected
+            ? 'text-geaYellow'
+            : hasLog
+            ? 'text-white'
+            : 'text-slate-400';
+
           rowCellsHtml += `
-            <button type="button" data-cell-ym="${cellYm}" onclick="window.selectCalendarDay('${iso}')" class="cal-day-cell ${isOutsideMonth ? 'cal-outside-month' : ''} h-[3.35rem] rounded-xl px-0.5 py-1 flex flex-col justify-between items-center border active:scale-95 min-w-0 ${
+            <button type="button" data-cell-ym="${cellYm}" onclick="window.selectCalendarDay('${iso}')" class="cal-day-cell ${isOutsideMonth ? 'cal-outside-month' : ''} ${isFutureEmpty ? 'cal-future-empty' : ''} h-[3.35rem] rounded-xl px-0.5 py-1 flex flex-col justify-between items-center border active:scale-95 min-w-0 ${
               isSelected
                 ? 'bg-geaYellow/20 border-geaYellow shadow-sm'
                 : hasLog
                 ? (isActiveKpiWeek ? 'bg-[#081533]/95 border-geaYellow/30 hover:border-geaYellow/60' : 'bg-[#040B1A]/90 border-white/[0.12] hover:border-geaYellow/40')
-                : (isActiveKpiWeek ? 'bg-[#081533]/55 border-geaYellow/15 text-slate-400 hover:border-geaYellow/40' : 'bg-[#040B1A]/35 border-white/[0.05] text-slate-500 hover:border-white/15')
+                : (isActiveKpiWeek ? 'bg-[#081533]/40 border-geaYellow/15 hover:border-geaYellow/40' : 'bg-[#040B1A]/30 border-white/[0.04] hover:border-white/15')
             }">
               <div class="w-full flex items-center justify-between px-0.5 gap-0.5">
-                <span class="${isTodayCell ? 'px-1 py-[1.5px] rounded bg-geaYellow text-geaNavy text-[10.5px] font-extrabold leading-none shadow-sm' : `text-[11.5px] font-bold leading-none ${isSelected ? 'text-geaYellow' : 'text-white'}`}">${day}</span>
+                <span class="${isTodayCell ? 'px-1 py-[1.5px] rounded bg-geaYellow text-geaNavy text-[10.5px] font-extrabold leading-none shadow-sm' : `text-[11.5px] font-bold leading-none ${dayNumColorClass}`}">${day}</span>
                 ${hasLog && ph ? `<span class="text-[9px] font-mono font-semibold px-1 py-[1px] rounded bg-white/10 text-geaYellow leading-none">${escapeHtml(ph.code || ph.name[0])}</span>` : ''}
               </div>
               ${hasLog ? `
@@ -9010,41 +9169,22 @@
                   <span class="w-[5px] h-[5px] rounded-full shrink-0 ${dotClass}"></span>
                   <span class="text-[9.5px] font-mono text-slate-200 tracking-tighter leading-none truncate">${totals.kcal}</span>
                 </div>
-              ` : `<span class="text-[10px] text-slate-600 leading-none">—</span>`}
+              ` : '<span class="h-[9.5px]" aria-hidden="true"></span>'}
             </button>
           `;
         }
 
-        let weekPillClasses = '';
-        if (wkClosedCnt === 0 || wkTargetK <= 0) {
-          weekPillClasses = isActiveKpiWeek
-            ? 'bg-geaYellow/25 border-geaYellow shadow-[0_0_8px_rgba(255,209,0,0.35)]'
-            : 'bg-[#040B1A]/45 border-white/[0.10] hover:border-geaYellow/45 hover:bg-white/[0.06]';
-        } else {
-          const wkKcalDevPct = (Math.abs(wkSumK - wkTargetK) / wkTargetK) * 100;
-          const wkFatExcessPct = wkTargetG > 0 ? Math.max(0, ((wkSumG - wkTargetG) / wkTargetG) * 100) : 0;
-          const wkDevPct = Math.max(wkKcalDevPct, wkFatExcessPct);
-          if (wkDevPct <= 5) {
-            weekPillClasses = isActiveKpiWeek
-              ? 'bg-[#6CCFA0] border-white/80 shadow-[0_0_10px_rgba(108,207,160,0.55)]'
-              : 'bg-[#6CCFA0]/75 hover:bg-[#6CCFA0] border-[#6CCFA0]/90';
-          } else if (wkDevPct <= 10) {
-            weekPillClasses = isActiveKpiWeek
-              ? 'bg-[#F5B942] border-white/80 shadow-[0_0_10px_rgba(245,185,66,0.55)]'
-              : 'bg-[#F5B942]/80 hover:bg-[#F5B942] border-[#F5B942]/90';
-          } else {
-            weekPillClasses = isActiveKpiWeek
-              ? 'bg-[#E24F62] border-white/80 shadow-[0_0_10px_rgba(226,79,98,0.55)]'
-              : 'bg-[#E24F62]/80 hover:bg-[#E24F62] border-[#E24F62]/90';
-          }
-        }
+        const rowWeekBal = evaluateCalendarWeekBalance(rowClosedEntries);
+        const stripeColorClass = isActiveKpiWeek ? rowWeekBal.barActiveClass : rowWeekBal.barIdleClass;
 
         const weekSelectBtnHtml = `
-          <button type="button" onclick="window.selectCalendarWeek('${rowMonIso}')" aria-label="Ver KPIs de la semana del ${formatDateDDMMYYYY(rowMonIso)}" title="Ver KPIs de esta semana" class="h-[3.35rem] w-full rounded-xl border transition active:scale-95 ${weekPillClasses}"></button>
+          <button type="button" onclick="window.selectCalendarWeek('${rowMonIso}')" aria-label="Seleccionar semana del ${formatDateDDMMYYYY(rowMonIso)}" title="Ver balance de esta semana" class="group relative h-[3.35rem] w-full -ml-1.5 pl-1.5 pr-1 flex items-center justify-start active:scale-95 z-10">
+            <span class="w-[4px] h-[2.75rem] rounded-full transition-all ${stripeColorClass}"></span>
+          </button>
         `;
 
         weeksHtml += `
-          <div data-week-mon="${rowMonIso}" data-dominant-ym="${dominantYm}" data-active-week="${isActiveKpiWeek ? 'true' : 'false'}" class="grid grid-cols-[1.125rem_repeat(7,minmax(0,1fr))] gap-1 items-center transition-all ${
+          <div data-week-mon="${rowMonIso}" data-dominant-ym="${dominantYm}" data-active-week="${isActiveKpiWeek ? 'true' : 'false'}" class="grid grid-cols-[0.375rem_repeat(7,minmax(0,1fr))] gap-1 items-center transition-all ${
             isActiveKpiWeek
               ? 'p-1 -mx-1 rounded-2xl bg-geaYellow/[0.08] border border-geaYellow/55 shadow-[0_0_16px_-4px_rgba(255,209,0,0.32)]'
               : ''
