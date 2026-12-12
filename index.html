@@ -179,6 +179,15 @@
       to { opacity: 1; transform: translateY(0); }
     }
     .animate-view { animation: fadeSlide 0.18s ease-out; }
+    @keyframes sheetSlideUp {
+      from { opacity: 0; transform: translateY(36px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .animate-sheet-up { animation: sheetSlideUp 0.22s cubic-bezier(0.16, 1, 0.3, 1); }
+    #calendarDaySheetContent {
+      max-height: calc(var(--visual-viewport-height, 100dvh) - var(--safe-top) - 24px);
+      padding-bottom: max(14px, var(--safe-bottom));
+    }
     #pullRefreshIndicator {
       top: calc(var(--safe-top) + 4px);
       transition: opacity 0.15s ease, transform 0.15s ease;
@@ -367,7 +376,7 @@
           <div class="flex items-center justify-between gap-2">
             <div>
               <h2 class="text-[11.5px] uppercase tracking-wider font-extrabold text-slate-100">Estado actual</h2>
-              <p class="text-[11px] text-slate-400">Rango óptimo: <span class="text-geaGreen font-semibold">95% – 105%</span></p>
+              <p class="text-[11px] text-slate-400">Rango óptimo: <span class="text-[#6CCFA0] font-semibold">95% – 105%</span></p>
             </div>
             <div id="globalSuccessBadge" class="px-2.5 py-1 rounded-xl text-[11.5px] font-mono font-bold shrink-0"></div>
           </div>
@@ -477,15 +486,15 @@
         <div id="calendarStatsPanel" class="grid grid-cols-3 gap-1.5 sm:gap-2"></div>
 
         <div class="gea-card rounded-2xl p-2.5 sm:p-3.5">
-          <div class="flex items-center justify-between mb-3">
-            <button onclick="window.changeCalendarMonth(-1)" class="w-9 h-9 rounded-xl bg-white/5 hover:bg-white/10 text-geaYellow flex items-center justify-center">
+          <div class="flex items-center justify-between mb-2.5">
+            <button onclick="window.changeCalendarMonth(-1)" class="w-9 h-9 rounded-xl bg-white/5 hover:bg-white/10 text-geaYellow flex items-center justify-center active:scale-95">
               <i class="fa-solid fa-chevron-left"></i>
             </button>
-            <div class="text-center">
+            <div class="text-center min-w-0 px-1">
               <h3 id="calendarMonthTitle" class="font-extrabold text-sm sm:text-base text-white"></h3>
-              <p class="text-[10px] text-slate-400">Pulsa cualquier día para auditar comidas y macros</p>
+              <div id="calendarActiveWeekSubtitle" class="text-[10.5px] text-slate-400 mt-0.5 flex items-center justify-center gap-1.5"></div>
             </div>
-            <button onclick="window.changeCalendarMonth(1)" class="w-9 h-9 rounded-xl bg-white/5 hover:bg-white/10 text-geaYellow flex items-center justify-center">
+            <button onclick="window.changeCalendarMonth(1)" class="w-9 h-9 rounded-xl bg-white/5 hover:bg-white/10 text-geaYellow flex items-center justify-center active:scale-95">
               <i class="fa-solid fa-chevron-right"></i>
             </button>
           </div>
@@ -494,16 +503,15 @@
             <div>LUN</div><div>MAR</div><div>MIÉ</div><div>JUE</div><div>VIE</div><div>SÁB</div><div>DOM</div>
           </div>
 
-          <div id="calendarGrid" class="grid grid-cols-7 gap-1"></div>
+          <div id="calendarGrid" class="space-y-1.5"></div>
 
           <div class="flex flex-wrap items-center justify-center gap-3 mt-3 pt-2.5 border-t border-white/10 text-[10px] text-slate-300">
-            <span class="flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-geaGreen"></span> En rango (95-105%)</span>
-            <span class="flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-geaAmber"></span> En curso (&lt;95%)</span>
-            <span class="flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-geaRed"></span> Excedido (&gt;105% / G)</span>
+            <span class="flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-[#6CCFA0]"></span> En rango (95-105%)</span>
+            <span class="flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-[#F5B942]"></span> En curso (&lt;95%)</span>
+            <span class="flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-[#E24F62]"></span> Excedido (&gt;105% / G)</span>
+            <span class="flex items-center gap-1"><span class="w-2.5 h-2 rounded-sm border border-geaYellow/60 bg-geaYellow/15"></span> Semana KPIs</span>
           </div>
         </div>
-
-        <div id="calendarSelectedDayDetail" class="gea-card rounded-2xl p-3 space-y-2.5"></div>
       </section>
 
       <!-- ========================================== -->
@@ -707,6 +715,13 @@
         </button>
       </div>
     </nav>
+
+    <!-- MODAL INFERIOR (BOTTOM SHEET) DE AUDITORÍA DE DÍA EN CALENDARIO -->
+    <div id="calendarDaySheetOverlay" class="fixed inset-0 z-[52] hidden bg-black/75 backdrop-blur-[2px] flex items-end sm:items-center justify-center sm:px-4">
+      <div id="calendarDaySheetContent" class="w-full max-w-xl bg-[#0E142A] border-t sm:border border-white/[0.12] rounded-t-[28px] sm:rounded-3xl flex flex-col overflow-hidden shadow-2xl animate-sheet-up">
+        <div id="calendarDaySheetInner" class="flex flex-col min-h-0 flex-1 overflow-hidden"></div>
+      </div>
+    </div>
 
     <!-- MODAL GENÉRICO -->
     <div id="modalOverlay" class="fixed z-50 hidden bg-black/75 backdrop-blur-sm flex justify-center px-2 sm:px-4 sm:items-center sm:pt-2">
@@ -978,6 +993,8 @@
       calendarYear: new Date().getFullYear(),
       calendarMonth: new Date().getMonth(),
       calendarSelectedDate: getLocalISODate(),
+      calendarSheetOpen: false,
+      calendarSheetMealsOpen: true,
       supplementsOpen: false,
       collapsedMeals: {
         desayuno: true,
@@ -1025,6 +1042,7 @@
       state.weightPlan = null;
       state.roadmap = [];
       state.days = {};
+      state.calendarSheetOpen = false;
     }
 
     function getEffectiveBasicFoods(includeHidden = false) {
@@ -1169,29 +1187,86 @@
       const pct = (val / target) * 100;
       const dispPct = formatSemaphoreDisplayPct(pct);
       if (pct >= 95 && pct <= 105) {
-        return { pct: round1(pct), dispPct, color: 'text-geaGreen', bg: 'bg-geaGreen', badge: 'bg-geaGreen/20 text-geaGreen border border-geaGreen/40', status: 'green', label: 'En rango' };
+        return { pct: round1(pct), dispPct, color: 'text-[#6CCFA0]', bg: 'bg-[#6CCFA0]', badge: 'bg-[#6CCFA0]/15 text-[#6CCFA0] border border-[#6CCFA0]/40', status: 'green', label: 'En rango' };
       }
       if (pct > 105) {
-        return { pct: round1(pct), dispPct, color: 'text-geaRed', bg: 'bg-geaRed', badge: 'bg-geaRed/20 text-geaRed border border-geaRed/40', status: 'red', label: 'Excedido' };
+        return { pct: round1(pct), dispPct, color: 'text-[#ED8BA2]', bg: 'bg-[#E24F62]', badge: 'bg-[#E24F62]/15 text-[#ED8BA2] border border-[#E24F62]/40', status: 'red', label: 'Excedido' };
       }
       if (isClosed) {
-        return { pct: round1(pct), dispPct, color: 'text-geaRed', bg: 'bg-geaRed', badge: 'bg-geaRed/20 text-geaRed border border-geaRed/40', status: 'red', label: 'Bajo rango' };
+        return { pct: round1(pct), dispPct, color: 'text-[#ED8BA2]', bg: 'bg-[#E24F62]', badge: 'bg-[#E24F62]/15 text-[#ED8BA2] border border-[#E24F62]/40', status: 'red', label: 'Bajo rango' };
       }
-      return { pct: round1(pct), dispPct, color: 'text-geaAmber', bg: 'bg-geaAmber', badge: 'bg-geaAmber/20 text-geaAmber border border-geaAmber/40', status: 'amber', label: 'En curso' };
+      return { pct: round1(pct), dispPct, color: 'text-[#F5B942]', bg: 'bg-[#F5B942]', badge: 'bg-[#F5B942]/15 text-[#F5B942] border border-[#F5B942]/40', status: 'amber', label: 'En curso' };
     }
 
-    function renderRangeProgressBarHtml(sem, heightClass = 'h-2') {
+    // 1A: Paleta por macro del diseño (Proteína azul #63B9F4, Carbos verde menta #6CCFA0, Grasas/Kcal semáforo) + alerta coral #E24F62 al superar 105%
+    function getMacroVisualTheme(macroKey, sem) {
+      const pct = Number(sem?.pct) || 0;
+      const isExceeded = pct > 105;
+      if (isExceeded) {
+        return {
+          barBg: 'bg-[#E24F62]',
+          pctColor: 'text-[#ED8BA2]',
+          cardBorder: 'border-[#E24F62]/45',
+          cardBg: 'bg-[#171630]/95'
+        };
+      }
+      if (macroKey === 'p') {
+        return {
+          barBg: 'bg-[#63B9F4]',
+          pctColor: pct > 0 ? 'text-[#63B9F4]' : 'text-slate-400',
+          cardBorder: 'border-white/[0.08]',
+          cardBg: 'bg-[#131931]/95'
+        };
+      }
+      if (macroKey === 'c') {
+        return {
+          barBg: 'bg-[#6CCFA0]',
+          pctColor: pct > 0 ? 'text-[#6CCFA0]' : 'text-slate-400',
+          cardBorder: 'border-white/[0.08]',
+          cardBg: 'bg-[#131931]/95'
+        };
+      }
+      return {
+        barBg: sem?.bg || 'bg-slate-500',
+        pctColor: pct > 0 ? (sem?.color || 'text-slate-300') : 'text-slate-400',
+        cardBorder: 'border-white/[0.08]',
+        cardBg: 'bg-[#131931]/95'
+      };
+    }
+
+    function renderRangeProgressBarHtml(sem, heightClass = 'h-2', barBgOverride = '', showRangeLabels = false) {
       const BAR_MAX_PCT = 115;
       const fillW = Math.min(100, Math.max(0, ((Number(sem?.pct) || 0) / BAR_MAX_PCT) * 100)).toFixed(2);
       const mark95 = ((95 / BAR_MAX_PCT) * 100).toFixed(2);
       const mark105 = ((105 / BAR_MAX_PCT) * 100).toFixed(2);
       const zoneW = (((105 - 95) / BAR_MAX_PCT) * 100).toFixed(2);
+      const fillClass = barBgOverride || sem?.bg || 'bg-slate-500';
+
+      if (showRangeLabels) {
+        return `
+          <div>
+            <div class="relative w-full ${heightClass}">
+              <div class="w-full h-full rounded-full bg-white/[0.08] overflow-hidden relative">
+                <div class="absolute inset-y-0 bg-white/[0.08] pointer-events-none" style="left:${mark95}%;width:${zoneW}%"></div>
+                <div class="h-full rounded-full transition-all duration-300 ${fillClass}" style="width:${fillW}%"></div>
+              </div>
+              <span title="95%" class="absolute -top-0.5 -bottom-1 w-[2px] rounded-full bg-[#8AB6B5] shadow-sm pointer-events-none" style="left:${mark95}%"></span>
+              <span title="105%" class="absolute -top-0.5 -bottom-1 w-[2px] rounded-full bg-[#8AB6B5] shadow-sm pointer-events-none" style="left:${mark105}%"></span>
+            </div>
+            <div class="relative w-full h-3.5 mt-1.5 text-[9.5px] font-mono font-semibold text-[#7FA9A8] leading-none select-none pointer-events-none">
+              <span class="absolute -translate-x-[60%]" style="left:${mark95}%">95%</span>
+              <span class="absolute -translate-x-[40%]" style="left:${mark105}%">105%</span>
+            </div>
+          </div>
+        `;
+      }
+
       return `
         <div class="relative w-full ${heightClass} rounded-full bg-white/[0.08] overflow-hidden">
           <div class="absolute inset-y-0 bg-white/[0.08] pointer-events-none" style="left:${mark95}%;width:${zoneW}%"></div>
-          <div class="h-full rounded-full transition-all duration-300 ${sem.bg}" style="width:${fillW}%"></div>
-          <span title="95%" class="absolute inset-y-0 w-[1.5px] bg-white/55 pointer-events-none" style="left:${mark95}%"></span>
-          <span title="105%" class="absolute inset-y-0 w-[1.5px] bg-white/55 pointer-events-none" style="left:${mark105}%"></span>
+          <div class="h-full rounded-full transition-all duration-300 ${fillClass}" style="width:${fillW}%"></div>
+          <span title="95%" class="absolute inset-y-0 w-[1.5px] bg-white/60 pointer-events-none" style="left:${mark95}%"></span>
+          <span title="105%" class="absolute inset-y-0 w-[1.5px] bg-white/60 pointer-events-none" style="left:${mark105}%"></span>
         </div>
       `;
     }
@@ -1205,14 +1280,14 @@
 
       if (diff === 0) {
         return isHero
-          ? `<span class="text-geaGreen font-semibold">Objetivo clavado (0 ${unit})</span>`
-          : `<span class="text-geaGreen font-semibold">Clavado · 0 ${unit}</span>`;
+          ? `<span class="text-[#6CCFA0] font-semibold">Objetivo clavado (0 ${unit})</span>`
+          : `<span class="text-[#6CCFA0] font-semibold">Clavado · 0 ${unit}</span>`;
       }
 
       if (diff > 0) {
         const word = diff === 1 ? 'Falta' : 'Faltan';
         if (isFatLimit && rawPct >= 92) {
-          return `<span class="text-amber-300 font-medium">${word} ${diff} ${unit}</span>`;
+          return `<span class="text-[#F5B942] font-medium">${word} ${diff} ${unit}</span>`;
         }
         return `<span class="text-slate-400">${word} <strong class="text-slate-200 font-semibold">${diff} ${unit}</strong></span>`;
       }
@@ -1220,13 +1295,81 @@
       const excess = Math.abs(diff);
       if (rawPct <= 105) {
         return isHero
-          ? `<span class="text-amber-300 font-medium">+${excess} ${unit} dentro del margen</span>`
-          : `<span class="${isFatLimit ? 'text-geaAmber font-semibold' : 'text-amber-300 font-medium'}">+${excess} ${unit}</span>`;
+          ? `<span class="text-[#E6C875] font-medium">+${excess} ${unit} dentro del margen</span>`
+          : `<span class="text-[#E6C875] font-medium">Exceso ${excess} ${unit}</span>`;
       }
 
       return isHero
-        ? `<span class="text-geaRed font-semibold">Exceso +${excess} ${unit}</span>`
-        : `<span class="text-geaRed font-semibold">+${excess} ${unit} exceso</span>`;
+        ? `<span class="text-[#ED8BA2] font-semibold">Exceso: ${excess} ${unit}</span>`
+        : `<span class="text-[#ED8BA2] font-semibold">Exceso ${excess} ${unit}</span>`;
+    }
+
+    function renderUnifiedMacroCardsHtml(totals, phase, isClosed = false) {
+      const dispP = round0(totals?.p || 0);
+      const dispC = round0(totals?.c || 0);
+      const dispG = round0(totals?.g || 0);
+      const dispKcal = (dispP > 0 || dispC > 0 || dispG > 0)
+        ? round0(dispP * 4 + dispC * 4 + dispG * 9 + (totals?.extraKcal || 0))
+        : round0(totals?.kcal || 0);
+
+      const targetP = round0(phase?.p || 0);
+      const targetC = round0(phase?.c || 0);
+      const targetG = round0(phase?.g || 0);
+      const targetKcal = round0(phase?.kcal || 0);
+
+      const semP = getGeaSemaphore(dispP, targetP, isClosed);
+      const semC = getGeaSemaphore(dispC, targetC, isClosed);
+      const semG = getGeaSemaphore(dispG, targetG, isClosed);
+      const semK = getGeaSemaphore(dispKcal, targetKcal, isClosed);
+
+      const themeK = getMacroVisualTheme('kcal', semK);
+      const subMacros = [
+        { key: 'p', labelHtml: 'Proteína', unit: 'g', val: dispP, max: targetP, sem: semP, theme: getMacroVisualTheme('p', semP), isFat: false },
+        { key: 'c', labelHtml: '<span class="sm:hidden">Carbos</span><span class="hidden sm:inline">Carbohidratos</span>', unit: 'g', val: dispC, max: targetC, sem: semC, theme: getMacroVisualTheme('c', semC), isFat: false },
+        { key: 'g', labelHtml: 'Grasas', unit: 'g', val: dispG, max: targetG, sem: semG, theme: getMacroVisualTheme('g', semG), isFat: true }
+      ];
+
+      const html = `
+        <div class="p-3.5 rounded-2xl ${themeK.cardBg} border ${semK.pct > 105 ? 'border-[#E24F62]/45' : 'border-white/[0.10]'}">
+          <div class="flex items-center justify-between text-xs">
+            <span class="text-slate-200 font-bold">Calorías totales</span>
+            <span class="font-mono font-extrabold ${themeK.pctColor}">${semK.dispPct}%</span>
+          </div>
+          <div class="mt-1.5 flex items-baseline justify-between gap-2">
+            <div class="font-mono text-2xl sm:text-[25px] font-extrabold text-white leading-tight">
+              ${dispKcal}<span class="text-xs sm:text-sm text-slate-400 font-normal"> / ${targetKcal} kcal</span>
+            </div>
+            <div class="text-[11px] font-mono text-right truncate">
+              ${renderMacroDeltaFooterHtml(dispKcal, targetKcal, 'kcal', true, false)}
+            </div>
+          </div>
+          <div class="mt-3">
+            ${renderRangeProgressBarHtml(semK, 'h-2.5', themeK.barBg, true)}
+          </div>
+        </div>
+
+        <div class="grid grid-cols-3 gap-2">
+          ${subMacros.map(m => `
+            <div class="px-2.5 py-2.5 rounded-2xl ${m.theme.cardBg} border ${m.theme.cardBorder} min-w-0 transition-colors">
+              <div class="flex items-center justify-between gap-1 text-[11px]">
+                <span class="text-slate-200 font-semibold truncate">${m.labelHtml}</span>
+                <span class="font-mono font-bold ${m.theme.pctColor} shrink-0">${m.sem.dispPct}%</span>
+              </div>
+              <div class="mt-1.5 font-mono text-[15px] sm:text-base font-extrabold text-white leading-tight truncate">
+                ${m.val}<span class="text-[11px] text-slate-400 font-normal"> / ${m.max}${m.unit}</span>
+              </div>
+              <div class="mt-2.5">
+                ${renderRangeProgressBarHtml(m.sem, 'h-2', m.theme.barBg, false)}
+              </div>
+              <div class="mt-2 text-[10.5px] font-mono leading-tight truncate">
+                ${renderMacroDeltaFooterHtml(m.val, m.max, m.unit, false, m.isFat)}
+              </div>
+            </div>
+          `).join('')}
+        </div>
+      `;
+
+      return { html, semK, dispKcal, targetKcal };
     }
 
     function showToast(msg) {
@@ -2365,6 +2508,7 @@
         (innerScroll && innerScroll.scrollTop > 0) ||
         !document.getElementById('modalOverlay').classList.contains('hidden') ||
         !document.getElementById('subModalOverlay').classList.contains('hidden') ||
+        !document.getElementById('calendarDaySheetOverlay').classList.contains('hidden') ||
         !document.getElementById('confirmOverlay').classList.contains('hidden') ||
         ['INPUT', 'TEXTAREA', 'SELECT', 'BUTTON'].includes(event.target.tagName)
       ) return;
@@ -2402,6 +2546,9 @@
     // =========================================================
 
     window.switchTab = function(tabId) {
+      if (state.calendarSheetOpen && tabId !== 'calendario') {
+        window.closeCalendarDaySheet();
+      }
       state.activeTab = tabId;
       ['hoy', 'despensa', 'calendario', 'peso', 'perfil'].forEach(t => {
         document.getElementById(`tab-${t}`).classList.toggle('hidden', t !== tabId);
@@ -2532,6 +2679,10 @@
 
     document.getElementById('subModalOverlay').addEventListener('click', (e) => {
       if (e.target.id === 'subModalOverlay') window.closeSubModal();
+    });
+
+    document.getElementById('calendarDaySheetOverlay').addEventListener('click', (e) => {
+      if (e.target.id === 'calendarDaySheetOverlay') window.closeCalendarDaySheet();
     });
 
     function updateVisualViewport() {
@@ -2693,72 +2844,15 @@
 
 
 
-      const dispP = round0(totals.p);
-      const dispC = round0(totals.c);
-      const dispG = round0(totals.g);
-      const dispKcal = (dispP > 0 || dispC > 0 || dispG > 0)
-        ? round0(dispP * 4 + dispC * 4 + dispG * 9 + (totals.extraKcal || 0))
-        : round0(totals.kcal);
-
-      const targetP = round0(phase.p);
-      const targetC = round0(phase.c);
-      const targetG = round0(phase.g);
-      const targetKcal = round0(phase.kcal);
-
-      const semP = getGeaSemaphore(dispP, targetP);
-      const semC = getGeaSemaphore(dispC, targetC);
-      const semG = getGeaSemaphore(dispG, targetG);
-      const semK = getGeaSemaphore(dispKcal, targetKcal);
+      const isClosedHoy = state.currentDate < getLocalISODate() && totals.kcal > 0;
+      const unified = renderUnifiedMacroCardsHtml(totals, phase, isClosedHoy);
+      const semK = unified.semK;
 
       const globalBadge = document.getElementById('globalSuccessBadge');
       globalBadge.className = `px-2.5 py-1 rounded-xl text-xs font-mono font-bold ${semK.badge}`;
       globalBadge.innerHTML = `${semK.dispPct}% kcal · ${semK.label}`;
 
-      const subMacros = [
-        { labelHtml: 'Proteína', unit: 'g', val: dispP, max: targetP, sem: semP, isFat: false },
-        { labelHtml: '<span class="sm:hidden">Carbos</span><span class="hidden sm:inline">Carbohidratos</span>', unit: 'g', val: dispC, max: targetC, sem: semC, isFat: false },
-        { labelHtml: 'Grasas', unit: 'g', val: dispG, max: targetG, sem: semG, isFat: true }
-      ];
-
-      document.getElementById('macroCardsGrid').innerHTML = `
-        <div class="p-3 rounded-xl bg-[#040B1A]/90 border border-white/[0.11]">
-          <div class="flex items-center justify-between text-xs">
-            <span class="text-slate-200 font-bold">Calorías</span>
-            <span class="font-mono font-extrabold ${semK.color}">${semK.dispPct}%</span>
-          </div>
-          <div class="mt-1 flex items-baseline justify-between gap-2">
-            <div class="font-mono text-xl sm:text-[22px] font-extrabold text-white leading-tight">
-              ${dispKcal}<span class="text-xs sm:text-sm text-slate-400 font-normal"> / ${targetKcal} kcal</span>
-            </div>
-            <div class="text-[11px] font-mono text-right truncate">
-              ${renderMacroDeltaFooterHtml(dispKcal, targetKcal, 'kcal', true, false)}
-            </div>
-          </div>
-          <div class="mt-2.5">
-            ${renderRangeProgressBarHtml(semK, 'h-2.5')}
-          </div>
-        </div>
-
-        <div class="grid grid-cols-3 gap-1.5 sm:gap-2">
-          ${subMacros.map(m => `
-            <div class="px-2.5 py-2.5 rounded-xl bg-[#040B1A]/85 border border-white/[0.08] min-w-0">
-              <div class="flex items-center justify-between gap-1 text-[11px]">
-                <span class="text-slate-300 font-semibold truncate">${m.labelHtml}</span>
-                <span class="font-mono font-bold ${m.sem.color} shrink-0">${m.sem.dispPct}%</span>
-              </div>
-              <div class="mt-1 font-mono text-[14.5px] sm:text-base font-bold text-white leading-tight truncate">
-                ${m.val}<span class="text-[11px] text-slate-400 font-normal"> / ${m.max}${m.unit}</span>
-              </div>
-              <div class="mt-2">
-                ${renderRangeProgressBarHtml(m.sem, 'h-1.5')}
-              </div>
-              <div class="mt-1.5 text-[10.5px] font-mono leading-tight truncate">
-                ${renderMacroDeltaFooterHtml(m.val, m.max, m.unit, false, m.isFat)}
-              </div>
-            </div>
-          `).join('')}
-        </div>
-      `;
+      document.getElementById('macroCardsGrid').innerHTML = unified.html;
 
       const visibleSupps = state.supplements.filter(s => s.isActive !== false || !!rec.supplements[s.id]);
       const totalSupps = visibleSupps.length;
@@ -8139,6 +8233,15 @@
     // 7. VISTA 3: CALENDARIO MENSUAL
     // =========================================================
 
+    function formatCalendarSheetHeaderDate(isoDate) {
+      const [y, m, d] = isoDate.split('-').map(Number);
+      const dt = new Date(y, m - 1, d);
+      const wkNames = ['Dom', 'Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb'];
+      const moNames = ['Ene', 'Feb', 'Mar', 'Abr', 'May', 'Jun', 'Jul', 'Ago', 'Sep', 'Oct', 'Nov', 'Dic'];
+      const base = `${wkNames[dt.getDay()]} ${d} ${moNames[m - 1]}`;
+      return y !== new Date().getFullYear() ? `${base} ${String(y).slice(-2)}` : base;
+    }
+
     window.changeCalendarMonth = function(delta) {
       let m = state.calendarMonth + delta;
       let y = state.calendarYear;
@@ -8149,15 +8252,195 @@
       renderCalendario();
     };
 
-    window.selectCalendarDay = function(isoDate) {
-      state.calendarSelectedDate = isoDate;
+    window.goCalendarCurrentWeek = function() {
+      const now = new Date();
+      state.calendarYear = now.getFullYear();
+      state.calendarMonth = now.getMonth();
+      state.calendarSelectedDate = getLocalISODate(now);
       renderCalendario();
     };
 
+    window.selectCalendarDay = function(isoDate) {
+      state.calendarSelectedDate = isoDate;
+      const [y, m] = isoDate.split('-').map(Number);
+      state.calendarYear = y;
+      state.calendarMonth = m - 1;
+      state.calendarSheetOpen = true;
+      renderCalendario();
+      renderCalendarDaySheet();
+    };
+
+    window.closeCalendarDaySheet = function() {
+      state.calendarSheetOpen = false;
+      document.getElementById('calendarDaySheetOverlay')?.classList.add('hidden');
+      if (
+        document.getElementById('modalOverlay')?.classList.contains('hidden') &&
+        document.getElementById('subModalOverlay')?.classList.contains('hidden')
+      ) {
+        document.body.classList.remove('modal-open');
+      }
+    };
+
+    window.stepCalendarSheetDay = function(deltaDays) {
+      const baseIso = state.calendarSelectedDate || getLocalISODate();
+      const [y, m, d] = baseIso.split('-').map(Number);
+      const dt = new Date(y, m - 1, d);
+      dt.setDate(dt.getDate() + deltaDays);
+      const nextIso = getLocalISODate(dt);
+      state.calendarSelectedDate = nextIso;
+      state.calendarYear = dt.getFullYear();
+      state.calendarMonth = dt.getMonth();
+      renderCalendario();
+      renderCalendarDaySheet();
+    };
+
+    window.toggleCalendarSheetMeals = function() {
+      state.calendarSheetMealsOpen = !state.calendarSheetMealsOpen;
+      renderCalendarDaySheet();
+    };
+
     window.jumpToDayInHoy = function(isoDate) {
+      window.closeCalendarDaySheet();
       state.currentDate = isoDate;
       window.switchTab('hoy');
     };
+
+    function renderCalendarDaySheet() {
+      const overlay = document.getElementById('calendarDaySheetOverlay');
+      const inner = document.getElementById('calendarDaySheetInner');
+      if (!overlay || !inner) return;
+
+      if (!state.calendarSheetOpen) {
+        overlay.classList.add('hidden');
+        return;
+      }
+
+      const selIso = state.calendarSelectedDate || getLocalISODate();
+      const todayIso = getLocalISODate();
+      const isClosed = selIso < todayIso;
+      const selRec = state.days[selIso];
+      const selTotals = selRec ? calcDayTotals(selRec) : { p: 0, c: 0, g: 0, kcal: 0, extraKcal: 0 };
+      const hasLog = selTotals.kcal > 0;
+      const selPhase = selRec ? getPhaseById(selRec.phaseId) : getPhaseById(null);
+      const phaseCode = selPhase?.code || (selPhase?.name ? selPhase.name[0] : '—');
+      const dateTitle = formatCalendarSheetHeaderDate(selIso);
+      const isToday = selIso === todayIso;
+
+      let statusPillHtml = '<span class="px-2.5 py-0.5 rounded-full text-[11px] font-mono font-bold bg-white/10 text-slate-400 border border-white/10">Sin datos</span>';
+      let cardsSectionHtml = '';
+
+      if (hasLog) {
+        const unified = renderUnifiedMacroCardsHtml(selTotals, selPhase, isClosed);
+        const semK = unified.semK;
+        statusPillHtml = `<span class="px-2.5 py-0.5 rounded-full text-[11px] font-mono font-bold ${semK.badge}">${escapeHtml(semK.label)}</span>`;
+
+        const mealRows = MEAL_SLOTS.map(s => {
+          const list = selRec.meals?.[s.key] || [];
+          if (!list.length) return null;
+          let slotKcal = 0;
+          const names = list.map(i => {
+            const im = calcItemMacros(i);
+            slotKcal += im.kcal;
+            return i.isQuick ? `${escapeHtml(i.name)} (${im.kcal} kcal)` : `${escapeHtml(i.name)} (${i.grams}g)`;
+          }).join(' · ');
+          return { icon: s.icon, label: s.label, count: list.length, kcal: round0(slotKcal), names };
+        }).filter(Boolean);
+
+        const mealsSectionHtml = mealRows.length > 0 ? `
+          <div class="rounded-2xl bg-[#131931]/95 border border-white/[0.08] overflow-hidden">
+            <button type="button" onclick="window.toggleCalendarSheetMeals()" class="w-full px-3 py-2.5 flex items-center justify-between gap-2 text-left hover:bg-white/[0.03] transition">
+              <span class="text-xs font-bold text-slate-200 flex items-center gap-2">
+                <i class="fa-solid fa-utensils text-geaYellow text-[11px]"></i>
+                <span>Comidas del día (${mealRows.length})</span>
+              </span>
+              <i class="fa-solid fa-chevron-down text-[10px] text-slate-400 transition-transform ${state.calendarSheetMealsOpen ? 'rotate-180' : ''}"></i>
+            </button>
+            ${state.calendarSheetMealsOpen ? `
+              <div class="px-3 pb-2.5 pt-1 border-t border-white/[0.06] divide-y divide-white/[0.05]">
+                ${mealRows.map(mr => `
+                  <div class="py-1.5 text-[11.5px] leading-snug">
+                    <div class="flex items-center justify-between gap-2">
+                      <span class="font-bold text-geaYellow flex items-center gap-1.5">
+                        <i class="fa-solid ${mr.icon} text-[10px] opacity-85"></i>
+                        <span>${escapeHtml(mr.label)}</span>
+                      </span>
+                      <span class="font-mono text-[10.5px] text-slate-400 shrink-0">${mr.kcal} kcal</span>
+                    </div>
+                    <p class="text-slate-300 text-[11px] mt-0.5 leading-relaxed">${mr.names}</p>
+                  </div>
+                `).join('')}
+              </div>
+            ` : ''}
+          </div>
+        ` : '';
+
+        cardsSectionHtml = `
+          <div class="space-y-2.5">
+            ${unified.html}
+            ${mealsSectionHtml}
+          </div>
+        `;
+      } else {
+        cardsSectionHtml = `
+          <div class="p-5 rounded-2xl bg-[#131931]/95 border border-white/[0.08] text-center space-y-2.5">
+            <div class="w-10 h-10 rounded-2xl bg-white/[0.06] border border-white/10 text-slate-400 flex items-center justify-center mx-auto">
+              <i class="fa-solid fa-calendar-day text-sm"></i>
+            </div>
+            <div>
+              <p class="text-xs font-bold text-white">Sin comidas registradas en esta fecha</p>
+              <p class="text-[11px] text-slate-400 mt-0.5">Pulsa «Registrar» para anotar alimentos o platos en este día.</p>
+            </div>
+          </div>
+        `;
+      }
+
+      inner.innerHTML = `
+        <div class="pt-2.5 pb-2.5 px-4 border-b border-white/[0.08] shrink-0">
+          <div class="w-10 h-1 rounded-full bg-white/20 mx-auto mb-2.5"></div>
+          <div class="flex items-start justify-between gap-2">
+            <div class="min-w-0">
+              <div class="flex flex-wrap items-center gap-2">
+                <h3 class="font-extrabold text-base sm:text-lg text-white tracking-tight leading-none">${escapeHtml(dateTitle)}</h3>
+                ${isToday ? '<span class="px-1.5 py-0.5 rounded-md text-[9.5px] font-extrabold uppercase bg-geaYellow/20 text-geaYellow border border-geaYellow/35">Hoy</span>' : ''}
+                ${hasLog && selPhase ? `<span class="px-2 py-0.5 rounded-lg text-[11px] font-mono font-bold bg-[#193241] text-[#9FDAD8] border border-[#9FDAD8]/25">Fase ${escapeHtml(phaseCode)}</span>` : ''}
+              </div>
+              <p class="text-[11px] text-slate-400 mt-1.5 truncate">
+                Estado actual · Rango óptimo 95–105%
+              </p>
+            </div>
+
+            <div class="flex items-center gap-1.5 shrink-0">
+              ${statusPillHtml}
+              <button type="button" onclick="window.jumpToDayInHoy('${selIso}')" class="h-8 px-2.5 rounded-xl bg-geaYellow text-geaNavy font-extrabold text-[11.5px] flex items-center gap-1.5 shadow-sm shadow-geaYellow/15 active:scale-95 transition">
+                <i class="fa-solid ${hasLog ? 'fa-pen' : 'fa-plus'} text-[10px]"></i>
+                <span>${hasLog ? 'Editar' : 'Registrar'}</span>
+              </button>
+              <button type="button" onclick="window.closeCalendarDaySheet()" aria-label="Cerrar detalle del día" class="w-8 h-8 rounded-full bg-white/[0.08] hover:bg-white/15 text-slate-300 hover:text-white flex items-center justify-center active:scale-95 transition">
+                <i class="fa-solid fa-xmark text-sm"></i>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div class="p-4 overflow-y-auto space-y-2.5 min-h-0 flex-1">
+          ${cardsSectionHtml}
+        </div>
+
+        <div class="px-4 pt-2.5 border-t border-white/[0.08] grid grid-cols-2 gap-2.5 shrink-0">
+          <button type="button" onclick="window.stepCalendarSheetDay(-1)" class="py-2.5 px-3 rounded-2xl bg-[#131931] hover:bg-[#192242] border border-white/[0.10] text-xs font-bold text-slate-200 flex items-center justify-center gap-2 active:scale-[0.98] transition">
+            <i class="fa-solid fa-chevron-left text-[10px] text-slate-400"></i>
+            <span>Día anterior</span>
+          </button>
+          <button type="button" onclick="window.stepCalendarSheetDay(1)" class="py-2.5 px-3 rounded-2xl bg-[#131931] hover:bg-[#192242] border border-white/[0.10] text-xs font-bold text-slate-200 flex items-center justify-center gap-2 active:scale-[0.98] transition">
+            <span>Día siguiente</span>
+            <i class="fa-solid fa-chevron-right text-[10px] text-slate-400"></i>
+          </button>
+        </div>
+      `;
+
+      overlay.classList.remove('hidden');
+      document.body.classList.add('modal-open');
+    }
 
     function renderCalendario() {
       const monthDate = new Date(state.calendarYear, state.calendarMonth, 1);
@@ -8184,27 +8467,61 @@
       const monIso = getLocalISODate(monDt);
       const sunIso = getLocalISODate(sunDt);
 
+      const [ty, tm, td] = todayIso.split('-').map(Number);
+      const todayDt = new Date(ty, tm - 1, td);
+      const todayDow = (todayDt.getDay() + 6) % 7;
+      const currentWeekMonIso = getLocalISODate(new Date(ty, tm - 1, td - todayDow));
+
+      const weekRangeShort = `${String(monDt.getDate()).padStart(2, '0')}/${String(monDt.getMonth() + 1).padStart(2, '0')}–${String(sunDt.getDate()).padStart(2, '0')}/${String(sunDt.getMonth() + 1).padStart(2, '0')}`;
+      const weekSubEl = document.getElementById('calendarActiveWeekSubtitle');
+      if (weekSubEl) {
+        const isCurrentWeek = monIso === currentWeekMonIso;
+        weekSubEl.innerHTML = `
+          <span>Semana KPIs: <strong class="font-mono text-geaYellow font-semibold">${weekRangeShort}</strong></span>
+          ${!isCurrentWeek ? `<button type="button" onclick="window.goCalendarCurrentWeek()" class="px-1.5 py-0.5 rounded-md bg-geaYellow/15 border border-geaYellow/35 text-[9.5px] font-bold text-geaYellow hover:bg-geaYellow/25 active:scale-95">Ir a hoy</button>` : ''}
+        `;
+      }
+
       const weekEntries = closedEntries.filter(x => x.date >= monIso && x.date <= sunIso);
-      const avgWeekKcal = weekEntries.length
-        ? Math.round(weekEntries.reduce((s, x) => s + x.totals.kcal, 0) / weekEntries.length)
-        : 0;
+      const sumWeekKcal = weekEntries.reduce((s, x) => s + x.totals.kcal, 0);
+      const sumWeekTargetKcal = weekEntries.reduce((s, x) => s + (x.phase?.kcal || 0), 0);
+      const avgWeekKcal = weekEntries.length ? Math.round(sumWeekKcal / weekEntries.length) : 0;
+      const avgWeekTargetKcal = weekEntries.length ? (sumWeekTargetKcal / weekEntries.length) : 0;
+
+      // 2A - Color Media Semanal: Verde 95-105%, Amarillo 90-94.9% o 105.1-110%, Rojo <90% o >110%
+      let mediaColor = 'text-slate-400';
+      if (weekEntries.length > 0 && avgWeekTargetKcal > 0) {
+        const mediaPct = (avgWeekKcal / avgWeekTargetKcal) * 100;
+        if (mediaPct >= 95 && mediaPct <= 105) mediaColor = 'text-[#6CCFA0]';
+        else if (mediaPct >= 90 && mediaPct <= 110) mediaColor = 'text-[#F5B942]';
+        else mediaColor = 'text-[#E24F62]';
+      }
+
+      // 2A - Color Bolsa Semanal: Verde <=5% desvío neto, Amarillo <=10%, Rojo >10%
       const weekNetBag = weekEntries.reduce((s, x) => s + (x.totals.kcal - (x.phase?.kcal || 0)), 0);
       const bagSign = weekNetBag > 0 ? '+' : '';
-      const bagColor = !weekEntries.length
-        ? 'text-slate-400'
-        : Math.abs(weekNetBag) <= 350 * Math.max(1, weekEntries.length / 3)
-        ? 'text-geaGreen'
-        : weekNetBag > 0
-        ? 'text-geaAmber'
-        : 'text-sky-300';
-      const weekRangeShort = `${String(monDt.getDate()).padStart(2, '0')}/${String(monDt.getMonth() + 1).padStart(2, '0')}–${String(sunDt.getDate()).padStart(2, '0')}/${String(sunDt.getMonth() + 1).padStart(2, '0')}`;
+      let bagColor = 'text-slate-400';
+      if (weekEntries.length > 0 && sumWeekTargetKcal > 0) {
+        const bagDevPct = (Math.abs(weekNetBag) / sumWeekTargetKcal) * 100;
+        if (bagDevPct <= 5) bagColor = 'text-[#6CCFA0]';
+        else if (bagDevPct <= 10) bagColor = 'text-[#F5B942]';
+        else bagColor = 'text-[#E24F62]';
+      }
 
+      // 2A - Color Precisión 30 días: Verde >=75%, Amarillo 50-74%, Rojo <50%
       const greenDays30 = last30.filter(x => {
         const pctK = (x.totals.kcal / x.phase.kcal) * 100;
         const pctG = (x.totals.g / x.phase.g) * 100;
         return pctK >= 95 && pctK <= 105 && pctG <= 105;
       }).length;
       const greenRate = last30.length ? Math.round((greenDays30 / last30.length) * 100) : 0;
+      const precisionColor = !last30.length
+        ? 'text-slate-400'
+        : greenRate >= 75
+        ? 'text-[#6CCFA0]'
+        : greenRate >= 50
+        ? 'text-[#F5B942]'
+        : 'text-[#E24F62]';
 
       const phaseBreakdown = (state.phases.length ? state.phases : [])
         .map(ph => ({
@@ -8219,114 +8536,98 @@
       document.getElementById('calendarStatsPanel').innerHTML = `
         <div class="gea-card rounded-2xl p-2 sm:p-2.5 min-w-0">
           <div class="text-[9px] sm:text-[10px] uppercase tracking-tight font-bold text-slate-400 truncate">Media Semanal</div>
-          <div class="font-mono text-sm sm:text-base font-extrabold text-geaYellow mt-0.5 truncate">${avgWeekKcal || '—'} <span class="text-[10px] font-normal text-slate-300">kcal</span></div>
+          <div class="font-mono text-sm sm:text-base font-extrabold ${mediaColor} mt-0.5 truncate">${avgWeekKcal || '—'} <span class="text-[10px] font-normal text-slate-300">kcal</span></div>
           <div class="text-[10px] text-slate-400 mt-0.5 truncate">${weekEntries.length} de 7 días</div>
         </div>
         <div class="gea-card rounded-2xl p-2 sm:p-2.5 min-w-0">
           <div class="text-[9px] sm:text-[10px] uppercase tracking-tight font-bold text-slate-400 truncate">Bolsa Semanal</div>
           <div class="font-mono text-sm sm:text-base font-extrabold ${bagColor} mt-0.5 truncate">${weekEntries.length ? `${bagSign}${weekNetBag}` : '—'} <span class="text-[10px] font-normal text-slate-300">kcal</span></div>
-          <div class="text-[10px] text-slate-400 mt-0.5 truncate">${weekEntries.length ? (weekNetBag >= 0 ? 'Superávit neto' : 'Déficit neto') : 'Sin días cerrados'}</div>
+          <div class="text-[10px] text-slate-400 mt-0.5 truncate">${weekEntries.length ? (weekNetBag === 0 ? 'Equilibrio exacto' : weekNetBag > 0 ? 'Superávit neto' : 'Déficit neto') : 'Sin días cerrados'}</div>
         </div>
         <div class="gea-card rounded-2xl p-2 sm:p-2.5 min-w-0">
           <div class="text-[9px] sm:text-[10px] uppercase tracking-tight font-bold text-slate-400 truncate">Precisión 30 días</div>
-          <div class="font-mono text-sm sm:text-base font-extrabold text-geaGreen mt-0.5 truncate">${greenRate}% <span class="text-[10px] font-normal text-slate-300">ok</span></div>
+          <div class="font-mono text-sm sm:text-base font-extrabold ${precisionColor} mt-0.5 truncate">${last30.length ? `${greenRate}%` : '—'} <span class="text-[10px] font-normal text-slate-300">${last30.length ? 'ok' : ''}</span></div>
           <div class="text-[10px] font-mono text-slate-300 mt-0.5 truncate">${phaseBreakdown || `${last30.length}d`}</div>
         </div>
       `;
 
+      // Construir filas semanales (Lunes a Domingo) para remarcar la semana activa de los KPIs
       const firstDayWeek = (monthDate.getDay() + 6) % 7;
-      const daysInMonth = new Date(state.calendarYear, state.calendarMonth + 1, 0).getDate();
+      const lastDayMonthDt = new Date(state.calendarYear, state.calendarMonth + 1, 0);
+      let rowMondayDt = new Date(state.calendarYear, state.calendarMonth, 1 - firstDayWeek);
 
-      let cellsHtml = '';
-      for (let i = 0; i < firstDayWeek; i++) {
-        cellsHtml += `<div class="h-14 rounded-xl bg-white/[0.02]"></div>`;
-      }
+      let weeksHtml = '';
+      while (rowMondayDt <= lastDayMonthDt) {
+        const rowMonIso = getLocalISODate(rowMondayDt);
+        const isActiveKpiWeek = rowMonIso === monIso;
 
-      for (let day = 1; day <= daysInMonth; day++) {
-        const iso = `${state.calendarYear}-${String(state.calendarMonth + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
-        const rec = state.days[iso];
-        const totals = rec ? calcDayTotals(rec) : { kcal: 0, g: 0 };
-        const hasLog = totals.kcal > 0;
-        const ph = rec ? getPhaseById(rec.phaseId) : null;
-        const isSelected = iso === state.calendarSelectedDate;
+        let rowCellsHtml = '';
+        for (let i = 0; i < 7; i++) {
+          const cellDt = new Date(rowMondayDt.getFullYear(), rowMondayDt.getMonth(), rowMondayDt.getDate() + i);
+          if (cellDt.getMonth() !== state.calendarMonth) {
+            rowCellsHtml += `<div class="h-[3.35rem] rounded-xl ${isActiveKpiWeek ? 'bg-geaYellow/[0.04] border border-dashed border-geaYellow/20' : 'bg-white/[0.02]'}"></div>`;
+            continue;
+          }
 
-        let dotClass = 'bg-slate-600';
-        if (hasLog && ph) {
-          const semK = getGeaSemaphore(totals.kcal, ph.kcal, iso < getLocalISODate());
-          const overFat = totals.g > ph.g * 1.05;
-          dotClass = overFat || semK.status === 'red' ? 'bg-geaRed' : semK.status === 'green' ? 'bg-geaGreen' : 'bg-geaAmber';
+          const day = cellDt.getDate();
+          const iso = getLocalISODate(cellDt);
+          const rec = state.days[iso];
+          const totals = rec ? calcDayTotals(rec) : { kcal: 0, g: 0 };
+          const hasLog = totals.kcal > 0;
+          const ph = rec ? getPhaseById(rec.phaseId) : null;
+          const isSelected = iso === state.calendarSelectedDate;
+          const isTodayCell = iso === todayIso;
+
+          let dotClass = 'bg-slate-600';
+          if (hasLog && ph) {
+            const semK = getGeaSemaphore(totals.kcal, ph.kcal, iso < todayIso);
+            const overFat = totals.g > ph.g * 1.05;
+            dotClass = overFat || semK.status === 'red'
+              ? 'bg-[#E24F62]'
+              : semK.status === 'green'
+              ? 'bg-[#6CCFA0]'
+              : 'bg-[#F5B942]';
+          }
+
+          rowCellsHtml += `
+            <button type="button" onclick="window.selectCalendarDay('${iso}')" class="h-[3.35rem] rounded-xl p-1 flex flex-col justify-between items-center border transition active:scale-95 ${
+              isSelected
+                ? 'bg-geaYellow/20 border-geaYellow shadow-sm'
+                : hasLog
+                ? (isActiveKpiWeek ? 'bg-[#081533]/95 border-geaYellow/30 hover:border-geaYellow/60' : 'bg-[#040B1A]/90 border-white/[0.12] hover:border-geaYellow/40')
+                : (isActiveKpiWeek ? 'bg-[#081533]/55 border-geaYellow/15 text-slate-400 hover:border-geaYellow/40' : 'bg-[#040B1A]/35 border-white/[0.04] text-slate-500 hover:border-white/15')
+            }">
+              <div class="w-full flex items-center justify-between px-0.5">
+                <span class="text-xs font-bold ${isSelected ? 'text-geaYellow' : isTodayCell ? 'text-sky-300 underline decoration-sky-400/60 underline-offset-2' : 'text-white'}">${day}</span>
+                ${hasLog && ph ? `<span class="text-[9.5px] font-mono font-semibold px-1 rounded bg-white/10 text-geaYellow">${escapeHtml(ph.code || ph.name[0])}</span>` : ''}
+              </div>
+              ${hasLog ? `
+                <div class="flex items-center gap-1">
+                  <span class="w-1.5 h-1.5 rounded-full shrink-0 ${dotClass}"></span>
+                  <span class="text-[10px] font-mono text-slate-200 tracking-tighter">${totals.kcal}</span>
+                </div>
+              ` : `<span class="text-[10px] text-slate-600">—</span>`}
+            </button>
+          `;
         }
 
-        cellsHtml += `
-          <button onclick="window.selectCalendarDay('${iso}')" class="h-[3.35rem] rounded-xl p-1 flex flex-col justify-between items-center border transition ${
-            isSelected
-              ? 'bg-geaYellow/20 border-geaYellow shadow-sm'
-              : hasLog
-              ? 'bg-[#040B1A]/90 border-white/[0.12] hover:border-geaYellow/40'
-              : 'bg-[#040B1A]/35 border-white/[0.04] text-slate-500'
+        weeksHtml += `
+          <div class="grid grid-cols-7 gap-1 transition-all ${
+            isActiveKpiWeek
+              ? 'p-1 -mx-1 rounded-2xl bg-geaYellow/[0.07] border border-geaYellow/45 shadow-[0_0_16px_-4px_rgba(255,209,0,0.28)]'
+              : ''
           }">
-            <div class="w-full flex items-center justify-between px-0.5">
-              <span class="text-xs font-bold ${isSelected ? 'text-geaYellow' : 'text-white'}">${day}</span>
-              ${hasLog && ph ? `<span class="text-[9.5px] font-mono font-semibold px-1 rounded bg-white/10 text-geaYellow">${escapeHtml(ph.code || ph.name[0])}</span>` : ''}
-            </div>
-            ${hasLog ? `
-              <div class="flex items-center gap-1">
-                <span class="w-1.5 h-1.5 rounded-full shrink-0 ${dotClass}"></span>
-                <span class="text-[10px] font-mono text-slate-200 tracking-tighter">${totals.kcal}</span>
-              </div>
-            ` : `<span class="text-[10px] text-slate-600">—</span>`}
-          </button>
+            ${rowCellsHtml}
+          </div>
         `;
+
+        rowMondayDt = new Date(rowMondayDt.getFullYear(), rowMondayDt.getMonth(), rowMondayDt.getDate() + 7);
       }
 
-      document.getElementById('calendarGrid').innerHTML = cellsHtml;
+      document.getElementById('calendarGrid').innerHTML = weeksHtml;
 
-      const selIso = state.calendarSelectedDate;
-      const selRec = state.days[selIso];
-      const selTotals = selRec ? calcDayTotals(selRec) : { p: 0, c: 0, g: 0, kcal: 0 };
-      const selPhase = selRec ? getPhaseById(selRec.phaseId) : getPhaseById(null);
-
-      const detailEl = document.getElementById('calendarSelectedDayDetail');
-      if (!selRec || selTotals.kcal === 0) {
-        detailEl.innerHTML = `
-          <div class="flex items-center justify-between">
-            <div>
-              <h4 class="font-bold text-sm text-white capitalize">${formatSpanishDateLabel(selIso)}</h4>
-              <p class="text-xs text-slate-400 mt-0.5">Sin comidas apuntadas en esta fecha.</p>
-            </div>
-            <button onclick="window.jumpToDayInHoy('${selIso}')" class="px-3.5 py-2 rounded-xl bg-geaYellow text-geaNavy font-extrabold text-xs flex items-center gap-1.5 shrink-0 active:scale-95">
-              <i class="fa-solid fa-plus text-[11px]"></i>
-              <span>Registrar día</span>
-            </button>
-          </div>
-        `;
-      } else {
-        const mealSummaries = MEAL_SLOTS.map(s => {
-          const list = selRec.meals[s.key] || [];
-          if (!list.length) return '';
-          const names = list.map(i => i.isQuick ? `${escapeHtml(i.name)} (${calcItemMacros(i).kcal} kcal)` : `${escapeHtml(i.name)} (${i.grams}g)`).join(', ');
-          return `<div class="text-xs"><span class="text-geaYellow font-semibold">${s.label}:</span> <span class="text-slate-300">${names}</span></div>`;
-        }).filter(Boolean).join('');
-
-        detailEl.innerHTML = `
-          <div class="flex items-center justify-between border-b border-white/10 pb-2.5">
-            <div>
-              <h4 class="font-extrabold text-sm text-white capitalize">${formatSpanishDateLabel(selIso)}</h4>
-              <span class="text-[11px] text-geaYellow font-mono">${escapeHtml(selPhase.name)}</span>
-            </div>
-            <button onclick="window.jumpToDayInHoy('${selIso}')" class="px-3 py-2 rounded-xl bg-geaYellow text-geaNavy font-extrabold text-xs flex items-center gap-1.5 shrink-0 active:scale-95">
-              <i class="fa-solid fa-pen text-[11px]"></i>
-              <span>Editar día</span>
-            </button>
-          </div>
-          <div class="grid grid-cols-4 gap-2 text-center font-mono text-xs bg-[#040B1A] p-2.5 rounded-xl border border-white/10">
-            <div><div class="text-[10px] text-slate-400">P</div><div class="font-bold text-white">${selTotals.p}g</div></div>
-            <div><div class="text-[10px] text-slate-400">C</div><div class="font-bold text-white">${selTotals.c}g</div></div>
-            <div><div class="text-[10px] text-slate-400">G</div><div class="font-bold text-white">${selTotals.g}g</div></div>
-            <div><div class="text-[10px] text-slate-400">Kcal</div><div class="font-bold text-geaYellow">${selTotals.kcal}</div></div>
-          </div>
-          <div class="space-y-1.5">${mealSummaries}</div>
-        `;
+      if (state.calendarSheetOpen) {
+        renderCalendarDaySheet();
       }
     }
 
