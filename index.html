@@ -544,23 +544,10 @@
             <div id="calendarGrid" class="relative space-y-1.5"></div>
           </div>
 
-          <div class="mt-2.5 pt-2.5 border-t border-white/10 space-y-1.5 text-[10px] text-slate-300">
-            <div class="flex flex-wrap items-center justify-center gap-x-3 gap-y-1">
-              <span class="flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-[#6CCFA0] shrink-0"></span> En rango (95–105%)</span>
-              <span class="flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-[#F5B942] shrink-0"></span> Bajo (&lt;95%)</span>
-              <span class="flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-[#E24F62] shrink-0"></span> Excedido (&gt;105% / G)</span>
-            </div>
-            <div class="flex flex-wrap items-center justify-center gap-x-3.5 gap-y-1 text-slate-400">
-              <span class="flex items-center gap-1.5">
-                <span class="inline-flex items-center gap-[1.5px] shrink-0">
-                  <span class="w-[2.5px] h-2.5 rounded-full bg-[#6CCFA0]"></span>
-                  <span class="w-[2.5px] h-2.5 rounded-full bg-[#F5B942]"></span>
-                  <span class="w-[2.5px] h-2.5 rounded-full bg-[#E24F62]"></span>
-                </span>
-                <span>Barra izq.: resumen semana</span>
-              </span>
-              <span class="flex items-center gap-1"><span class="w-2.5 h-2 rounded-sm border border-geaYellow/65 bg-geaYellow/15 shrink-0"></span> Semana seleccionada</span>
-            </div>
+          <div class="flex flex-wrap items-center justify-center gap-x-3.5 gap-y-1 mt-2.5 pt-2.5 border-t border-white/10 text-[10px] text-slate-300">
+            <span class="flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-[#F5B942] shrink-0"></span> Bajo (&lt;95%)</span>
+            <span class="flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-[#6CCFA0] shrink-0"></span> En rango (95–105%)</span>
+            <span class="flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-[#E24F62] shrink-0"></span> Excedido (&gt;105%)</span>
           </div>
         </div>
       </section>
@@ -1250,7 +1237,7 @@
         return { pct: round1(pct), dispPct, color: 'text-[#6CCFA0]', bg: 'bg-[#6CCFA0]', badge: 'bg-[#6CCFA0]/15 text-[#6CCFA0] border border-[#6CCFA0]/40', status: 'green', label: 'En rango' };
       }
       if (pct > 105) {
-        return { pct: round1(pct), dispPct, color: 'text-[#ED8BA2]', bg: 'bg-[#E24F62]', badge: 'bg-[#E24F62]/15 text-[#ED8BA2] border border-[#E24F62]/40', status: 'red', label: 'Excedido' };
+        return { pct: round1(pct), dispPct, color: 'text-[#ED8BA2]', bg: 'bg-[#E24F62]', badge: 'bg-[#E24F62]/15 text-[#ED8BA2] border border-[#E24F62]/40', status: 'red', label: 'Exceso Kcal' };
       }
       return {
         pct: round1(pct),
@@ -1259,7 +1246,7 @@
         bg: 'bg-[#F5B942]',
         badge: 'bg-[#F5B942]/15 text-[#F5B942] border border-[#F5B942]/40',
         status: 'amber',
-        label: isClosed ? 'Bajo rango' : 'En curso'
+        label: isClosed ? 'Bajo en Kcal' : 'En curso'
       };
     }
 
@@ -1268,7 +1255,7 @@
       return getGeaSemaphore(val, target, isClosed);
     }
 
-    // Estado combinado del día (conecta 100% el punto del Calendario con la píldora de Hoy y de la Ficha diaria)
+    // Estado combinado del día (explica con claridad si el exceso es de Grasas, de Kcal o de ambas)
     function getDayCombinedStatus(totals, phase, isClosed = false) {
       const kcalVal = round0(totals?.kcal || 0);
       const kcalTarget = round0(phase?.kcal || 0);
@@ -1276,49 +1263,58 @@
       const fatTarget = Number(phase?.g || 0);
 
       const semK = getGeaSemaphore(kcalVal, kcalTarget, isClosed);
+      const overKcal = semK.pct > 105;
       const overFat = fatTarget > 0 && fatVal > fatTarget * 1.05;
+      const redBadge = 'bg-[#E24F62]/15 text-[#ED8BA2] border border-[#E24F62]/45';
+
+      if (overKcal && overFat) {
+        return {
+          dotClass: 'bg-[#E24F62]',
+          badgeClass: redBadge,
+          label: 'Exceso Kcal y Grasas',
+          hasDotInPill: false,
+          status: 'red',
+          overFat: true,
+          semK
+        };
+      }
+
+      if (overKcal) {
+        return {
+          dotClass: 'bg-[#E24F62]',
+          badgeClass: redBadge,
+          label: 'Exceso Kcal',
+          hasDotInPill: false,
+          status: 'red',
+          overFat: false,
+          semK
+        };
+      }
 
       if (overFat) {
         if (!isClosed && semK.pct < 95) {
           return {
             dotClass: 'bg-[#E24F62]',
-            badgeClass: 'bg-[#E24F62]/15 text-[#ED8BA2] border border-[#E24F62]/45',
-            label: 'En curso · Exceso G',
+            badgeClass: redBadge,
+            label: 'En curso · Exceso Grasas',
             hasDotInPill: true,
             status: 'red',
             overFat: true,
             semK
           };
         }
-        if (semK.pct >= 95 && semK.pct <= 105) {
-          return {
-            dotClass: 'bg-[#E24F62]',
-            badgeClass: 'bg-[#E24F62]/15 text-[#ED8BA2] border border-[#E24F62]/45',
-            label: 'Exceso G',
-            hasDotInPill: false,
-            status: 'red',
-            overFat: true,
-            semK
-          };
-        }
-        if (isClosed && semK.pct < 95) {
-          return {
-            dotClass: 'bg-[#E24F62]',
-            badgeClass: 'bg-[#E24F62]/15 text-[#ED8BA2] border border-[#E24F62]/45',
-            label: 'Bajo rango · Exceso G',
-            hasDotInPill: true,
-            status: 'red',
-            overFat: true,
-            semK
-          };
-        }
+        return {
+          dotClass: 'bg-[#E24F62]',
+          badgeClass: redBadge,
+          label: 'Exceso Grasas',
+          hasDotInPill: false,
+          status: 'red',
+          overFat: true,
+          semK
+        };
       }
 
-      const dotClass = semK.status === 'red'
-        ? 'bg-[#E24F62]'
-        : semK.status === 'green'
-        ? 'bg-[#6CCFA0]'
-        : 'bg-[#F5B942]';
+      const dotClass = semK.status === 'green' ? 'bg-[#6CCFA0]' : 'bg-[#F5B942]';
 
       return {
         dotClass,
@@ -1326,7 +1322,7 @@
         label: semK.label,
         hasDotInPill: false,
         status: semK.status,
-        overFat,
+        overFat: false,
         semK
       };
     }
@@ -2969,13 +2965,20 @@
 
 
 
-      const isClosedHoy = state.currentDate < getLocalISODate() && totals.kcal > 0;
+      const todayIsoHoy = getLocalISODate();
+      const isClosedHoy = state.currentDate < todayIsoHoy && totals.kcal > 0;
       const unified = renderUnifiedMacroCardsHtml(totals, phase, isClosedHoy);
       const combHoy = unified.combined;
+      const isEmptyNonToday = totals.kcal === 0 && state.currentDate !== todayIsoHoy;
 
       const globalBadge = document.getElementById('globalSuccessBadge');
-      globalBadge.className = `px-2.5 py-0.5 rounded-full text-[11px] font-mono font-bold shrink-0 inline-flex items-center gap-1.5 ${combHoy.badgeClass}`;
-      globalBadge.innerHTML = `${combHoy.hasDotInPill ? '<span class="w-1.5 h-1.5 rounded-full bg-[#E24F62] shrink-0"></span>' : ''}<span>${escapeHtml(combHoy.label)}</span>`;
+      if (isEmptyNonToday) {
+        globalBadge.className = 'px-2.5 py-0.5 rounded-full text-[11px] font-bold shrink-0 whitespace-nowrap bg-white/10 text-slate-400 border border-white/10';
+        globalBadge.textContent = 'Sin datos';
+      } else {
+        globalBadge.className = `px-2.5 py-0.5 rounded-full text-[11px] font-bold shrink-0 whitespace-nowrap inline-flex items-center gap-1.5 ${combHoy.badgeClass}`;
+        globalBadge.innerHTML = `${combHoy.hasDotInPill ? '<span class="w-1.5 h-1.5 rounded-full bg-[#E24F62] shrink-0"></span>' : ''}<span>${escapeHtml(combHoy.label)}</span>`;
+      }
 
       document.getElementById('macroCardsGrid').innerHTML = unified.html;
 
@@ -8886,13 +8889,13 @@
       );
       const dimNextDayBtn = selIso >= todayIso && !hasFutureLoggedDays;
 
-      let statusPillHtml = '<span class="px-2.5 py-0.5 rounded-full text-[11px] font-mono font-bold bg-white/10 text-slate-400 border border-white/10">Sin datos</span>';
+      let statusPillHtml = '<span class="px-2 py-0.5 rounded-full text-[10.5px] sm:text-[11px] font-bold whitespace-nowrap bg-white/10 text-slate-400 border border-white/10">Sin datos</span>';
       let cardsSectionHtml = '';
 
       if (hasLog) {
         const unified = renderUnifiedMacroCardsHtml(selTotals, selPhase, isClosed);
         const comb = unified.combined;
-        statusPillHtml = `<span class="px-2.5 py-0.5 rounded-full text-[11px] font-mono font-bold inline-flex items-center gap-1.5 ${comb.badgeClass}">${comb.hasDotInPill ? '<span class="w-1.5 h-1.5 rounded-full bg-[#E24F62] shrink-0"></span>' : ''}<span>${escapeHtml(comb.label)}</span></span>`;
+        statusPillHtml = `<span class="px-2 py-0.5 rounded-full text-[10.5px] sm:text-[11px] font-bold whitespace-nowrap inline-flex items-center gap-1.5 ${comb.badgeClass}">${comb.hasDotInPill ? '<span class="w-1.5 h-1.5 rounded-full bg-[#E24F62] shrink-0"></span>' : ''}<span>${escapeHtml(comb.label)}</span></span>`;
 
         const mealRows = MEAL_SLOTS.map(s => {
           const list = selRec.meals?.[s.key] || [];
