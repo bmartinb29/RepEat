@@ -179,14 +179,41 @@
       to { opacity: 1; transform: translateY(0); }
     }
     .animate-view { animation: fadeSlide 0.18s ease-out; }
-    @keyframes sheetSlideUp {
-      from { opacity: 0; transform: translateY(36px); }
-      to { opacity: 1; transform: translateY(0); }
+    #calendarDaySheetOverlay {
+      opacity: 0;
+      pointer-events: none;
+      background-color: rgba(0, 0, 0, 0.76);
+      transition: opacity 0.28s ease, background-color 0.2s ease;
     }
-    .animate-sheet-up { animation: sheetSlideUp 0.22s cubic-bezier(0.16, 1, 0.3, 1); }
+    #calendarDaySheetOverlay.sheet-visible {
+      opacity: 1;
+      pointer-events: auto;
+    }
     #calendarDaySheetContent {
-      max-height: calc(var(--visual-viewport-height, 100dvh) - var(--safe-top) - 24px);
+      max-height: calc(var(--visual-viewport-height, 100dvh) - var(--safe-top) - 18px);
       padding-bottom: max(14px, var(--safe-bottom));
+      transform: translate3d(0, 100%, 0);
+      transition: transform 0.32s cubic-bezier(0.32, 0.72, 0, 1);
+      will-change: transform;
+      touch-action: pan-y;
+    }
+    #calendarDaySheetOverlay.sheet-visible #calendarDaySheetContent {
+      transform: translate3d(0, 0, 0);
+    }
+    #calendarDaySheetContent.sheet-dragging {
+      transition: none !important;
+    }
+    #calendarScrollViewport {
+      -webkit-overflow-scrolling: touch;
+      overscroll-behavior-y: contain;
+      mask-image: linear-gradient(to bottom, transparent 0px, black 8px, black calc(100% - 10px), transparent 100%);
+      -webkit-mask-image: linear-gradient(to bottom, transparent 0px, black 8px, black calc(100% - 10px), transparent 100%);
+    }
+    .cal-day-cell {
+      transition: opacity 0.18s ease, border-color 0.15s ease, background-color 0.15s ease, transform 0.1s ease;
+    }
+    .cal-day-cell.cal-outside-month {
+      opacity: 0.42;
     }
     #pullRefreshIndicator {
       top: calc(var(--safe-top) + 4px);
@@ -374,11 +401,8 @@
         <!-- PANEL ESTADO ACTUAL DE MACROS Y CALORÍAS -->
         <div class="gea-card rounded-2xl p-3 space-y-2.5">
           <div class="flex items-center justify-between gap-2">
-            <div>
-              <h2 class="text-[11.5px] uppercase tracking-wider font-extrabold text-slate-100">Estado actual</h2>
-              <p class="text-[11px] text-slate-400">Rango óptimo: <span class="text-[#6CCFA0] font-semibold">95% – 105%</span></p>
-            </div>
-            <div id="globalSuccessBadge" class="px-2.5 py-1 rounded-xl text-[11.5px] font-mono font-bold shrink-0"></div>
+            <h2 class="text-[11.5px] uppercase tracking-wider font-extrabold text-slate-100">Estado actual</h2>
+            <div id="globalSuccessBadge" class="px-2.5 py-0.5 rounded-full text-[11px] font-mono font-bold shrink-0"></div>
           </div>
 
           <div id="macroCardsGrid" class="space-y-2"></div>
@@ -486,26 +510,34 @@
         <div id="calendarStatsPanel" class="grid grid-cols-3 gap-1.5 sm:gap-2"></div>
 
         <div class="gea-card rounded-2xl p-2.5 sm:p-3.5">
-          <div class="flex items-center justify-between mb-2.5">
-            <button onclick="window.changeCalendarMonth(-1)" class="w-9 h-9 rounded-xl bg-white/5 hover:bg-white/10 text-geaYellow flex items-center justify-center active:scale-95">
-              <i class="fa-solid fa-chevron-left"></i>
-            </button>
-            <div class="text-center min-w-0 px-1">
-              <h3 id="calendarMonthTitle" class="font-extrabold text-sm sm:text-base text-white"></h3>
-              <div id="calendarActiveWeekSubtitle" class="text-[10.5px] text-slate-400 mt-0.5 flex items-center justify-center gap-1.5"></div>
+          <div class="grid grid-cols-[3.25rem_1fr_3.25rem] items-center mb-2.5">
+            <div aria-hidden="true"></div>
+            <div class="flex items-center justify-center gap-1.5 min-w-0">
+              <button type="button" onclick="window.changeCalendarMonth(-1)" aria-label="Mes anterior" class="w-8 h-8 rounded-xl bg-white/[0.05] hover:bg-white/10 text-geaYellow flex items-center justify-center shrink-0 active:scale-95 transition">
+                <i class="fa-solid fa-chevron-left text-xs"></i>
+              </button>
+              <h3 id="calendarMonthTitle" class="font-extrabold text-sm sm:text-base text-white text-center whitespace-nowrap min-w-[7.75rem]"></h3>
+              <button type="button" onclick="window.changeCalendarMonth(1)" aria-label="Mes siguiente" class="w-8 h-8 rounded-xl bg-white/[0.05] hover:bg-white/10 text-geaYellow flex items-center justify-center shrink-0 active:scale-95 transition">
+                <i class="fa-solid fa-chevron-right text-xs"></i>
+              </button>
             </div>
-            <button onclick="window.changeCalendarMonth(1)" class="w-9 h-9 rounded-xl bg-white/5 hover:bg-white/10 text-geaYellow flex items-center justify-center active:scale-95">
-              <i class="fa-solid fa-chevron-right"></i>
-            </button>
+            <div class="flex justify-end">
+              <button id="calendarGoTodayBtn" type="button" onclick="window.goCalendarCurrentWeek()" class="px-2.5 py-1 rounded-lg bg-white/[0.07] hover:bg-white/15 border border-white/15 text-[11px] font-bold text-slate-200 active:scale-95 transition">
+                Hoy
+              </button>
+            </div>
           </div>
 
-          <div class="grid grid-cols-7 gap-1 text-center text-[10px] font-bold text-slate-400 mb-1.5">
+          <div class="grid grid-cols-[1.125rem_repeat(7,minmax(0,1fr))] gap-1 text-center text-[10px] font-bold text-slate-400 mb-1.5">
+            <div aria-hidden="true"></div>
             <div>LUN</div><div>MAR</div><div>MIÉ</div><div>JUE</div><div>VIE</div><div>SÁB</div><div>DOM</div>
           </div>
 
-          <div id="calendarGrid" class="space-y-1.5"></div>
+          <div id="calendarScrollViewport" data-scroll-area="calendar-weeks" class="h-[21.25rem] sm:h-[23rem] overflow-y-auto overflow-x-hidden no-scrollbar px-1.5 -mx-1.5 py-1.5">
+            <div id="calendarGrid" class="space-y-1.5"></div>
+          </div>
 
-          <div class="flex flex-wrap items-center justify-center gap-3 mt-3 pt-2.5 border-t border-white/10 text-[10px] text-slate-300">
+          <div class="flex flex-wrap items-center justify-center gap-x-3 gap-y-1 mt-2.5 pt-2.5 border-t border-white/10 text-[10px] text-slate-300">
             <span class="flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-[#6CCFA0]"></span> En rango (95-105%)</span>
             <span class="flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-[#F5B942]"></span> En curso (&lt;95%)</span>
             <span class="flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-[#E24F62]"></span> Excedido (&gt;105% / G)</span>
@@ -717,8 +749,8 @@
     </nav>
 
     <!-- MODAL INFERIOR (BOTTOM SHEET) DE AUDITORÍA DE DÍA EN CALENDARIO -->
-    <div id="calendarDaySheetOverlay" class="fixed inset-0 z-[52] hidden bg-black/75 backdrop-blur-[2px] flex items-end sm:items-center justify-center sm:px-4">
-      <div id="calendarDaySheetContent" class="w-full max-w-xl bg-[#0E142A] border-t sm:border border-white/[0.12] rounded-t-[28px] sm:rounded-3xl flex flex-col overflow-hidden shadow-2xl animate-sheet-up">
+    <div id="calendarDaySheetOverlay" class="fixed inset-0 z-[52] hidden backdrop-blur-[2px] flex items-end justify-center sm:px-4">
+      <div id="calendarDaySheetContent" class="w-full max-w-xl bg-[#0E142A] border-t sm:border border-white/[0.12] rounded-t-[28px] sm:rounded-b-3xl sm:mb-3 flex flex-col overflow-hidden shadow-2xl">
         <div id="calendarDaySheetInner" class="flex flex-col min-h-0 flex-1 overflow-hidden"></div>
       </div>
     </div>
@@ -993,8 +1025,12 @@
       calendarYear: new Date().getFullYear(),
       calendarMonth: new Date().getMonth(),
       calendarSelectedDate: getLocalISODate(),
+      calendarWeekMonIso: '',
+      calendarRangeStartMonIso: '',
+      calendarRangeEndMonIso: '',
+      calendarNeedsInitialScroll: true,
       calendarSheetOpen: false,
-      calendarSheetMealsOpen: true,
+      calendarSheetMealsOpen: false,
       supplementsOpen: false,
       collapsedMeals: {
         desayuno: true,
@@ -1042,7 +1078,12 @@
       state.weightPlan = null;
       state.roadmap = [];
       state.days = {};
+      state.calendarWeekMonIso = '';
+      state.calendarRangeStartMonIso = '';
+      state.calendarRangeEndMonIso = '';
+      state.calendarNeedsInitialScroll = true;
       state.calendarSheetOpen = false;
+      state.calendarSheetMealsOpen = false;
     }
 
     function getEffectiveBasicFoods(includeHidden = false) {
@@ -1280,7 +1321,7 @@
 
       if (diff === 0) {
         return isHero
-          ? `<span class="text-[#6CCFA0] font-semibold">Objetivo clavado (0 ${unit})</span>`
+          ? `<span class="text-[#6CCFA0] font-semibold">Objetivo clavado</span>`
           : `<span class="text-[#6CCFA0] font-semibold">Clavado · 0 ${unit}</span>`;
       }
 
@@ -1294,14 +1335,10 @@
 
       const excess = Math.abs(diff);
       if (rawPct <= 105) {
-        return isHero
-          ? `<span class="text-[#E6C875] font-medium">+${excess} ${unit} dentro del margen</span>`
-          : `<span class="text-[#E6C875] font-medium">Exceso ${excess} ${unit}</span>`;
+        return `<span class="text-[#E6C875] font-medium">Exceso ${excess} ${unit}</span>`;
       }
 
-      return isHero
-        ? `<span class="text-[#ED8BA2] font-semibold">Exceso: ${excess} ${unit}</span>`
-        : `<span class="text-[#ED8BA2] font-semibold">Exceso ${excess} ${unit}</span>`;
+      return `<span class="text-[#ED8BA2] font-semibold">Exceso ${excess} ${unit}</span>`;
     }
 
     function renderUnifiedMacroCardsHtml(totals, phase, isClosed = false) {
@@ -1336,10 +1373,10 @@
             <span class="font-mono font-extrabold ${themeK.pctColor}">${semK.dispPct}%</span>
           </div>
           <div class="mt-1.5 flex items-baseline justify-between gap-2">
-            <div class="font-mono text-2xl sm:text-[25px] font-extrabold text-white leading-tight">
+            <div class="font-mono text-[22px] sm:text-[25px] font-extrabold text-white leading-tight whitespace-nowrap shrink-0">
               ${dispKcal}<span class="text-xs sm:text-sm text-slate-400 font-normal"> / ${targetKcal} kcal</span>
             </div>
-            <div class="text-[11px] font-mono text-right truncate">
+            <div class="text-[11px] font-mono text-right whitespace-nowrap shrink-0">
               ${renderMacroDeltaFooterHtml(dispKcal, targetKcal, 'kcal', true, false)}
             </div>
           </div>
@@ -2505,6 +2542,7 @@
         !currentUser ||
         pullRefreshRunning ||
         window.scrollY > 0 ||
+        event.target?.closest?.('#calendarScrollViewport') ||
         (innerScroll && innerScroll.scrollTop > 0) ||
         !document.getElementById('modalOverlay').classList.contains('hidden') ||
         !document.getElementById('subModalOverlay').classList.contains('hidden') ||
@@ -2547,7 +2585,7 @@
 
     window.switchTab = function(tabId) {
       if (state.calendarSheetOpen && tabId !== 'calendario') {
-        window.closeCalendarDaySheet();
+        window.closeCalendarDaySheet(true);
       }
       state.activeTab = tabId;
       ['hoy', 'despensa', 'calendario', 'peso', 'perfil'].forEach(t => {
@@ -2849,8 +2887,8 @@
       const semK = unified.semK;
 
       const globalBadge = document.getElementById('globalSuccessBadge');
-      globalBadge.className = `px-2.5 py-1 rounded-xl text-xs font-mono font-bold ${semK.badge}`;
-      globalBadge.innerHTML = `${semK.dispPct}% kcal · ${semK.label}`;
+      globalBadge.className = `px-2.5 py-0.5 rounded-full text-[11px] font-mono font-bold shrink-0 ${semK.badge}`;
+      globalBadge.textContent = semK.label;
 
       document.getElementById('macroCardsGrid').innerHTML = unified.html;
 
@@ -8230,8 +8268,27 @@
     };
 
     // =========================================================
-    // 7. VISTA 3: CALENDARIO MENSUAL
+    // 7. VISTA 3: CALENDARIO INTERACTIVO (SCROLL CONTINUO + SEMÁFORO SEMANAL + BOTTOM SHEET)
     // =========================================================
+
+    function getMondayIsoFromIso(isoDate) {
+      const [y, m, d] = String(isoDate || getLocalISODate()).split('-').map(Number);
+      const dt = new Date(y, m - 1, d);
+      const dow = (dt.getDay() + 6) % 7; // 0 = Lun .. 6 = Dom
+      return getLocalISODate(new Date(y, m - 1, d - dow));
+    }
+
+    function addDaysToIso(isoDate, deltaDays) {
+      const [y, m, d] = isoDate.split('-').map(Number);
+      const dt = new Date(y, m - 1, d + deltaDays);
+      return getLocalISODate(dt);
+    }
+
+    function formatCalendarMonthYearTitle(year, monthIndex) {
+      const dt = new Date(year, monthIndex, 1);
+      const raw = dt.toLocaleDateString('es-ES', { month: 'long' });
+      return `${raw.charAt(0).toUpperCase() + raw.slice(1)} ${year}`;
+    }
 
     function formatCalendarSheetHeaderDate(isoDate) {
       const [y, m, d] = isoDate.split('-').map(Number);
@@ -8242,56 +8299,202 @@
       return y !== new Date().getFullYear() ? `${base} ${String(y).slice(-2)}` : base;
     }
 
+    function ensureCalendarWeeksRange(anchorMonIso = null) {
+      const todayMon = getMondayIsoFromIso(getLocalISODate());
+      if (!state.calendarWeekMonIso) {
+        state.calendarWeekMonIso = todayMon;
+      }
+      if (!state.calendarRangeStartMonIso || !state.calendarRangeEndMonIso) {
+        let minMon = addDaysToIso(todayMon, -45 * 7);
+        const loggedDates = Object.keys(state.days || {}).sort();
+        if (loggedDates.length > 0) {
+          const earliestMon = addDaysToIso(getMondayIsoFromIso(loggedDates[0]), -6 * 7);
+          if (earliestMon < minMon) minMon = earliestMon;
+        }
+        state.calendarRangeStartMonIso = minMon;
+        state.calendarRangeEndMonIso = addDaysToIso(todayMon, 26 * 7);
+      }
+      if (anchorMonIso) {
+        if (anchorMonIso < addDaysToIso(state.calendarRangeStartMonIso, 4 * 7)) {
+          state.calendarRangeStartMonIso = addDaysToIso(anchorMonIso, -20 * 7);
+        }
+        if (anchorMonIso > addDaysToIso(state.calendarRangeEndMonIso, -4 * 7)) {
+          state.calendarRangeEndMonIso = addDaysToIso(anchorMonIso, 20 * 7);
+        }
+      }
+    }
+
+    function applyCalendarFocalMonthUI(year, monthIndex) {
+      state.calendarYear = year;
+      state.calendarMonth = monthIndex;
+      const ymStr = `${year}-${String(monthIndex + 1).padStart(2, '0')}`;
+
+      const titleEl = document.getElementById('calendarMonthTitle');
+      if (titleEl) {
+        titleEl.textContent = formatCalendarMonthYearTitle(year, monthIndex);
+      }
+
+      const now = new Date();
+      const todayMon = getMondayIsoFromIso(getLocalISODate(now));
+      const isAtToday = year === now.getFullYear() && monthIndex === now.getMonth() && state.calendarWeekMonIso === todayMon;
+      const todayBtn = document.getElementById('calendarGoTodayBtn');
+      if (todayBtn) {
+        todayBtn.className = isAtToday
+          ? 'px-2.5 py-1 rounded-lg bg-white/[0.04] border border-white/10 text-[11px] font-semibold text-slate-400 active:scale-95 transition'
+          : 'px-2.5 py-1 rounded-lg bg-geaYellow/15 hover:bg-geaYellow/25 border border-geaYellow/40 text-[11px] font-extrabold text-geaYellow active:scale-95 transition';
+      }
+
+      const gridEl = document.getElementById('calendarGrid');
+      if (gridEl) {
+        gridEl.querySelectorAll('[data-cell-ym]').forEach(cell => {
+          cell.classList.toggle('cal-outside-month', cell.getAttribute('data-cell-ym') !== ymStr);
+        });
+      }
+    }
+
+    function scrollCalendarToWeekMonday(targetMonIso, align = 'center', smooth = true) {
+      const viewport = document.getElementById('calendarScrollViewport');
+      if (!viewport) return;
+      const rowEl = viewport.querySelector(`[data-week-mon="${targetMonIso}"]`);
+      if (!rowEl) return;
+      let targetTop = rowEl.offsetTop - 6;
+      if (align === 'center') {
+        targetTop = rowEl.offsetTop - Math.max(0, (viewport.clientHeight - rowEl.offsetHeight) / 2);
+      }
+      window._calendarProgrammaticScrollUntil = performance.now() + (smooth ? 480 : 80);
+      viewport.scrollTo({
+        top: Math.max(0, targetTop),
+        behavior: smooth ? 'smooth' : 'auto'
+      });
+    }
+
     window.changeCalendarMonth = function(delta) {
       let m = state.calendarMonth + delta;
       let y = state.calendarYear;
       if (m < 0) { m = 11; y--; }
       if (m > 11) { m = 0; y++; }
-      state.calendarMonth = m;
+      const firstOfMonthIso = `${y}-${String(m + 1).padStart(2, '0')}-01`;
+      const firstWeekMon = getMondayIsoFromIso(firstOfMonthIso);
+
+      const prevStart = state.calendarRangeStartMonIso;
+      const prevEnd = state.calendarRangeEndMonIso;
+      ensureCalendarWeeksRange(firstWeekMon);
       state.calendarYear = y;
-      renderCalendario();
+      state.calendarMonth = m;
+
+      if (state.calendarRangeStartMonIso !== prevStart || state.calendarRangeEndMonIso !== prevEnd) {
+        renderCalendario({ preserveScroll: true });
+      } else {
+        applyCalendarFocalMonthUI(y, m);
+      }
+      scrollCalendarToWeekMonday(firstWeekMon, 'top', true);
     };
 
     window.goCalendarCurrentWeek = function() {
       const now = new Date();
+      const todayIso = getLocalISODate(now);
+      const todayMon = getMondayIsoFromIso(todayIso);
       state.calendarYear = now.getFullYear();
       state.calendarMonth = now.getMonth();
-      state.calendarSelectedDate = getLocalISODate(now);
-      renderCalendario();
+      state.calendarSelectedDate = todayIso;
+      state.calendarWeekMonIso = todayMon;
+      ensureCalendarWeeksRange(todayMon);
+      renderCalendario({ preserveScroll: true });
+      scrollCalendarToWeekMonday(todayMon, 'center', true);
+    };
+
+    window.selectCalendarWeek = function(monIso) {
+      if (!monIso) return;
+      state.calendarWeekMonIso = monIso;
+      renderCalendario({ preserveScroll: true });
     };
 
     window.selectCalendarDay = function(isoDate) {
       state.calendarSelectedDate = isoDate;
-      const [y, m] = isoDate.split('-').map(Number);
-      state.calendarYear = y;
-      state.calendarMonth = m - 1;
-      state.calendarSheetOpen = true;
-      renderCalendario();
-      renderCalendarDaySheet();
+      state.calendarWeekMonIso = getMondayIsoFromIso(isoDate);
+      state.calendarSheetMealsOpen = false;
+      renderCalendario({ preserveScroll: true });
+      openCalendarDaySheet();
     };
 
-    window.closeCalendarDaySheet = function() {
+    function openCalendarDaySheet() {
+      const overlay = document.getElementById('calendarDaySheetOverlay');
+      const content = document.getElementById('calendarDaySheetContent');
+      if (!overlay || !content) return;
+
+      clearTimeout(window._calSheetHideTimer);
+      const wasHidden = overlay.classList.contains('hidden') || !overlay.classList.contains('sheet-visible');
+      state.calendarSheetOpen = true;
+      renderCalendarDaySheet();
+
+      content.classList.remove('sheet-dragging');
+      content.style.transform = '';
+      overlay.style.backgroundColor = '';
+
+      if (wasHidden) {
+        overlay.classList.remove('hidden');
+        void content.offsetHeight;
+        overlay.classList.add('sheet-visible');
+      } else {
+        overlay.classList.add('sheet-visible');
+      }
+      document.body.classList.add('modal-open');
+    }
+
+    window.closeCalendarDaySheet = function(immediate = false) {
+      clearTimeout(window._calSheetHideTimer);
       state.calendarSheetOpen = false;
-      document.getElementById('calendarDaySheetOverlay')?.classList.add('hidden');
+      const overlay = document.getElementById('calendarDaySheetOverlay');
+      const content = document.getElementById('calendarDaySheetContent');
+      if (!overlay || !content) return;
+
+      content.classList.remove('sheet-dragging');
+      void content.offsetHeight;
+      content.style.transform = '';
+      overlay.style.backgroundColor = '';
+      overlay.classList.remove('sheet-visible');
+
       if (
         document.getElementById('modalOverlay')?.classList.contains('hidden') &&
         document.getElementById('subModalOverlay')?.classList.contains('hidden')
       ) {
         document.body.classList.remove('modal-open');
       }
+
+      if (immediate) {
+        overlay.classList.add('hidden');
+      } else {
+        window._calSheetHideTimer = setTimeout(() => {
+          if (!state.calendarSheetOpen) {
+            overlay.classList.add('hidden');
+          }
+        }, 320);
+      }
     };
 
     window.stepCalendarSheetDay = function(deltaDays) {
       const baseIso = state.calendarSelectedDate || getLocalISODate();
-      const [y, m, d] = baseIso.split('-').map(Number);
-      const dt = new Date(y, m - 1, d);
-      dt.setDate(dt.getDate() + deltaDays);
-      const nextIso = getLocalISODate(dt);
+      const nextIso = addDaysToIso(baseIso, deltaDays);
+      const nextMon = getMondayIsoFromIso(nextIso);
+      const [ny, nm] = nextIso.split('-').map(Number);
+
       state.calendarSelectedDate = nextIso;
-      state.calendarYear = dt.getFullYear();
-      state.calendarMonth = dt.getMonth();
-      renderCalendario();
+      state.calendarWeekMonIso = nextMon;
+      state.calendarYear = ny;
+      state.calendarMonth = nm - 1;
+      ensureCalendarWeeksRange(nextMon);
+      renderCalendario({ preserveScroll: true });
       renderCalendarDaySheet();
+
+      const viewport = document.getElementById('calendarScrollViewport');
+      const rowEl = viewport?.querySelector(`[data-week-mon="${nextMon}"]`);
+      if (viewport && rowEl) {
+        const rowTop = rowEl.offsetTop;
+        const rowBot = rowTop + rowEl.offsetHeight;
+        if (rowTop < viewport.scrollTop + 8 || rowBot > viewport.scrollTop + viewport.clientHeight - 8) {
+          scrollCalendarToWeekMonday(nextMon, 'center', true);
+        }
+      }
     };
 
     window.toggleCalendarSheetMeals = function() {
@@ -8300,20 +8503,167 @@
     };
 
     window.jumpToDayInHoy = function(isoDate) {
-      window.closeCalendarDaySheet();
+      window.closeCalendarDaySheet(true);
       state.currentDate = isoDate;
       window.switchTab('hoy');
     };
 
-    function renderCalendarDaySheet() {
-      const overlay = document.getElementById('calendarDaySheetOverlay');
-      const inner = document.getElementById('calendarDaySheetInner');
-      if (!overlay || !inner) return;
+    // Gestos táctiles para arrastrar hacia abajo y cerrar la hoja del día + scroll continuo del calendario
+    function initCalendarInteractiveListeners() {
+      if (window._calendarListenersBound) return;
+      window._calendarListenersBound = true;
 
-      if (!state.calendarSheetOpen) {
-        overlay.classList.add('hidden');
-        return;
+      // 1) Swipe-to-dismiss en #calendarDaySheetContent
+      const sheetContent = document.getElementById('calendarDaySheetContent');
+      const sheetOverlay = document.getElementById('calendarDaySheetOverlay');
+      let dragSt = null;
+
+      if (sheetContent && sheetOverlay) {
+        sheetContent.addEventListener('touchstart', (e) => {
+          if (!state.calendarSheetOpen || e.touches.length !== 1) {
+            dragSt = null;
+            return;
+          }
+          const t = e.touches[0];
+          const inHeader = !!e.target.closest('#calendarSheetHeaderDragZone');
+          const scrollBody = document.getElementById('calendarSheetScrollBody');
+          const atTop = !scrollBody || scrollBody.scrollTop <= 0;
+          if (!inHeader && !atTop) {
+            dragSt = null;
+            return;
+          }
+          dragSt = {
+            startX: t.clientX,
+            startY: t.clientY,
+            startTime: performance.now(),
+            inHeader,
+            dragging: false,
+            rejected: false,
+            deltaY: 0
+          };
+        }, { passive: true });
+
+        sheetContent.addEventListener('touchmove', (e) => {
+          if (!dragSt || dragSt.rejected || e.touches.length !== 1) return;
+          const t = e.touches[0];
+          const dx = t.clientX - dragSt.startX;
+          const dy = t.clientY - dragSt.startY;
+
+          if (!dragSt.dragging) {
+            if (Math.abs(dx) > Math.abs(dy) && Math.abs(dx) > 10) {
+              dragSt.rejected = true;
+              return;
+            }
+            if (dy < -6) {
+              dragSt.rejected = true;
+              return;
+            }
+            if (!dragSt.inHeader) {
+              const scrollBody = document.getElementById('calendarSheetScrollBody');
+              if (scrollBody && scrollBody.scrollTop > 0) {
+                dragSt.rejected = true;
+                return;
+              }
+            }
+            if (dy > 6) {
+              dragSt.dragging = true;
+              sheetContent.classList.add('sheet-dragging');
+            } else {
+              return;
+            }
+          }
+
+          e.preventDefault();
+          const offset = Math.max(0, dy);
+          dragSt.deltaY = offset;
+          sheetContent.style.transform = `translate3d(0, ${offset}px, 0)`;
+          const alpha = Math.max(0.12, 0.76 * (1 - Math.min(offset / 380, 0.85)));
+          sheetOverlay.style.backgroundColor = `rgba(0, 0, 0, ${alpha.toFixed(3)})`;
+        }, { passive: false });
+
+        const finishSheetDrag = () => {
+          if (!dragSt) return;
+          const wasDragging = dragSt.dragging;
+          const deltaY = dragSt.deltaY;
+          const elapsed = Math.max(1, performance.now() - dragSt.startTime);
+          const velocity = deltaY / elapsed;
+          dragSt = null;
+
+          if (!wasDragging) return;
+
+          if (deltaY > 85 || (velocity > 0.45 && deltaY > 30)) {
+            window.closeCalendarDaySheet(false);
+          } else {
+            sheetContent.classList.remove('sheet-dragging');
+            void sheetContent.offsetHeight;
+            sheetContent.style.transform = '';
+            sheetOverlay.style.backgroundColor = '';
+          }
+        };
+
+        sheetContent.addEventListener('touchend', finishSheetDrag, { passive: true });
+        sheetContent.addEventListener('touchcancel', finishSheetDrag, { passive: true });
       }
+
+      // 2) Scroll continuo de semanas y meses en #calendarScrollViewport
+      const calViewport = document.getElementById('calendarScrollViewport');
+      if (calViewport) {
+        let scrollRaf = null;
+        calViewport.addEventListener('scroll', () => {
+          if (scrollRaf) return;
+          scrollRaf = requestAnimationFrame(() => {
+            scrollRaf = null;
+            if (state.activeTab !== 'calendario') return;
+
+            // Expansión continua del rango si el usuario se acerca al borde superior o inferior
+            if (!window._calExpandingRange) {
+              if (calViewport.scrollTop < 120) {
+                window._calExpandingRange = true;
+                const oldHeight = calViewport.scrollHeight;
+                const oldTop = calViewport.scrollTop;
+                state.calendarRangeStartMonIso = addDaysToIso(state.calendarRangeStartMonIso, -26 * 7);
+                renderCalendario({ preserveScroll: true });
+                calViewport.scrollTop = oldTop + (calViewport.scrollHeight - oldHeight);
+                window._calExpandingRange = false;
+              } else if (calViewport.scrollHeight - calViewport.scrollTop - calViewport.clientHeight < 120) {
+                window._calExpandingRange = true;
+                state.calendarRangeEndMonIso = addDaysToIso(state.calendarRangeEndMonIso, 26 * 7);
+                renderCalendario({ preserveScroll: true });
+                window._calExpandingRange = false;
+              }
+            }
+
+            if (performance.now() < (window._calendarProgrammaticScrollUntil || 0)) return;
+
+            // Detectar mes dominante en la franja central del viewport sin reconstruir el DOM
+            const focalY = calViewport.scrollTop + calViewport.clientHeight * 0.38;
+            const rows = calViewport.querySelectorAll('[data-week-mon]');
+            let bestRow = null;
+            let bestDist = Infinity;
+            rows.forEach(r => {
+              const mid = r.offsetTop + r.offsetHeight / 2;
+              const dist = Math.abs(mid - focalY);
+              if (dist < bestDist) {
+                bestDist = dist;
+                bestRow = r;
+              }
+            });
+
+            const domYm = bestRow?.getAttribute('data-dominant-ym');
+            if (domYm) {
+              const [dy, dm] = domYm.split('-').map(Number);
+              if (dy !== state.calendarYear || (dm - 1) !== state.calendarMonth) {
+                applyCalendarFocalMonthUI(dy, dm - 1);
+              }
+            }
+          });
+        }, { passive: true });
+      }
+    }
+
+    function renderCalendarDaySheet() {
+      const inner = document.getElementById('calendarDaySheetInner');
+      if (!inner) return;
 
       const selIso = state.calendarSelectedDate || getLocalISODate();
       const todayIso = getLocalISODate();
@@ -8395,18 +8745,16 @@
       }
 
       inner.innerHTML = `
-        <div class="pt-2.5 pb-2.5 px-4 border-b border-white/[0.08] shrink-0">
-          <div class="w-10 h-1 rounded-full bg-white/20 mx-auto mb-2.5"></div>
-          <div class="flex items-start justify-between gap-2">
+        <div id="calendarSheetHeaderDragZone" class="pt-2.5 pb-2.5 px-4 border-b border-white/[0.08] shrink-0 select-none">
+          <div class="w-10 h-1 rounded-full bg-white/25 mx-auto mb-2.5"></div>
+          <div class="flex items-center justify-between gap-2">
             <div class="min-w-0">
               <div class="flex flex-wrap items-center gap-2">
                 <h3 class="font-extrabold text-base sm:text-lg text-white tracking-tight leading-none">${escapeHtml(dateTitle)}</h3>
                 ${isToday ? '<span class="px-1.5 py-0.5 rounded-md text-[9.5px] font-extrabold uppercase bg-geaYellow/20 text-geaYellow border border-geaYellow/35">Hoy</span>' : ''}
                 ${hasLog && selPhase ? `<span class="px-2 py-0.5 rounded-lg text-[11px] font-mono font-bold bg-[#193241] text-[#9FDAD8] border border-[#9FDAD8]/25">Fase ${escapeHtml(phaseCode)}</span>` : ''}
               </div>
-              <p class="text-[11px] text-slate-400 mt-1.5 truncate">
-                Estado actual · Rango óptimo 95–105%
-              </p>
+              ${hasLog && selPhase?.name ? `<p class="text-[11px] text-slate-400 mt-1 truncate">${escapeHtml(selPhase.name)}</p>` : ''}
             </div>
 
             <div class="flex items-center gap-1.5 shrink-0">
@@ -8422,7 +8770,7 @@
           </div>
         </div>
 
-        <div class="p-4 overflow-y-auto space-y-2.5 min-h-0 flex-1">
+        <div id="calendarSheetScrollBody" class="p-4 overflow-y-auto space-y-2.5 min-h-0 flex-1 overscroll-contain">
           ${cardsSectionHtml}
         </div>
 
@@ -8437,50 +8785,46 @@
           </button>
         </div>
       `;
-
-      overlay.classList.remove('hidden');
-      document.body.classList.add('modal-open');
     }
 
-    function renderCalendario() {
-      const monthDate = new Date(state.calendarYear, state.calendarMonth, 1);
-      const rawMonthName = monthDate.toLocaleDateString('es-ES', { month: 'long' });
-      document.getElementById('calendarMonthTitle').textContent =
-        `${rawMonthName.charAt(0).toUpperCase() + rawMonthName.slice(1)} ${state.calendarYear}`;
+    function renderCalendario(opts = {}) {
+      initCalendarInteractiveListeners();
 
       const todayIso = getLocalISODate();
-      const loggedEntries = Object.entries(state.days)
-        .map(([date, rec]) => ({ date, rec, totals: calcDayTotals(rec), phase: getPhaseById(rec.phaseId) }))
-        .filter(x => x.totals.kcal > 0)
-        .sort((a, b) => b.date.localeCompare(a.date));
+      const todayMon = getMondayIsoFromIso(todayIso);
+      if (!state.calendarWeekMonIso) {
+        state.calendarWeekMonIso = todayMon;
+      }
+      ensureCalendarWeeksRange(state.calendarWeekMonIso);
+
+      const viewport = document.getElementById('calendarScrollViewport');
+      const prevScrollTop = viewport ? viewport.scrollTop : 0;
+
+      const loggedMap = new Map();
+      const loggedEntries = [];
+      Object.entries(state.days).forEach(([date, rec]) => {
+        const totals = calcDayTotals(rec);
+        if (totals.kcal > 0) {
+          const phase = getPhaseById(rec.phaseId);
+          const entry = { date, rec, totals, phase };
+          loggedMap.set(date, entry);
+          loggedEntries.push(entry);
+        }
+      });
+      loggedEntries.sort((a, b) => b.date.localeCompare(a.date));
 
       const closedEntries = loggedEntries.filter(x => x.date < todayIso);
       const last30 = closedEntries.slice(0, 30);
 
-      // Semana natural (Lunes a Domingo) de la fecha seleccionada, excluyendo el día actual en curso
-      const refIso = state.calendarSelectedDate || todayIso;
-      const [ry, rm, rd] = refIso.split('-').map(Number);
-      const refDt = new Date(ry, rm - 1, rd);
-      const dayOfWk = (refDt.getDay() + 6) % 7; // 0 = Lun .. 6 = Dom
-      const monDt = new Date(ry, rm - 1, rd - dayOfWk);
-      const sunDt = new Date(ry, rm - 1, rd - dayOfWk + 6);
-      const monIso = getLocalISODate(monDt);
-      const sunIso = getLocalISODate(sunDt);
-
-      const [ty, tm, td] = todayIso.split('-').map(Number);
-      const todayDt = new Date(ty, tm - 1, td);
-      const todayDow = (todayDt.getDay() + 6) % 7;
-      const currentWeekMonIso = getLocalISODate(new Date(ty, tm - 1, td - todayDow));
-
-      const weekRangeShort = `${String(monDt.getDate()).padStart(2, '0')}/${String(monDt.getMonth() + 1).padStart(2, '0')}–${String(sunDt.getDate()).padStart(2, '0')}/${String(sunDt.getMonth() + 1).padStart(2, '0')}`;
-      const weekSubEl = document.getElementById('calendarActiveWeekSubtitle');
-      if (weekSubEl) {
-        const isCurrentWeek = monIso === currentWeekMonIso;
-        weekSubEl.innerHTML = `
-          <span>Semana KPIs: <strong class="font-mono text-geaYellow font-semibold">${weekRangeShort}</strong></span>
-          ${!isCurrentWeek ? `<button type="button" onclick="window.goCalendarCurrentWeek()" class="px-1.5 py-0.5 rounded-md bg-geaYellow/15 border border-geaYellow/35 text-[9.5px] font-bold text-geaYellow hover:bg-geaYellow/25 active:scale-95">Ir a hoy</button>` : ''}
-        `;
-      }
+      // Semana activa para los KPIs superiores (Lunes a Domingo), desacoplada de abrir el detalle de un día
+      const monIso = state.calendarWeekMonIso;
+      const sunIso = addDaysToIso(monIso, 6);
+      const [mY, mM, mD] = monIso.split('-').map(Number);
+      const [sY, sM, sD] = sunIso.split('-').map(Number);
+      const moShort = ['Ene', 'Feb', 'Mar', 'Abr', 'May', 'Jun', 'Jul', 'Ago', 'Sep', 'Oct', 'Nov', 'Dic'];
+      const weekRangeCompact = mM === sM
+        ? `${mD}–${sD} ${moShort[mM - 1]}`
+        : `${mD} ${moShort[mM - 1]}–${sD} ${moShort[sM - 1]}`;
 
       const weekEntries = closedEntries.filter(x => x.date >= monIso && x.date <= sunIso);
       const sumWeekKcal = weekEntries.reduce((s, x) => s + x.totals.kcal, 0);
@@ -8488,7 +8832,6 @@
       const avgWeekKcal = weekEntries.length ? Math.round(sumWeekKcal / weekEntries.length) : 0;
       const avgWeekTargetKcal = weekEntries.length ? (sumWeekTargetKcal / weekEntries.length) : 0;
 
-      // 2A - Color Media Semanal: Verde 95-105%, Amarillo 90-94.9% o 105.1-110%, Rojo <90% o >110%
       let mediaColor = 'text-slate-400';
       if (weekEntries.length > 0 && avgWeekTargetKcal > 0) {
         const mediaPct = (avgWeekKcal / avgWeekTargetKcal) * 100;
@@ -8497,7 +8840,6 @@
         else mediaColor = 'text-[#E24F62]';
       }
 
-      // 2A - Color Bolsa Semanal: Verde <=5% desvío neto, Amarillo <=10%, Rojo >10%
       const weekNetBag = weekEntries.reduce((s, x) => s + (x.totals.kcal - (x.phase?.kcal || 0)), 0);
       const bagSign = weekNetBag > 0 ? '+' : '';
       let bagColor = 'text-slate-400';
@@ -8508,7 +8850,6 @@
         else bagColor = 'text-[#E24F62]';
       }
 
-      // 2A - Color Precisión 30 días: Verde >=75%, Amarillo 50-74%, Rojo <50%
       const greenDays30 = last30.filter(x => {
         const pctK = (x.totals.kcal / x.phase.kcal) * 100;
         const pctG = (x.totals.g / x.phase.g) * 100;
@@ -8533,6 +8874,10 @@
         .map(item => `${item.cnt}${escapeHtml(item.code)}`)
         .join('·');
 
+      const bagStatusShort = !weekEntries.length
+        ? weekRangeCompact
+        : `${weekNetBag === 0 ? 'Equilibrio' : weekNetBag > 0 ? 'Superávit' : 'Déficit'} · ${weekRangeCompact}`;
+
       document.getElementById('calendarStatsPanel').innerHTML = `
         <div class="gea-card rounded-2xl p-2 sm:p-2.5 min-w-0">
           <div class="text-[9px] sm:text-[10px] uppercase tracking-tight font-bold text-slate-400 truncate">Media Semanal</div>
@@ -8542,7 +8887,7 @@
         <div class="gea-card rounded-2xl p-2 sm:p-2.5 min-w-0">
           <div class="text-[9px] sm:text-[10px] uppercase tracking-tight font-bold text-slate-400 truncate">Bolsa Semanal</div>
           <div class="font-mono text-sm sm:text-base font-extrabold ${bagColor} mt-0.5 truncate">${weekEntries.length ? `${bagSign}${weekNetBag}` : '—'} <span class="text-[10px] font-normal text-slate-300">kcal</span></div>
-          <div class="text-[10px] text-slate-400 mt-0.5 truncate">${weekEntries.length ? (weekNetBag === 0 ? 'Equilibrio exacto' : weekNetBag > 0 ? 'Superávit neto' : 'Déficit neto') : 'Sin días cerrados'}</div>
+          <div class="text-[10px] text-slate-400 mt-0.5 truncate">${escapeHtml(bagStatusShort)}</div>
         </div>
         <div class="gea-card rounded-2xl p-2 sm:p-2.5 min-w-0">
           <div class="text-[9px] sm:text-[10px] uppercase tracking-tight font-bold text-slate-400 truncate">Precisión 30 días</div>
@@ -8551,32 +8896,45 @@
         </div>
       `;
 
-      // Construir filas semanales (Lunes a Domingo) para remarcar la semana activa de los KPIs
-      const firstDayWeek = (monthDate.getDay() + 6) % 7;
-      const lastDayMonthDt = new Date(state.calendarYear, state.calendarMonth + 1, 0);
-      let rowMondayDt = new Date(state.calendarYear, state.calendarMonth, 1 - firstDayWeek);
+      const focalYm = `${state.calendarYear}-${String(state.calendarMonth + 1).padStart(2, '0')}`;
+      const [startY, startM, startD] = state.calendarRangeStartMonIso.split('-').map(Number);
+      const [endY, endM, endD] = state.calendarRangeEndMonIso.split('-').map(Number);
+      let curMonDt = new Date(startY, startM - 1, startD);
+      const endMonDt = new Date(endY, endM - 1, endD);
 
       let weeksHtml = '';
-      while (rowMondayDt <= lastDayMonthDt) {
-        const rowMonIso = getLocalISODate(rowMondayDt);
+      while (curMonDt <= endMonDt) {
+        const rowMonIso = getLocalISODate(curMonDt);
         const isActiveKpiWeek = rowMonIso === monIso;
 
-        let rowCellsHtml = '';
-        for (let i = 0; i < 7; i++) {
-          const cellDt = new Date(rowMondayDt.getFullYear(), rowMondayDt.getMonth(), rowMondayDt.getDate() + i);
-          if (cellDt.getMonth() !== state.calendarMonth) {
-            rowCellsHtml += `<div class="h-[3.35rem] rounded-xl ${isActiveKpiWeek ? 'bg-geaYellow/[0.04] border border-dashed border-geaYellow/20' : 'bg-white/[0.02]'}"></div>`;
-            continue;
-          }
+        // El jueves determina el mes dominante (4+ días) de la fila semanal
+        const thuDt = new Date(curMonDt.getFullYear(), curMonDt.getMonth(), curMonDt.getDate() + 3);
+        const dominantYm = `${thuDt.getFullYear()}-${String(thuDt.getMonth() + 1).padStart(2, '0')}`;
 
+        // Calcular semáforo de la cápsula izquierda según cómo fue esa semana (días cerrados)
+        let wkSumK = 0;
+        let wkTargetK = 0;
+        let wkClosedCnt = 0;
+        let rowCellsHtml = '';
+
+        for (let i = 0; i < 7; i++) {
+          const cellDt = new Date(curMonDt.getFullYear(), curMonDt.getMonth(), curMonDt.getDate() + i);
           const day = cellDt.getDate();
           const iso = getLocalISODate(cellDt);
-          const rec = state.days[iso];
-          const totals = rec ? calcDayTotals(rec) : { kcal: 0, g: 0 };
-          const hasLog = totals.kcal > 0;
-          const ph = rec ? getPhaseById(rec.phaseId) : null;
-          const isSelected = iso === state.calendarSelectedDate;
+          const cellYm = `${cellDt.getFullYear()}-${String(cellDt.getMonth() + 1).padStart(2, '0')}`;
+          const isOutsideMonth = cellYm !== focalYm;
+          const entry = loggedMap.get(iso);
+          const hasLog = !!entry;
+          const totals = entry ? entry.totals : { kcal: 0, g: 0 };
+          const ph = entry ? entry.phase : null;
+          const isSelected = state.calendarSheetOpen && iso === state.calendarSelectedDate;
           const isTodayCell = iso === todayIso;
+
+          if (hasLog && iso < todayIso && ph && ph.kcal > 0) {
+            wkSumK += totals.kcal;
+            wkTargetK += ph.kcal;
+            wkClosedCnt++;
+          }
 
           let dotClass = 'bg-slate-600';
           if (hasLog && ph) {
@@ -8590,41 +8948,78 @@
           }
 
           rowCellsHtml += `
-            <button type="button" onclick="window.selectCalendarDay('${iso}')" class="h-[3.35rem] rounded-xl p-1 flex flex-col justify-between items-center border transition active:scale-95 ${
+            <button type="button" data-cell-ym="${cellYm}" onclick="window.selectCalendarDay('${iso}')" class="cal-day-cell ${isOutsideMonth ? 'cal-outside-month' : ''} h-[3.35rem] rounded-xl px-0.5 py-1 flex flex-col justify-between items-center border active:scale-95 min-w-0 ${
               isSelected
                 ? 'bg-geaYellow/20 border-geaYellow shadow-sm'
                 : hasLog
                 ? (isActiveKpiWeek ? 'bg-[#081533]/95 border-geaYellow/30 hover:border-geaYellow/60' : 'bg-[#040B1A]/90 border-white/[0.12] hover:border-geaYellow/40')
-                : (isActiveKpiWeek ? 'bg-[#081533]/55 border-geaYellow/15 text-slate-400 hover:border-geaYellow/40' : 'bg-[#040B1A]/35 border-white/[0.04] text-slate-500 hover:border-white/15')
+                : (isActiveKpiWeek ? 'bg-[#081533]/55 border-geaYellow/15 text-slate-400 hover:border-geaYellow/40' : 'bg-[#040B1A]/35 border-white/[0.05] text-slate-500 hover:border-white/15')
             }">
-              <div class="w-full flex items-center justify-between px-0.5">
-                <span class="text-xs font-bold ${isSelected ? 'text-geaYellow' : isTodayCell ? 'text-sky-300 underline decoration-sky-400/60 underline-offset-2' : 'text-white'}">${day}</span>
-                ${hasLog && ph ? `<span class="text-[9.5px] font-mono font-semibold px-1 rounded bg-white/10 text-geaYellow">${escapeHtml(ph.code || ph.name[0])}</span>` : ''}
+              <div class="w-full flex items-center justify-between px-0.5 gap-0.5">
+                <span class="text-[11.5px] font-bold leading-none ${isSelected ? 'text-geaYellow' : isTodayCell ? 'text-sky-300 underline decoration-sky-400/70 underline-offset-2' : 'text-white'}">${day}</span>
+                ${hasLog && ph ? `<span class="text-[9px] font-mono font-semibold px-1 py-[1px] rounded bg-white/10 text-geaYellow leading-none">${escapeHtml(ph.code || ph.name[0])}</span>` : ''}
               </div>
               ${hasLog ? `
-                <div class="flex items-center gap-1">
-                  <span class="w-1.5 h-1.5 rounded-full shrink-0 ${dotClass}"></span>
-                  <span class="text-[10px] font-mono text-slate-200 tracking-tighter">${totals.kcal}</span>
+                <div class="flex items-center justify-center gap-[3px] w-full min-w-0">
+                  <span class="w-[5px] h-[5px] rounded-full shrink-0 ${dotClass}"></span>
+                  <span class="text-[9.5px] font-mono text-slate-200 tracking-tighter leading-none truncate">${totals.kcal}</span>
                 </div>
-              ` : `<span class="text-[10px] text-slate-600">—</span>`}
+              ` : `<span class="text-[10px] text-slate-600 leading-none">—</span>`}
             </button>
           `;
         }
 
+        let weekPillClasses = '';
+        if (wkClosedCnt === 0 || wkTargetK <= 0) {
+          weekPillClasses = isActiveKpiWeek
+            ? 'bg-geaYellow/25 border-geaYellow shadow-[0_0_8px_rgba(255,209,0,0.35)]'
+            : 'bg-[#040B1A]/45 border-white/[0.10] hover:border-geaYellow/45 hover:bg-white/[0.06]';
+        } else {
+          const wkDevPct = (Math.abs(wkSumK - wkTargetK) / wkTargetK) * 100;
+          if (wkDevPct <= 5) {
+            weekPillClasses = isActiveKpiWeek
+              ? 'bg-[#6CCFA0] border-white/80 shadow-[0_0_10px_rgba(108,207,160,0.55)]'
+              : 'bg-[#6CCFA0]/75 hover:bg-[#6CCFA0] border-[#6CCFA0]/90';
+          } else if (wkDevPct <= 10) {
+            weekPillClasses = isActiveKpiWeek
+              ? 'bg-[#F5B942] border-white/80 shadow-[0_0_10px_rgba(245,185,66,0.55)]'
+              : 'bg-[#F5B942]/80 hover:bg-[#F5B942] border-[#F5B942]/90';
+          } else {
+            weekPillClasses = isActiveKpiWeek
+              ? 'bg-[#E24F62] border-white/80 shadow-[0_0_10px_rgba(226,79,98,0.55)]'
+              : 'bg-[#E24F62]/80 hover:bg-[#E24F62] border-[#E24F62]/90';
+          }
+        }
+
+        const weekSelectBtnHtml = `
+          <button type="button" onclick="window.selectCalendarWeek('${rowMonIso}')" aria-label="Ver KPIs de la semana del ${formatDateDDMMYYYY(rowMonIso)}" title="Ver KPIs de esta semana" class="h-[3.35rem] w-full rounded-xl border transition active:scale-95 ${weekPillClasses}"></button>
+        `;
+
         weeksHtml += `
-          <div class="grid grid-cols-7 gap-1 transition-all ${
+          <div data-week-mon="${rowMonIso}" data-dominant-ym="${dominantYm}" class="grid grid-cols-[1.125rem_repeat(7,minmax(0,1fr))] gap-1 items-center transition-all ${
             isActiveKpiWeek
-              ? 'p-1 -mx-1 rounded-2xl bg-geaYellow/[0.07] border border-geaYellow/45 shadow-[0_0_16px_-4px_rgba(255,209,0,0.28)]'
+              ? 'p-1 -mx-1 rounded-2xl bg-geaYellow/[0.08] border border-geaYellow/55 shadow-[0_0_16px_-4px_rgba(255,209,0,0.32)]'
               : ''
           }">
+            ${weekSelectBtnHtml}
             ${rowCellsHtml}
           </div>
         `;
 
-        rowMondayDt = new Date(rowMondayDt.getFullYear(), rowMondayDt.getMonth(), rowMondayDt.getDate() + 7);
+        curMonDt = new Date(curMonDt.getFullYear(), curMonDt.getMonth(), curMonDt.getDate() + 7);
       }
 
       document.getElementById('calendarGrid').innerHTML = weeksHtml;
+      applyCalendarFocalMonthUI(state.calendarYear, state.calendarMonth);
+
+      if (viewport && state.activeTab === 'calendario') {
+        if (state.calendarNeedsInitialScroll && !opts.preserveScroll) {
+          state.calendarNeedsInitialScroll = false;
+          requestAnimationFrame(() => scrollCalendarToWeekMonday(monIso, 'center', false));
+        } else if (opts.preserveScroll) {
+          viewport.scrollTop = prevScrollTop;
+        }
+      }
 
       if (state.calendarSheetOpen) {
         renderCalendarDaySheet();
