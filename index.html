@@ -370,15 +370,6 @@
   <div id="appShell" class="hidden">
     <main class="max-w-xl mx-auto px-2.5 sm:px-4 pt-1.5 pb-6" style="margin-top: 10px;">
 
-      <!-- Aviso si falta ejecutar SQL en Supabase -->
-      <div id="sqlMigrationNotice" class="hidden mb-2.5 rounded-2xl p-3 bg-geaAmber/15 border border-geaAmber/40 text-xs text-amber-100 flex items-start gap-2.5">
-        <i class="fa-solid fa-database text-geaYellow mt-0.5"></i>
-        <div>
-          <p class="font-bold text-white">Actualización de base de datos pendiente</p>
-          <p id="sqlMigrationText" class="text-amber-200/90 mt-0.5">Ejecuta el script <code class="font-mono text-geaYellow">gea-upgrade-v3.sql</code> en el SQL Editor de Supabase para habilitar la Hoja de Ruta editable en base de datos.</p>
-        </div>
-      </div>
-
       <!-- ========================================== -->
       <!-- PESTAÑA 1: HOY (CUADRE DIARIO DE PRECISIÓN) -->
       <!-- ========================================== -->
@@ -392,9 +383,8 @@
             <button onclick="window.goToday()" id="todayQuickBtn" class="text-[10.5px] uppercase tracking-wider font-bold text-geaYellow/90 hover:underline block mx-auto leading-tight">
               FECHA ACTIVA
             </button>
-            <div class="flex items-center justify-center gap-2 mt-0.5">
-              <span id="currentDateLabel" class="font-bold text-[14px] sm:text-base text-white capitalize tracking-tight"></span>
-              <input type="date" id="datePickerInput" onchange="window.pickExactDate(this.value)" class="bg-white/[0.04] text-[11.5px] text-center text-geaYellow border border-geaYellow/30 rounded-lg px-2 py-0.5 font-mono focus:outline-none" />
+            <div class="flex items-center justify-center mt-0.5">
+              <input type="date" id="datePickerInput" aria-label="Seleccionar fecha en el calendario" onchange="window.pickExactDate(this.value)" class="bg-white/[0.04] hover:bg-white/[0.08] text-xs sm:text-[13px] font-sans font-bold text-center text-white border border-geaYellow/35 rounded-xl px-3 py-1 focus:border-geaYellow focus:outline-none transition" />
             </div>
           </div>
           <button onclick="window.changeDate(1)" aria-label="Día siguiente" class="w-9 h-9 rounded-xl bg-white/[0.06] hover:bg-white/10 active:scale-95 flex items-center justify-center text-geaYellow">
@@ -890,11 +880,13 @@
       return `${parts[2]}/${parts[1]}/${parts[0]}`;
     }
 
-    function formatSpanishDateLabel(isoDate) {
-      const [y, m, d] = isoDate.split('-').map(Number);
+    function formatSpanishDateFull(isoDate) {
+      const [y, m, d] = String(isoDate || getLocalISODate()).split('-').map(Number);
       const dt = new Date(y, m - 1, d);
-      const prefix = isoDate === getLocalISODate() ? 'Hoy · ' : '';
-      return prefix + dt.toLocaleDateString('es-ES', { weekday: 'short', day: 'numeric', month: 'short' });
+      if (Number.isNaN(dt.getTime())) return String(isoDate || '');
+      const wkFull = ['Domingo', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado'];
+      const moFull = ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'];
+      return `${wkFull[dt.getDay()]} ${d} de ${moFull[m - 1]} de ${y}`;
     }
 
     function formatSpanishShortDate(isoDate) {
@@ -1978,7 +1970,7 @@
               startWeight: Number(wp.startWeight || 70.5),
               targetWeight: Number(wp.goalWeight || 77.5),
               monthlyRate: Number(wp.monthlyTarget || 0.9),
-              description: 'Ejecuta gea-upgrade-v3.sql para editar y guardar etapas en Supabase.'
+              description: ''
             }] : [];
           } else {
             throwCloudError(roadmapRes, 'No se pudo leer la Hoja de Ruta');
@@ -1998,13 +1990,6 @@
               monthlyRate: r.monthly_rate !== null ? Number(r.monthly_rate) : null,
               description: r.description || ''
             }));
-        }
-
-        const noticeEl = document.getElementById('sqlMigrationNotice');
-        if (!hasNewTables || !hasRoadmapTable) {
-          noticeEl.classList.remove('hidden');
-        } else {
-          noticeEl.classList.add('hidden');
         }
 
         let savedPhasePrefs = Array.isArray(profileRes.data?.weight_plan?.phases_prefs)
@@ -2924,8 +2909,11 @@
       const phase = getPhaseById(rec.phaseId);
       const totals = calcDayTotals(rec);
 
-      document.getElementById('currentDateLabel').textContent = formatSpanishDateLabel(state.currentDate);
-      document.getElementById('datePickerInput').value = state.currentDate;
+      const datePickerEl = document.getElementById('datePickerInput');
+      if (datePickerEl) {
+        datePickerEl.value = state.currentDate;
+        datePickerEl.title = formatSpanishDateFull(state.currentDate);
+      }
       document.getElementById('todayQuickBtn').textContent =
         state.currentDate === getLocalISODate() ? 'DÍA ACTUAL EN CURSO' : 'PULSA PARA VOLVER A HOY';
 
@@ -5574,7 +5562,7 @@
           if (error) {
             if (isMissingTableError(error)) {
               hasAppSettingsTable = false;
-              showToast('Ejecuta gea-admin-settings.sql en Supabase para guardar el modelo global');
+              showToast('No se pudo guardar el modelo global');
               return;
             }
             throw error;
@@ -7738,7 +7726,7 @@
 
           if (bfErr) {
             console.error('Error guardando en gea_basic_foods:', bfErr);
-            showToast('Ejecuta gea-admin-settings.sql en Supabase para gestionar alimentos públicos');
+            showToast('No se pudo guardar el alimento público');
             return;
           }
 
@@ -7830,7 +7818,7 @@
           const { error: delPubErr } = await supabase.from('gea_basic_foods').delete().eq('id', foodId);
           if (delPubErr) {
             console.error('Error quitando alimento de gea_basic_foods:', delPubErr);
-            showToast('Ejecuta gea-admin-settings.sql en Supabase para quitar alimentos de público');
+            showToast('No se pudo actualizar la visibilidad del alimento');
             return;
           }
 
@@ -7942,7 +7930,7 @@
             const { error } = await supabase.from('gea_basic_foods').delete().eq('id', foodId);
             if (error) {
               console.error('Error eliminando alimento público:', error);
-              showToast('Ejecuta gea-admin-settings.sql en Supabase para eliminar alimentos públicos');
+              showToast('No se pudo eliminar el alimento público');
               return;
             }
             if (food.imageUrl) removeFoodImageFromStorage(foodId, food.imageUrl, true);
@@ -9688,7 +9676,7 @@
 
     window.openRoadmapEditorModal = function(stageId = null) {
       if (!hasRoadmapTable) {
-        showToast('Ejecuta primero gea-upgrade-v3.sql en Supabase');
+        showToast('No disponible en este momento');
         return;
       }
       const existing = stageId ? state.roadmap.find(x => x.id === stageId) : null;
