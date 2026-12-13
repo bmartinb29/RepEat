@@ -429,7 +429,7 @@
                 <i class="fa-solid fa-capsules text-sm"></i>
               </div>
               <div class="min-w-0">
-                <h3 class="text-[13.5px] sm:text-sm font-bold text-white tracking-tight truncate">Protocolo de Suplementación</h3>
+                <h3 class="text-[13.5px] sm:text-sm font-bold text-white tracking-tight truncate">Suplementación</h3>
                 <p id="suppProgressSubtitle" class="text-[11.5px] text-slate-400 font-mono truncate">0/0 tomas completadas</p>
               </div>
             </div>
@@ -471,14 +471,11 @@
           <div class="flex gap-2 shrink-0">
             <div class="relative flex-1 min-w-0">
               <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-xs"></i>
-              <input id="pantrySearchInput" oninput="window.renderPantryFoods()" type="text" placeholder="Buscar alimento..." class="w-full pl-9 pr-9 py-2.5 rounded-xl bg-[#001842] border border-white/15 text-xs sm:text-sm text-white placeholder-slate-400 focus:outline-none focus:border-geaYellow" />
-              <button type="button" onclick="window.clearSearch('pantrySearchInput', window.renderPantryFoods)" aria-label="Limpiar búsqueda" class="absolute right-2 top-1/2 -translate-y-1/2 w-7 h-7 rounded-lg text-slate-400 hover:text-white hover:bg-white/10 flex items-center justify-center search-clear-btn hidden">
-                <i class="fa-solid fa-xmark text-xs"></i>
+              <input id="pantrySearchInput" oninput="window.renderPantryFoods()" type="text" placeholder="Buscar alimento..." class="w-full pl-9 pr-11 py-2.5 rounded-xl bg-[#001842] border border-white/15 text-xs sm:text-sm text-white placeholder-slate-400 focus:outline-none focus:border-geaYellow" />
+              <button type="button" onclick="window.clearSearch('pantrySearchInput', window.renderPantryFoods)" aria-label="Limpiar búsqueda" class="absolute right-1.5 top-1/2 -translate-y-1/2 w-8 h-8 rounded-xl bg-white/[0.08] hover:bg-white/15 text-slate-300 hover:text-white active:scale-90 transition flex items-center justify-center search-clear-btn hidden">
+                <i class="fa-solid fa-xmark text-[15px]"></i>
               </button>
             </div>
-            <button onclick="window.openBarcodeScannerModal('__food__')" title="Escanear código de barras" aria-label="Escanear código de barras" class="px-3 py-2.5 rounded-xl bg-white/[0.08] hover:bg-white/15 border border-geaYellow/35 text-geaYellow font-extrabold text-xs flex items-center justify-center shrink-0 active:scale-95">
-              <i class="fa-solid fa-barcode text-sm"></i>
-            </button>
             <button onclick="window.openFoodEditorModal()" class="px-3.5 py-2.5 rounded-xl bg-geaYellow text-geaNavy font-extrabold text-xs flex items-center gap-1.5 shrink-0 active:scale-95">
               <i class="fa-solid fa-plus"></i> Nuevo
             </button>
@@ -495,9 +492,9 @@
           <div class="flex gap-2 shrink-0">
             <div class="relative flex-1 min-w-0">
               <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-xs"></i>
-              <input id="pantryPackSearchInput" oninput="window.renderPantryPacks()" type="text" placeholder="Buscar plato..." class="w-full pl-9 pr-9 py-2.5 rounded-xl bg-[#001842] border border-white/15 text-xs sm:text-sm text-white placeholder-slate-400 focus:outline-none focus:border-geaYellow" />
-              <button type="button" onclick="window.clearSearch('pantryPackSearchInput', window.renderPantryPacks)" aria-label="Limpiar búsqueda" class="absolute right-2 top-1/2 -translate-y-1/2 w-7 h-7 rounded-lg text-slate-400 hover:text-white hover:bg-white/10 flex items-center justify-center search-clear-btn hidden">
-                <i class="fa-solid fa-xmark text-xs"></i>
+              <input id="pantryPackSearchInput" oninput="window.renderPantryPacks()" type="text" placeholder="Buscar plato..." class="w-full pl-9 pr-11 py-2.5 rounded-xl bg-[#001842] border border-white/15 text-xs sm:text-sm text-white placeholder-slate-400 focus:outline-none focus:border-geaYellow" />
+              <button type="button" onclick="window.clearSearch('pantryPackSearchInput', window.renderPantryPacks)" aria-label="Limpiar búsqueda" class="absolute right-1.5 top-1/2 -translate-y-1/2 w-8 h-8 rounded-xl bg-white/[0.08] hover:bg-white/15 text-slate-300 hover:text-white active:scale-90 transition flex items-center justify-center search-clear-btn hidden">
+                <i class="fa-solid fa-xmark text-[15px]"></i>
               </button>
             </div>
             <button onclick="window.openPackEditorModal()" class="px-3.5 py-2.5 rounded-xl bg-geaYellow text-geaNavy font-extrabold text-xs flex items-center gap-1.5 shrink-0 active:scale-95">
@@ -515,7 +512,7 @@
       <!-- PESTAÑA 3: CALENDARIO Y ESTADÍSTICAS       -->
       <!-- ========================================== -->
       <section id="tab-calendario" class="hidden space-y-2.5 animate-view">
-        <div id="calendarStatsPanel" class="grid grid-cols-3 gap-1.5 sm:gap-2"></div>
+        <div id="calendarStatsPanel" class="grid grid-cols-2 gap-2"></div>
 
         <div class="gea-card rounded-2xl p-2.5 sm:p-3.5">
           <div class="grid grid-cols-[3.25rem_1fr_3.25rem] items-center mb-2.5">
@@ -621,18 +618,12 @@
       <!-- PESTAÑA 5: PERFIL (Entrenamiento, Fases, Hoja Ruta)  -->
       <!-- ==================================================== -->
       <section id="tab-perfil" class="hidden space-y-2.5 animate-view">
-        <!-- Tarjeta Superior de Usuario + Estado Cloud + Logout -->
+        <!-- Tarjeta Superior de Usuario + Logout -->
         <div class="gea-card rounded-2xl p-3 flex items-center justify-between gap-3">
           <div class="flex items-center gap-3 min-w-0">
             <img src="./icon-192.png" alt="RepEat" class="w-11 h-11 rounded-xl shrink-0 shadow-md shadow-geaYellow/20" />
             <div class="min-w-0">
-              <div class="flex items-center gap-2">
-                <h2 id="profileDisplayName" class="font-extrabold text-sm sm:text-base text-white truncate">Perfil</h2>
-                <span class="text-[10px] font-mono px-2 py-0.5 rounded-md bg-white/10 text-slate-200 flex items-center gap-1.5 shrink-0">
-                  <span id="syncDot" class="w-1.5 h-1.5 rounded-full bg-geaGreen"></span>
-                  <span id="syncText">Cloud OK</span>
-                </span>
-              </div>
+              <h2 id="profileDisplayName" class="font-extrabold text-sm sm:text-base text-white truncate">Perfil</h2>
               <p id="profileEmailLabel" class="text-[11px] text-slate-400 font-mono truncate">Sesión autenticada</p>
             </div>
           </div>
@@ -1798,18 +1789,6 @@
     let pullRefreshRunning = false;
     const pendingSaveTypes = new Set();
 
-    function setSyncIndicator(status, text) {
-      const dot = document.getElementById('syncDot');
-      const label = document.getElementById('syncText');
-      if (!dot || !label) return;
-      label.textContent = text;
-      dot.className = 'w-1.5 h-1.5 rounded-full ' + (
-        status === 'ok' ? 'bg-geaGreen' :
-        status === 'saving' ? 'bg-geaYellow animate-pulse' :
-        status === 'err' ? 'bg-geaRed' : 'bg-geaAmber'
-      );
-    }
-
     function setAuthMessage(message, isError = false) {
       const el = document.getElementById('authMessage');
       el.textContent = message;
@@ -1901,7 +1880,6 @@
     async function loadUserData() {
       if (!currentUser || authHandling) return;
       authHandling = true;
-      setSyncIndicator('saving', 'Cargando...');
       try {
         const [
           profileRes,
@@ -2229,7 +2207,6 @@
         cloudReady = true;
         renderAll();
         setAuthScreen(false);
-        setSyncIndicator('ok', 'Cloud OK');
         return true;
       } catch (error) {
         console.error('Error cargando datos:', error);
@@ -2242,7 +2219,6 @@
           true
         );
         setAuthScreen(true);
-        setSyncIndicator('err', offline ? 'Sin red' : 'Error');
         return false;
       } finally {
         authHandling = false;
@@ -2401,7 +2377,6 @@
     async function persistConfigCloud() {
       if (!currentUser) return;
       const userId = currentUser.id;
-      setSyncIndicator('saving', 'Guardando...');
 
       const [existingPhases, existingFoods, existingPacks, existingWeights] = await Promise.all([
         selectAll('gea_phases', 'id'),
@@ -2503,14 +2478,11 @@
         if (suppRows.length) throwCloudError(await supabase.from('gea_supplements').upsert(suppRows), 'Error guardando suplementos');
         await deleteStale('gea_supplements', existingSupps, new Set(state.supplements.map(s => s.id)));
       }
-
-      setSyncIndicator('ok', 'Cloud OK');
     }
 
     async function persistRoadmapCloud() {
       if (!currentUser || !hasRoadmapTable) return;
       const userId = currentUser.id;
-      setSyncIndicator('saving', 'Guardando...');
       const nowIso = new Date().toISOString();
 
       const existing = await selectAll('gea_roadmap', 'id');
@@ -2540,14 +2512,11 @@
           'Error eliminando etapa de Hoja de Ruta'
         );
       }
-
-      setSyncIndicator('ok', 'Cloud OK');
     }
 
     async function persistTrainingCloud() {
       if (!currentUser || !hasNewTables) return;
       const userId = currentUser.id;
-      setSyncIndicator('saving', 'Guardando...');
       const nowIso = new Date().toISOString();
 
       const [existingEx, existingLogs] = await Promise.all([
@@ -2596,13 +2565,10 @@
       if (staleLogs.length) {
         throwCloudError(await supabase.from('gea_exercise_logs').delete().eq('user_id', userId).in('id', staleLogs), 'Error borrando subida');
       }
-
-      setSyncIndicator('ok', 'Cloud OK');
     }
 
     async function persistLogsCloud() {
       if (!currentUser) return;
-      setSyncIndicator('saving', 'Guardando...');
       const rows = Object.entries(state.days).map(([date, row]) => ({
         user_id: currentUser.id,
         log_date: date,
@@ -2614,7 +2580,6 @@
       if (rows.length) {
         throwCloudError(await supabase.from('gea_daily_logs').upsert(rows), 'No se pudo guardar el diario');
       }
-      setSyncIndicator('ok', 'Cloud OK');
     }
 
     function scheduleSave(type = 'logs') {
@@ -2632,7 +2597,6 @@
         }).catch(error => {
           console.error('Error sincronizando cambios:', error);
           const isOffline = (typeof navigator !== 'undefined' && navigator.onLine === false) || /fetch|network|load failed/i.test(error?.message || '');
-          setSyncIndicator('err', isOffline ? 'Sin red' : 'Error');
           showToast(
             isOffline
               ? 'Sin conexión. No se pudieron guardar los últimos cambios'
@@ -2644,7 +2608,6 @@
     }
 
     async function initCloudPersistence() {
-      setSyncIndicator('saving', 'Conectando...');
       const { data, error } = await supabase.auth.getSession();
       if (error) {
         setAuthMessage('No se pudo verificar la sesión.', true);
@@ -2670,12 +2633,6 @@
         }
       });
 
-      window.addEventListener('offline', () => {
-        if (currentUser) setSyncIndicator('err', 'Sin red');
-      });
-      window.addEventListener('online', () => {
-        if (currentUser && cloudReady) setSyncIndicator('ok', 'Cloud OK');
-      });
     }
 
     function setPullRefreshState(distance, ready = false, refreshing = false) {
@@ -3094,7 +3051,7 @@
           : totalSupps === 0
           ? 'Todas las tomas están ocultas hoy (Perfil → Fases)'
           : doneCount === totalSupps
-          ? 'Protocolo diario completado al 100%'
+          ? 'Completado al 100%'
           : `${doneCount} de ${totalSupps} tomas registradas hoy`;
       document.getElementById('suppChevron').style.transform = state.supplementsOpen ? 'rotate(180deg)' : 'rotate(0deg)';
 
@@ -3338,9 +3295,9 @@
             </button>
           </div>
           <div class="relative">
-            <input id="modalFoodSearch" oninput="window.filterModalFoodList('${mealKey}')" type="text" placeholder="Buscar en tu despensa..." class="w-full pl-3.5 pr-10 py-2.5 rounded-xl bg-[#040B1A] border border-white/15 text-xs text-white focus:border-geaYellow focus:outline-none" />
-            <button type="button" onclick="window.clearSearch('modalFoodSearch', () => window.filterModalFoodList('${mealKey}'))" aria-label="Limpiar búsqueda" class="absolute right-2 top-1/2 -translate-y-1/2 w-7 h-7 rounded-lg text-slate-400 hover:text-white hover:bg-white/10 flex items-center justify-center search-clear-btn hidden">
-              <i class="fa-solid fa-xmark text-xs"></i>
+            <input id="modalFoodSearch" oninput="window.filterModalFoodList('${mealKey}')" type="text" placeholder="Buscar en tu despensa..." class="w-full pl-3.5 pr-11 py-2.5 rounded-xl bg-[#040B1A] border border-white/15 text-xs text-white focus:border-geaYellow focus:outline-none" />
+            <button type="button" onclick="window.clearSearch('modalFoodSearch', () => window.filterModalFoodList('${mealKey}'))" aria-label="Limpiar búsqueda" class="absolute right-1.5 top-1/2 -translate-y-1/2 w-8 h-8 rounded-xl bg-white/[0.08] hover:bg-white/15 text-slate-300 hover:text-white active:scale-90 transition flex items-center justify-center search-clear-btn hidden">
+              <i class="fa-solid fa-xmark text-[15px]"></i>
             </button>
           </div>
           <div id="modalFoodResults" class="space-y-2 max-h-80 overflow-y-auto pr-1"></div>
@@ -3438,9 +3395,9 @@
             </button>
           </div>
           <div class="relative">
-            <input id="modalPackSearch" oninput="window.filterModalPackList('${mealKey}')" type="text" placeholder="Buscar plato..." class="w-full pl-3.5 pr-10 py-2.5 rounded-xl bg-[#040B1A] border border-white/15 text-xs text-white focus:border-geaYellow focus:outline-none" />
-            <button type="button" onclick="window.clearSearch('modalPackSearch', () => window.filterModalPackList('${mealKey}'))" aria-label="Limpiar búsqueda" class="absolute right-2 top-1/2 -translate-y-1/2 w-7 h-7 rounded-lg text-slate-400 hover:text-white hover:bg-white/10 flex items-center justify-center search-clear-btn hidden">
-              <i class="fa-solid fa-xmark text-xs"></i>
+            <input id="modalPackSearch" oninput="window.filterModalPackList('${mealKey}')" type="text" placeholder="Buscar plato..." class="w-full pl-3.5 pr-11 py-2.5 rounded-xl bg-[#040B1A] border border-white/15 text-xs text-white focus:border-geaYellow focus:outline-none" />
+            <button type="button" onclick="window.clearSearch('modalPackSearch', () => window.filterModalPackList('${mealKey}'))" aria-label="Limpiar búsqueda" class="absolute right-1.5 top-1/2 -translate-y-1/2 w-8 h-8 rounded-xl bg-white/[0.08] hover:bg-white/15 text-slate-300 hover:text-white active:scale-90 transition flex items-center justify-center search-clear-btn hidden">
+              <i class="fa-solid fa-xmark text-[15px]"></i>
             </button>
           </div>
           <div id="modalPackResults" class="space-y-2 max-h-80 overflow-y-auto pr-1"></div>
@@ -4065,9 +4022,9 @@
           <div id="subIngPanel_pantry" class="space-y-2.5">
             <div class="relative">
               <i class="fa-solid fa-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-xs"></i>
-              <input id="subIngPantrySearch" type="text" autocomplete="off" oninput="window.filterSubModalPantryList()" placeholder="Buscar alimento o ej. 40g parmesano..." class="w-full h-10 pl-9 pr-9 rounded-xl bg-[#040B1A] border border-white/15 text-xs text-white placeholder-slate-500 focus:border-geaYellow focus:outline-none" />
-              <button type="button" onclick="window.clearSearch('subIngPantrySearch', window.filterSubModalPantryList)" aria-label="Limpiar búsqueda" class="absolute right-2 top-1/2 -translate-y-1/2 w-7 h-7 rounded-lg text-slate-400 hover:text-white hover:bg-white/10 flex items-center justify-center search-clear-btn hidden">
-                <i class="fa-solid fa-xmark text-xs"></i>
+              <input id="subIngPantrySearch" type="text" autocomplete="off" oninput="window.filterSubModalPantryList()" placeholder="Buscar alimento o ej. 40g parmesano..." class="w-full h-10 pl-9 pr-11 rounded-xl bg-[#040B1A] border border-white/15 text-xs text-white placeholder-slate-500 focus:border-geaYellow focus:outline-none" />
+              <button type="button" onclick="window.clearSearch('subIngPantrySearch', window.filterSubModalPantryList)" aria-label="Limpiar búsqueda" class="absolute right-1.5 top-1/2 -translate-y-1/2 w-8 h-8 rounded-xl bg-white/[0.08] hover:bg-white/15 text-slate-300 hover:text-white active:scale-90 transition flex items-center justify-center search-clear-btn hidden">
+                <i class="fa-solid fa-xmark text-[15px]"></i>
               </button>
             </div>
             <div id="subIngPantryResults" class="space-y-2 max-h-64 overflow-y-auto pr-0.5"></div>
@@ -8203,9 +8160,9 @@
             <input id="packFoodSearchInput" type="text" autocomplete="off"
               oninput="window.filterPackEditorFoodList()"
               placeholder="Buscar alimento o ej. 70g avena..."
-              class="w-full h-10 pl-9 pr-9 rounded-xl bg-[#040B1A] border border-white/15 text-xs text-white placeholder-slate-400 focus:border-geaYellow focus:outline-none" />
-            <button type="button" onclick="window.clearSearch('packFoodSearchInput', window.filterPackEditorFoodList)" aria-label="Limpiar búsqueda" class="absolute right-2 top-1/2 -translate-y-1/2 w-7 h-7 rounded-lg text-slate-400 hover:text-white hover:bg-white/10 flex items-center justify-center search-clear-btn hidden">
-              <i class="fa-solid fa-xmark text-xs"></i>
+              class="w-full h-10 pl-9 pr-11 rounded-xl bg-[#040B1A] border border-white/15 text-xs text-white placeholder-slate-400 focus:border-geaYellow focus:outline-none" />
+            <button type="button" onclick="window.clearSearch('packFoodSearchInput', window.filterPackEditorFoodList)" aria-label="Limpiar búsqueda" class="absolute right-1.5 top-1/2 -translate-y-1/2 w-8 h-8 rounded-xl bg-white/[0.08] hover:bg-white/15 text-slate-300 hover:text-white active:scale-90 transition flex items-center justify-center search-clear-btn hidden">
+              <i class="fa-solid fa-xmark text-[15px]"></i>
             </button>
           </div>
 
@@ -9174,11 +9131,12 @@
         else bagColor = 'text-[#E24F62]';
       }
 
-      const greenDays30 = last30.filter(x => {
-        const pctK = (x.totals.kcal / x.phase.kcal) * 100;
-        const pctG = (x.totals.g / x.phase.g) * 100;
-        return pctK >= 95 && pctK <= 105 && pctG <= 105;
-      }).length;
+      const isCalendarDayInRange = (entry) => {
+        if (!entry?.phase || entry.phase.kcal <= 0) return false;
+        return getDayCombinedStatus(entry.totals, entry.phase, entry.date < todayIso).status === 'green';
+      };
+
+      const greenDays30 = last30.filter(isCalendarDayInRange).length;
       const greenRate = last30.length ? Math.round((greenDays30 / last30.length) * 100) : 0;
       const precisionColor = !last30.length
         ? 'text-slate-400'
@@ -9198,6 +9156,53 @@
         .map(item => `${item.cnt}${escapeHtml(item.code)}`)
         .join('·');
 
+      // Racha en rango (95–105% kcal y sin exceso de grasas): días consecutivos actuales + mejor racha últimos 30 días
+      const todayEntry = loggedMap.get(todayIso);
+      const todayInRange = !!(todayEntry && isCalendarDayInRange(todayEntry));
+      const todayExceeded = !!(
+        todayEntry &&
+        !todayInRange &&
+        todayEntry.phase?.kcal > 0 &&
+        getDayCombinedStatus(todayEntry.totals, todayEntry.phase, false).status === 'red'
+      );
+
+      let currentStreak = 0;
+      if (!todayExceeded) {
+        let cursorIso = todayInRange ? todayIso : addDaysToIso(todayIso, -1);
+        while (loggedMap.has(cursorIso) && isCalendarDayInRange(loggedMap.get(cursorIso))) {
+          currentStreak++;
+          cursorIso = addDaysToIso(cursorIso, -1);
+        }
+      }
+
+      let bestStreak30 = 0;
+      let runStreak30 = 0;
+      for (let offset = 30; offset >= 1; offset--) {
+        const dIso = addDaysToIso(todayIso, -offset);
+        if (loggedMap.has(dIso) && isCalendarDayInRange(loggedMap.get(dIso))) {
+          runStreak30++;
+          if (runStreak30 > bestStreak30) bestStreak30 = runStreak30;
+        } else {
+          runStreak30 = 0;
+        }
+      }
+      if (todayInRange) {
+        runStreak30++;
+        if (runStreak30 > bestStreak30) bestStreak30 = runStreak30;
+      }
+
+      const hasStreakHistory = closedEntries.length > 0 || todayInRange;
+      const streakColor = !hasStreakHistory || currentStreak === 0
+        ? 'text-slate-400'
+        : currentStreak >= 3
+        ? 'text-[#6CCFA0]'
+        : 'text-geaYellow';
+      const streakSubHtml = !hasStreakHistory
+        ? '<span class="text-slate-400">Sin días cerrados</span>'
+        : currentStreak > 30
+        ? '<span class="text-[#6CCFA0] font-semibold">Mejor racha activa</span>'
+        : `<span class="text-slate-400">Mejor 30 días: <strong class="text-slate-200 font-semibold">${bestStreak30} ${bestStreak30 === 1 ? 'día' : 'días'}</strong></span>`;
+
       const bagStatusHtml = !weekEntries.length
         ? '<span class="text-slate-400">Sin días cerrados</span>'
         : activeWeekBal.fatTriggered
@@ -9205,20 +9210,25 @@
         : `<span class="text-slate-400">${weekNetBag === 0 ? 'Equilibrio' : weekNetBag > 0 ? 'Superávit neto' : 'Déficit neto'}</span>`;
 
       document.getElementById('calendarStatsPanel').innerHTML = `
-        <div class="gea-card rounded-2xl p-2 sm:p-2.5 min-w-0">
-          <div class="text-[9px] sm:text-[10px] uppercase tracking-tight font-bold text-slate-400 truncate">Media Semanal</div>
-          <div class="font-mono text-sm sm:text-base font-extrabold ${mediaColor} mt-0.5 truncate">${avgWeekKcal || '—'} <span class="text-[10px] font-normal text-slate-300">kcal</span></div>
-          <div class="text-[10px] text-slate-400 mt-0.5 truncate">${weekEntries.length} de 7 días</div>
+        <div class="gea-card rounded-2xl p-3 min-w-0">
+          <div class="text-[10px] uppercase tracking-wider font-bold text-slate-400 truncate">Media Semanal</div>
+          <div class="font-mono text-xl font-extrabold ${mediaColor} mt-0.5 truncate">${avgWeekKcal || '—'} <span class="text-xs font-sans font-medium text-slate-300">kcal</span></div>
+          <div class="text-[10.5px] font-sans text-slate-400 mt-1 leading-snug truncate">${weekEntries.length} de 7 días</div>
         </div>
-        <div class="gea-card rounded-2xl p-2 sm:p-2.5 min-w-0">
-          <div class="text-[9px] sm:text-[10px] uppercase tracking-tight font-bold text-slate-400 truncate">Bolsa Semanal</div>
-          <div class="font-mono text-sm sm:text-base font-extrabold ${bagColor} mt-0.5 truncate">${weekEntries.length ? `${bagSign}${weekNetBag}` : '—'} <span class="text-[10px] font-normal text-slate-300">kcal</span></div>
-          <div class="text-[10px] mt-0.5 truncate">${bagStatusHtml}</div>
+        <div class="gea-card rounded-2xl p-3 min-w-0">
+          <div class="text-[10px] uppercase tracking-wider font-bold text-slate-400 truncate">Bolsa Semanal</div>
+          <div class="font-mono text-xl font-extrabold ${bagColor} mt-0.5 truncate">${weekEntries.length ? `${bagSign}${weekNetBag}` : '—'} <span class="text-xs font-sans font-medium text-slate-300">kcal</span></div>
+          <div class="text-[10.5px] font-sans mt-1 leading-snug truncate">${bagStatusHtml}</div>
         </div>
-        <div class="gea-card rounded-2xl p-2 sm:p-2.5 min-w-0">
-          <div class="text-[9px] sm:text-[10px] uppercase tracking-tight font-bold text-slate-400 truncate">Precisión 30 días</div>
-          <div class="font-mono text-sm sm:text-base font-extrabold ${precisionColor} mt-0.5 truncate">${last30.length ? `${greenRate}%` : '—'} <span class="text-[10px] font-normal text-slate-300">${last30.length ? 'ok' : ''}</span></div>
-          <div class="text-[10px] font-mono text-slate-300 mt-0.5 truncate">${phaseBreakdown || `${last30.length}d`}</div>
+        <div class="gea-card rounded-2xl p-3 min-w-0">
+          <div class="text-[10px] uppercase tracking-wider font-bold text-slate-400 truncate">Precisión 30 días</div>
+          <div class="font-mono text-xl font-extrabold ${precisionColor} mt-0.5 truncate">${last30.length ? `${greenRate}%` : '—'} <span class="text-xs font-sans font-medium text-slate-300">${last30.length ? 'en rango' : ''}</span></div>
+          <div class="text-[10.5px] font-sans text-slate-400 mt-1 leading-snug truncate">${last30.length ? `${greenDays30}/${last30.length}d${phaseBreakdown ? ` · <span class="font-mono text-slate-300">${phaseBreakdown}</span>` : ''}` : 'Sin días cerrados'}</div>
+        </div>
+        <div class="gea-card rounded-2xl p-3 min-w-0">
+          <div class="text-[10px] uppercase tracking-wider font-bold text-slate-400 truncate">Racha en rango</div>
+          <div class="font-mono text-xl font-extrabold ${streakColor} mt-0.5 truncate">${hasStreakHistory ? currentStreak : '—'}${hasStreakHistory ? ` <span class="text-xs font-sans font-medium text-slate-300">${currentStreak === 1 ? 'día' : 'días'}</span>` : ''}</div>
+          <div class="text-[10.5px] font-sans mt-1 leading-snug truncate">${streakSubHtml}</div>
         </div>
       `;
 
