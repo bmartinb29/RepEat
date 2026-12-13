@@ -6,7 +6,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="RepEat" />
-  <meta name="theme-color" content="#001842" />
+  <meta name="theme-color" content="#001842" id="metaThemeColor" />
   <title>RepEat</title>
   <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png" />
   <link rel="icon" type="image/png" sizes="512x512" href="./icon-512.png" />
@@ -43,18 +43,150 @@
     };
   </script>
 
+  <!-- ===================================================================== -->
+  <!-- [JS MODULE 0] js/theme-boot.js — Arranque síncrono sin parpadeo (FOUC) -->
+  <!-- ===================================================================== -->
+  <script id="gea-theme-boot">
+    (function () {
+      var STORAGE_KEY = 'gea_theme_pref';
+      var pref = 'system';
+      try {
+        var saved = localStorage.getItem(STORAGE_KEY);
+        if (saved === 'light' || saved === 'dark' || saved === 'system') pref = saved;
+      } catch (_) {}
+      var sysLight = window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches;
+      var resolved = pref === 'system' ? (sysLight ? 'light' : 'dark') : pref;
+      var root = document.documentElement;
+      root.dataset.theme = resolved;
+      root.dataset.themePref = pref;
+      root.classList.toggle('dark', resolved === 'dark');
+      root.classList.toggle('light', resolved === 'light');
+      var meta = document.getElementById('metaThemeColor');
+      if (meta) meta.setAttribute('content', resolved === 'light' ? '#EEF2F7' : '#001842');
+    })();
+  </script>
+
   <style>
+    /* ==========================================================================
+       [CSS MODULE 1/4] css/tokens.css — Design Tokens & Paletas de Tema
+       ========================================================================== */
     :root {
       --safe-top: env(safe-area-inset-top, 0px);
       --safe-bottom: env(safe-area-inset-bottom, 0px);
+
+      color-scheme: dark;
+
+      /* Superficies (Modo Oscuro por defecto) */
+      --bg-app: #040B1A;
+      --bg-card: linear-gradient(165deg, #061A44 0%, #04112B 100%);
+      --bg-elevated: #001842;
+      --bg-sheet: #0E142A;
+      --bg-subtle: #040B1A;
+      --bg-subtle-alpha: rgba(4, 11, 26, 0.55);
+      --bg-inset-card: rgba(19, 25, 49, 0.95);
+      --bg-inset-muted: rgba(19, 25, 49, 0.45);
+      --bg-nav: rgba(4, 15, 38, 0.94);
+      --bg-overlay: rgba(0, 0, 0, 0.76);
+
+      /* Bordes y sombras */
+      --border-card: rgba(255, 255, 255, 0.08);
+      --border-subtle: rgba(255, 255, 255, 0.12);
+      --border-nav: rgba(255, 255, 255, 0.10);
+      --shadow-card: 0 4px 14px -4px rgba(0, 0, 0, 0.42);
+
+      /* Tipografía y acento */
+      --text-primary: #F8FAFC;
+      --text-secondary: #CBD5E1;
+      --text-muted: #94A3B8;
+      --accent-ink: #FFD100;
+      --accent-fill: #FFD100;
+      --accent-on-fill: #001842;
+      --accent-soft-bg: rgba(255, 209, 0, 0.08);
+      --accent-soft-border: rgba(255, 209, 0, 0.55);
+      --accent-soft-glow: rgba(255, 209, 0, 0.32);
+
+      /* Semáforos nutricionales */
+      --sem-green-ink: #6CCFA0;
+      --sem-amber-ink: #F5B942;
+      --sem-red-ink: #ED8BA2;
+
+      /* Paleta reactiva para gráfica SVG (Peso) */
+      --chart-grid: rgba(255, 255, 255, 0.07);
+      --chart-axis: #94A3B8;
+      --chart-real: #FFD100;
+      --chart-real-stroke: #001842;
+      --chart-real-halo: rgba(255, 209, 0, 0.22);
+      --chart-crosshair: rgba(255, 209, 0, 0.35);
+      --chart-phase-line: rgba(255, 209, 0, 0.45);
+      --chart-trend: #10B981;
+      --chart-goal: #38BDF8;
+      --chart-proj: #FB923C;
+      --chart-proj-fill: #040B1A;
+      --chart-phase-bg: rgba(56, 189, 248, 0.04);
     }
+
+    html[data-theme="light"] {
+      color-scheme: light;
+
+      /* Superficies (Modo Claro) */
+      --bg-app: #EEF2F7;
+      --bg-card: linear-gradient(180deg, #FFFFFF 0%, #FAFBFD 100%);
+      --bg-elevated: #FFFFFF;
+      --bg-sheet: #FFFFFF;
+      --bg-subtle: #F1F5F9;
+      --bg-subtle-alpha: rgba(241, 245, 249, 0.85);
+      --bg-inset-card: #F4F7FB;
+      --bg-inset-muted: rgba(241, 245, 249, 0.65);
+      --bg-nav: rgba(255, 255, 255, 0.93);
+      --bg-overlay: rgba(15, 23, 42, 0.46);
+
+      /* Bordes y sombras */
+      --border-card: rgba(15, 23, 42, 0.09);
+      --border-subtle: rgba(15, 23, 42, 0.12);
+      --border-nav: rgba(15, 23, 42, 0.09);
+      --shadow-card: 0 4px 16px -4px rgba(15, 23, 42, 0.07), 0 1px 3px rgba(15, 23, 42, 0.04);
+
+      /* Tipografía y acento (Azul Marino Corporativo sobre superficies claras) */
+      --text-primary: #0F172A;
+      --text-secondary: #334155;
+      --text-muted: #64748B;
+      --accent-ink: #0A2E6E;
+      --accent-fill: #FFD100;
+      --accent-on-fill: #001842;
+      --accent-soft-bg: rgba(10, 46, 110, 0.06);
+      --accent-soft-border: rgba(10, 46, 110, 0.30);
+      --accent-soft-glow: rgba(10, 46, 110, 0.12);
+
+      /* Semáforos nutricionales (contraste WCAG AA sobre blanco) */
+      --sem-green-ink: #047857;
+      --sem-amber-ink: #B45309;
+      --sem-red-ink: #BE123C;
+
+      /* Paleta reactiva para gráfica SVG (Peso en Modo Claro) */
+      --chart-grid: rgba(15, 23, 42, 0.08);
+      --chart-axis: #64748B;
+      --chart-real: #0A2E6E;
+      --chart-real-stroke: #FFFFFF;
+      --chart-real-halo: rgba(10, 46, 110, 0.16);
+      --chart-crosshair: rgba(10, 46, 110, 0.28);
+      --chart-phase-line: rgba(10, 46, 110, 0.42);
+      --chart-trend: #059669;
+      --chart-goal: #0284C7;
+      --chart-proj: #EA580C;
+      --chart-proj-fill: #FFFFFF;
+      --chart-phase-bg: rgba(2, 132, 199, 0.06);
+    }
+
+    /* ==========================================================================
+       [CSS MODULE 2/4] css/base.css — Reset, Tipografía & Controles Nativos
+       ========================================================================== */
     * {
       -webkit-tap-highlight-color: transparent;
       box-sizing: border-box;
     }
     body {
-      background-color: #040B1A;
-      color: #F8FAFC;
+      background-color: var(--bg-app);
+      color: var(--text-primary);
       font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
       font-feature-settings: "cv02", "cv03", "cv04", "cv11";
       font-variant-numeric: tabular-nums;
@@ -63,29 +195,11 @@
       overscroll-behavior-y: none;
       padding-top: calc(var(--safe-top) + 6px);
       padding-bottom: calc(80px + var(--safe-bottom));
+      transition: background-color 0.2s ease, color 0.2s ease;
     }
     .font-mono {
       font-variant-numeric: tabular-nums;
       letter-spacing: -0.02em;
-    }
-    .gea-card {
-      background: linear-gradient(165deg, #061A44 0%, #04112B 100%);
-      border: 1px solid rgba(255, 255, 255, 0.08);
-      box-shadow: 0 4px 14px -4px rgba(0, 0, 0, 0.42);
-    }
-    .gea-list-group {
-      background: linear-gradient(165deg, #061A44 0%, #04112B 100%);
-      border: 1px solid rgba(255, 255, 255, 0.08);
-      box-shadow: 0 4px 14px -4px rgba(0, 0, 0, 0.42);
-      border-radius: 1rem;
-      overflow: hidden;
-    }
-    .bottom-nav {
-      padding-bottom: max(8px, var(--safe-bottom));
-      background: rgba(4, 15, 38, 0.94);
-      backdrop-filter: blur(18px);
-      -webkit-backdrop-filter: blur(18px);
-      border-top: 1px solid rgba(255, 255, 255, 0.1);
     }
     .no-scrollbar::-webkit-scrollbar { display: none; }
     .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
@@ -94,6 +208,66 @@
       -webkit-line-clamp: 2;
       -webkit-box-orient: vertical;
       overflow: hidden;
+    }
+
+    /* Ocultar flechas internas en inputs numéricos para aprovechar ancho compacto */
+    input[type="number"]::-webkit-outer-spin-button,
+    input[type="number"]::-webkit-inner-spin-button {
+      -webkit-appearance: none;
+      margin: 0;
+    }
+    input[type="number"] {
+      -moz-appearance: textfield;
+    }
+
+    /* Normalización y centrado (horizontal y vertical) de campos date en iOS Safari */
+    input[type="date"] {
+      -webkit-appearance: none;
+      appearance: none;
+      text-align: center;
+    }
+    input[type="date"]::-webkit-date-and-time-value {
+      text-align: center;
+      margin: auto;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    input[type="date"].gea-date-input {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 100%;
+      max-width: 100%;
+      min-width: 0;
+      height: 2.5rem;
+      padding-top: 0;
+      padding-bottom: 0;
+      line-height: 2.5rem;
+      text-align: center;
+    }
+
+    /* ==========================================================================
+       [CSS MODULE 3/4] css/components.css — Tarjetas, Navegación, Calendario y Modales
+       ========================================================================== */
+    .gea-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-card);
+      box-shadow: var(--shadow-card);
+    }
+    .gea-list-group {
+      background: var(--bg-card);
+      border: 1px solid var(--border-card);
+      box-shadow: var(--shadow-card);
+      border-radius: 1rem;
+      overflow: hidden;
+    }
+    .bottom-nav {
+      padding-bottom: max(8px, var(--safe-bottom));
+      background: var(--bg-nav);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border-top: 1px solid var(--border-nav);
     }
     .phase-scroll-track {
       scroll-snap-type: x proximity;
@@ -136,53 +310,16 @@
       box-shadow: 0 0 10px 2px rgba(255, 209, 0, 0.75);
       animation: laserScan 1.9s ease-in-out infinite;
     }
-
-    /* Ocultar flechas internas en inputs numéricos para aprovechar ancho compacto */
-    input[type="number"]::-webkit-outer-spin-button,
-    input[type="number"]::-webkit-inner-spin-button {
-      -webkit-appearance: none;
-      margin: 0;
-    }
-    input[type="number"] {
-      -moz-appearance: textfield;
-    }
-
-    /* Normalización y centrado (horizontal y vertical) de campos date en iOS Safari */
-    input[type="date"] {
-      -webkit-appearance: none;
-      appearance: none;
-      text-align: center;
-    }
-    input[type="date"]::-webkit-date-and-time-value {
-      text-align: center;
-      margin: auto;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-    }
-    input[type="date"].gea-date-input {
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      width: 100%;
-      max-width: 100%;
-      min-width: 0;
-      height: 2.5rem;
-      padding-top: 0;
-      padding-bottom: 0;
-      line-height: 2.5rem;
-      text-align: center;
-    }
-
     @keyframes fadeSlide {
       from { opacity: 0; transform: translateY(6px); }
       to { opacity: 1; transform: translateY(0); }
     }
     .animate-view { animation: fadeSlide 0.18s ease-out; }
+
     #calendarDaySheetOverlay {
       opacity: 0;
       pointer-events: none;
-      background-color: rgba(0, 0, 0, 0.76);
+      background-color: var(--bg-overlay);
       transition: opacity 0.28s ease, background-color 0.2s ease;
     }
     #calendarDaySheetOverlay.sheet-visible {
@@ -190,6 +327,7 @@
       pointer-events: auto;
     }
     #calendarDaySheetContent {
+      background-color: var(--bg-sheet);
       max-height: calc(var(--visual-viewport-height, 100dvh) - var(--safe-top) - 18px);
       padding-bottom: max(14px, var(--safe-bottom));
       transform: translate3d(0, 100%, 0);
@@ -216,8 +354,8 @@
       align-items: center;
     }
     .cal-week-row[data-active-week="true"] {
-      background-color: rgba(255, 209, 0, 0.08);
-      box-shadow: inset 0 0 0 1px rgba(255, 209, 0, 0.55), 0 0 16px -4px rgba(255, 209, 0, 0.32);
+      background-color: var(--accent-soft-bg);
+      box-shadow: inset 0 0 0 1px var(--accent-soft-border), 0 0 16px -4px var(--accent-soft-glow);
       border-radius: 1rem;
     }
     .cal-day-cell {
@@ -257,9 +395,11 @@
       padding-bottom: 12px;
     }
     #modalContent {
+      background-color: var(--bg-elevated);
       max-height: calc(var(--visual-viewport-height, 100dvh) - var(--safe-top) - 16px);
     }
     #subModalContent {
+      background-color: var(--bg-elevated);
       max-height: calc(var(--visual-viewport-height, 100dvh) - var(--safe-top) - 24px);
     }
     #modalBody,
@@ -328,6 +468,263 @@
       min-height: 0;
       max-height: none;
     }
+
+    /* ==========================================================================
+       [CSS MODULE 4/4] css/theme-light.css — Capa Semántica para Modo Claro
+       ========================================================================== */
+    html[data-theme="light"] #authScreen {
+      background-color: var(--bg-app);
+    }
+    html[data-theme="light"] #modalOverlay,
+    html[data-theme="light"] #subModalOverlay,
+    html[data-theme="light"] #confirmOverlay {
+      background-color: var(--bg-overlay);
+    }
+
+    /* Superficies secundarias, cajas internas, controles y celdas */
+    html[data-theme="light"] .bg-\[\#040B1A\],
+    html[data-theme="light"] .bg-\[\#040B1A\]\/90,
+    html[data-theme="light"] .bg-\[\#040B1A\]\/85,
+    html[data-theme="light"] .bg-\[\#040B1A\]\/80,
+    html[data-theme="light"] .bg-\[\#001842\],
+    html[data-theme="light"] .bg-\[\#001842\]\/80,
+    html[data-theme="light"] .bg-\[\#001842\]\/70,
+    html[data-theme="light"] .bg-\[\#001842\]\/55 {
+      background-color: var(--bg-subtle);
+    }
+    html[data-theme="light"] #modalContent,
+    html[data-theme="light"] #subModalContent,
+    html[data-theme="light"] #calendarDaySheetContent,
+    html[data-theme="light"] #pullRefreshIndicator {
+      background-color: var(--bg-elevated);
+    }
+    html[data-theme="light"] input.bg-\[\#040B1A\],
+    html[data-theme="light"] select.bg-\[\#040B1A\],
+    html[data-theme="light"] textarea.bg-\[\#040B1A\],
+    html[data-theme="light"] input.bg-\[\#001842\],
+    html[data-theme="light"] textarea.bg-\[\#001842\]\/70,
+    html[data-theme="light"] label.bg-\[\#001842\] {
+      background-color: #FFFFFF;
+    }
+    html[data-theme="light"] .bg-\[\#040B1A\]\/55,
+    html[data-theme="light"] .bg-\[\#040B1A\]\/30 {
+      background-color: var(--bg-subtle-alpha);
+    }
+    html[data-theme="light"] .bg-\[\#131931\],
+    html[data-theme="light"] .bg-\[\#131931\]\/95,
+    html[data-theme="light"] .bg-\[\#081533\]\/95,
+    html[data-theme="light"] .bg-\[\#081533\]\/85 {
+      background-color: var(--bg-inset-card);
+    }
+    html[data-theme="light"] .bg-\[\#131931\]\/45,
+    html[data-theme="light"] .bg-\[\#081533\]\/40 {
+      background-color: var(--bg-inset-muted);
+    }
+    html[data-theme="light"] .bg-\[\#171630\]\/95 {
+      background-color: #FFF1F2;
+    }
+    html[data-theme="light"] .hover\:bg-\[\#192242\]:hover {
+      background-color: #E2E8F0;
+    }
+
+    /* Celdas con datos registrados en Calendario: superficie blanca nítida sobre tarjeta */
+    html[data-theme="light"] .cal-day-cell.bg-\[\#040B1A\]\/90,
+    html[data-theme="light"] .cal-day-cell.bg-\[\#081533\]\/95 {
+      background-color: #FFFFFF;
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.05);
+    }
+
+    /* Fondos translúcidos neutros (chips, pistas de progreso y botones secundarios) */
+    html[data-theme="light"] .bg-white\/\[0\.03\],
+    html[data-theme="light"] .bg-white\/\[0\.04\],
+    html[data-theme="light"] .bg-white\/5,
+    html[data-theme="light"] .bg-white\/\[0\.05\],
+    html[data-theme="light"] .bg-white\/\[0\.06\],
+    html[data-theme="light"] .bg-white\/\[0\.07\] {
+      background-color: rgba(15, 23, 42, 0.055);
+    }
+    html[data-theme="light"] .bg-white\/\[0\.08\] {
+      background-color: rgba(15, 23, 42, 0.075);
+    }
+    html[data-theme="light"] .bg-white\/10,
+    html[data-theme="light"] .bg-white\/12,
+    html[data-theme="light"] .bg-white\/\[0\.12\],
+    html[data-theme="light"] .bg-white\/15,
+    html[data-theme="light"] .bg-white\/\[0\.16\],
+    html[data-theme="light"] .bg-white\/25 {
+      background-color: rgba(15, 23, 42, 0.09);
+    }
+    html[data-theme="light"] .bg-white\/60,
+    html[data-theme="light"] .bg-white\/75 {
+      background-color: rgba(15, 23, 42, 0.45);
+    }
+    html[data-theme="light"] .bg-slate-600 {
+      background-color: #CBD5E1;
+    }
+    html[data-theme="light"] .hover\:bg-white\/\[0\.03\]:hover,
+    html[data-theme="light"] .hover\:bg-white\/\[0\.04\]:hover,
+    html[data-theme="light"] .hover\:bg-white\/5:hover,
+    html[data-theme="light"] .hover\:bg-white\/\[0\.06\]:hover,
+    html[data-theme="light"] .hover\:bg-white\/\[0\.08\]:hover,
+    html[data-theme="light"] .hover\:bg-white\/10:hover,
+    html[data-theme="light"] .hover\:bg-white\/12:hover,
+    html[data-theme="light"] .hover\:bg-white\/15:hover {
+      background-color: rgba(15, 23, 42, 0.11);
+    }
+
+    /* Bordes y líneas divisorias */
+    html[data-theme="light"] .border-white\/\[0\.04\],
+    html[data-theme="light"] .border-white\/5,
+    html[data-theme="light"] .border-white\/\[0\.06\],
+    html[data-theme="light"] .border-white\/\[0\.07\],
+    html[data-theme="light"] .border-white\/\[0\.08\],
+    html[data-theme="light"] .border-white\/10,
+    html[data-theme="light"] .border-white\/\[0\.10\],
+    html[data-theme="light"] .border-white\/\[0\.12\],
+    html[data-theme="light"] .border-white\/15,
+    html[data-theme="light"] .border-white\/25,
+    html[data-theme="light"] .hover\:border-white\/15:hover {
+      border-color: var(--border-subtle);
+    }
+    html[data-theme="light"] .divide-white\/\[0\.05\] > :not([hidden]) ~ :not([hidden]),
+    html[data-theme="light"] .divide-white\/\[0\.06\] > :not([hidden]) ~ :not([hidden]),
+    html[data-theme="light"] .divide-white\/\[0\.07\] > :not([hidden]) ~ :not([hidden]),
+    html[data-theme="light"] .divide-white\/\[0\.08\] > :not([hidden]) ~ :not([hidden]) {
+      border-color: rgba(15, 23, 42, 0.08);
+    }
+
+    /* Jerarquía tipográfica */
+    html[data-theme="light"] .text-white,
+    html[data-theme="light"] .hover\:text-white:hover {
+      color: var(--text-primary);
+    }
+    html[data-theme="light"] .text-slate-100,
+    html[data-theme="light"] .text-slate-200,
+    html[data-theme="light"] .hover\:text-slate-200:hover {
+      color: #1E293B;
+    }
+    html[data-theme="light"] .text-slate-300,
+    html[data-theme="light"] .text-slate-300\/90 {
+      color: var(--text-secondary);
+    }
+    html[data-theme="light"] .text-slate-400,
+    html[data-theme="light"] .text-slate-500 {
+      color: var(--text-muted);
+    }
+    html[data-theme="light"] input::placeholder,
+    html[data-theme="light"] textarea::placeholder {
+      color: #94A3B8;
+    }
+
+    /* Acento de marca: Azul Marino Corporativo para textos/iconos/bordes + Amarillo sólido en CTAs */
+    html[data-theme="light"] .text-geaYellow,
+    html[data-theme="light"] .text-geaYellow\/90,
+    html[data-theme="light"] .text-geaYellow\/80,
+    html[data-theme="light"] .hover\:text-geaYellow:hover {
+      color: var(--accent-ink);
+    }
+    html[data-theme="light"] .bg-geaYellow {
+      background-color: var(--accent-fill);
+      color: var(--accent-on-fill);
+      box-shadow: 0 1px 2px rgba(0, 24, 66, 0.10), inset 0 0 0 1px rgba(0, 24, 66, 0.12);
+    }
+    html[data-theme="light"] .bg-geaYellow\/\[0\.06\],
+    html[data-theme="light"] .bg-geaYellow\/10,
+    html[data-theme="light"] .hover\:bg-geaYellow\/\[0\.06\]:hover,
+    html[data-theme="light"] .hover\:bg-geaYellow\/10:hover {
+      background-color: rgba(10, 46, 110, 0.075);
+    }
+    html[data-theme="light"] .bg-geaYellow\/15,
+    html[data-theme="light"] .bg-geaYellow\/20,
+    html[data-theme="light"] .bg-geaYellow\/25 {
+      background-color: rgba(10, 46, 110, 0.11);
+    }
+    html[data-theme="light"] .bg-geaYellow\/65 {
+      background-color: rgba(10, 46, 110, 0.72);
+      box-shadow: none;
+    }
+    html[data-theme="light"] .group:hover .group-hover\:bg-geaYellow\/45 {
+      background-color: rgba(10, 46, 110, 0.45);
+    }
+    html[data-theme="light"] .border-geaYellow,
+    html[data-theme="light"] .focus\:border-geaYellow:focus,
+    html[data-theme="light"] .focus-within\:border-geaYellow:focus-within {
+      border-color: var(--accent-ink);
+    }
+    html[data-theme="light"] .border-geaYellow\/15,
+    html[data-theme="light"] .border-geaYellow\/25,
+    html[data-theme="light"] .border-geaYellow\/30,
+    html[data-theme="light"] .border-geaYellow\/35,
+    html[data-theme="light"] .border-geaYellow\/40,
+    html[data-theme="light"] .border-geaYellow\/45,
+    html[data-theme="light"] .border-geaYellow\/50,
+    html[data-theme="light"] .border-geaYellow\/60,
+    html[data-theme="light"] .hover\:border-geaYellow:hover,
+    html[data-theme="light"] .hover\:border-geaYellow\/40:hover,
+    html[data-theme="light"] .hover\:border-geaYellow\/50:hover,
+    html[data-theme="light"] .hover\:border-geaYellow\/60:hover {
+      border-color: var(--accent-soft-border);
+    }
+
+    /* Rellenos de barras y pastillas de semáforo ligeramente más saturados sobre blanco */
+    html[data-theme="light"] .bg-\[\#6CCFA0\] {
+      background-color: #34C78A;
+    }
+    html[data-theme="light"] .bg-\[\#F5B942\] {
+      background-color: #F5AD32;
+    }
+
+    /* Tintas semánticas WCAG AA sobre fondo claro */
+    html[data-theme="light"] .text-\[\#6CCFA0\],
+    html[data-theme="light"] .text-geaGreen,
+    html[data-theme="light"] .text-emerald-200 {
+      color: var(--sem-green-ink);
+    }
+    html[data-theme="light"] .text-\[\#F5B942\],
+    html[data-theme="light"] .text-\[\#E6C875\],
+    html[data-theme="light"] .text-geaAmber,
+    html[data-theme="light"] .text-amber-200,
+    html[data-theme="light"] .text-amber-300 {
+      color: var(--sem-amber-ink);
+    }
+    html[data-theme="light"] .text-\[\#ED8BA2\],
+    html[data-theme="light"] .text-\[\#E24F62\],
+    html[data-theme="light"] .text-geaRed,
+    html[data-theme="light"] .text-red-200,
+    html[data-theme="light"] .text-red-300 {
+      color: var(--sem-red-ink);
+    }
+    html[data-theme="light"] .text-sky-200,
+    html[data-theme="light"] .text-sky-300,
+    html[data-theme="light"] .text-sky-400 {
+      color: #0369A1;
+    }
+    html[data-theme="light"] .text-purple-300 {
+      color: #6D28D9;
+    }
+    html[data-theme="light"] .text-\[\#7FA9A8\] {
+      color: #475569;
+    }
+    html[data-theme="light"] .bg-\[\#8AB6B5\] {
+      background-color: #64748B;
+    }
+    html[data-theme="light"] .bg-\[\#193241\].text-\[\#9FDAD8\] {
+      background-color: #E0F2FE;
+      color: #0369A1;
+      border-color: rgba(2, 132, 199, 0.25);
+    }
+
+    /* Excepciones protegidas (botones rojos sólidos y visor de cámara en vivo) */
+    html[data-theme="light"] .bg-geaRed.text-white,
+    html[data-theme="light"] .bg-\[\#D9384A\].text-white {
+      color: #FFFFFF;
+    }
+    html[data-theme="light"] #barcodeViewportBox {
+      background-color: #040B1A;
+    }
+    html[data-theme="light"] #barcodeViewportBox #barcodeCamStatus {
+      color: #F1F5F9;
+    }
   </style>
 </head>
 <body class="min-h-screen antialiased selection:bg-geaYellow selection:text-geaNavy">
@@ -336,7 +733,8 @@
   <section id="authScreen" class="fixed inset-0 z-50 flex items-center justify-center p-5 bg-[#040B1A]">
     <div class="w-full max-w-sm gea-card rounded-3xl p-5">
       <div class="flex flex-col items-center text-center">
-        <img src="./icon-192.png" alt="RepEat" class="w-16 h-16 rounded-2xl shadow-lg shadow-geaYellow/20" />
+        <img src="./icon-192.png" alt="RepEat" class="w-16 h-16 rounded-2xl shadow-lg shadow-geaYellow/20" onerror="this.classList.add('hidden');this.nextElementSibling.classList.remove('hidden');" />
+        <div class="hidden w-16 h-16 rounded-2xl bg-geaYellow text-geaNavy font-extrabold text-2xl flex items-center justify-center shadow-lg shadow-geaYellow/20 select-none">R</div>
         <h1 class="mt-4 text-xl font-extrabold text-white">RepEat</h1>
         <p class="mt-1 text-xs text-slate-400">Acceso privado</p>
       </div>
@@ -621,7 +1019,8 @@
         <!-- Tarjeta Superior de Usuario + Logout -->
         <div class="gea-card rounded-2xl p-3 flex items-center justify-between gap-3">
           <div class="flex items-center gap-3 min-w-0">
-            <img src="./icon-192.png" alt="RepEat" class="w-11 h-11 rounded-xl shrink-0 shadow-md shadow-geaYellow/20" />
+            <img src="./icon-192.png" alt="RepEat" class="w-11 h-11 rounded-xl shrink-0 shadow-md shadow-geaYellow/20" onerror="this.classList.add('hidden');this.nextElementSibling.classList.remove('hidden');" />
+            <div class="hidden w-11 h-11 rounded-xl bg-geaYellow text-geaNavy font-extrabold text-lg flex items-center justify-center shrink-0 shadow-md shadow-geaYellow/20 select-none">R</div>
             <div class="min-w-0">
               <h2 id="profileDisplayName" class="font-extrabold text-sm sm:text-base text-white truncate">Perfil</h2>
               <p id="profileEmailLabel" class="text-[11px] text-slate-400 font-mono truncate">Sesión autenticada</p>
@@ -636,6 +1035,33 @@
             <button onclick="window.handleLogout()" class="px-3 py-2 rounded-xl bg-geaRed/15 hover:bg-geaRed/25 border border-geaRed/40 text-red-200 text-xs font-bold flex items-center gap-1.5 active:scale-95">
               <i class="fa-solid fa-right-from-bracket text-xs"></i>
               <span>Salir</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Selector de Apariencia (Sistema / Claro / Oscuro) -->
+        <div class="gea-card rounded-2xl p-2.5 flex items-center justify-between gap-2.5">
+          <div class="flex items-center gap-2.5 min-w-0 pl-0.5">
+            <div class="w-8 h-8 rounded-xl bg-geaYellow/15 border border-geaYellow/35 flex items-center justify-center text-geaYellow shrink-0">
+              <i class="fa-solid fa-palette text-xs"></i>
+            </div>
+            <div class="min-w-0">
+              <div class="text-xs font-extrabold text-white leading-tight">Apariencia</div>
+              <div id="themeStatusSubLabel" class="text-[10.5px] text-slate-400 truncate mt-0.5">Automático</div>
+            </div>
+          </div>
+          <div class="grid grid-cols-3 gap-1 p-1 rounded-xl bg-[#040B1A]/90 border border-white/[0.08] shrink-0">
+            <button id="themeBtn_system" type="button" onclick="window.setThemePreference('system')" class="px-2.5 py-1.5 rounded-lg text-[11px] font-bold flex items-center justify-center gap-1 transition active:scale-95">
+              <i class="fa-solid fa-circle-half-stroke text-[10px]"></i>
+              <span>Auto</span>
+            </button>
+            <button id="themeBtn_light" type="button" onclick="window.setThemePreference('light')" class="px-2.5 py-1.5 rounded-lg text-[11px] font-bold flex items-center justify-center gap-1 transition active:scale-95">
+              <i class="fa-solid fa-sun text-[10px]"></i>
+              <span>Claro</span>
+            </button>
+            <button id="themeBtn_dark" type="button" onclick="window.setThemePreference('dark')" class="px-2.5 py-1.5 rounded-lg text-[11px] font-bold flex items-center justify-center gap-1 transition active:scale-95">
+              <i class="fa-solid fa-moon text-[10px]"></i>
+              <span>Oscuro</span>
             </button>
           </div>
         </div>
@@ -814,7 +1240,104 @@
     import { createClient } from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm";
 
     // =========================================================
-    // 1. CONSTANTES Y UTILIDADES GENERALES
+    // [JS MODULE 1/11] js/theme.js — Gestión de Tema (Auto SO / Claro / Oscuro)
+    // =========================================================
+
+    const THEME_STORAGE_KEY = 'gea_theme_pref';
+    const systemThemeMedia = window.matchMedia
+      ? window.matchMedia('(prefers-color-scheme: light)')
+      : null;
+
+    function getThemePreference() {
+      try {
+        const saved = localStorage.getItem(THEME_STORAGE_KEY);
+        if (saved === 'light' || saved === 'dark' || saved === 'system') return saved;
+      } catch (_) {}
+      return 'system';
+    }
+
+    function resolveActiveTheme(pref = getThemePreference()) {
+      if (pref === 'light' || pref === 'dark') return pref;
+      return systemThemeMedia?.matches ? 'light' : 'dark';
+    }
+
+    function getChartThemePalette() {
+      const styles = getComputedStyle(document.documentElement);
+      const token = (name, fallback) => styles.getPropertyValue(name).trim() || fallback;
+      return {
+        grid: token('--chart-grid', 'rgba(255,255,255,0.07)'),
+        axis: token('--chart-axis', '#94A3B8'),
+        real: token('--chart-real', '#FFD100'),
+        realStroke: token('--chart-real-stroke', '#001842'),
+        realHalo: token('--chart-real-halo', 'rgba(255,209,0,0.22)'),
+        crosshair: token('--chart-crosshair', 'rgba(255,209,0,0.35)'),
+        phaseLine: token('--chart-phase-line', 'rgba(255,209,0,0.45)'),
+        trend: token('--chart-trend', '#10B981'),
+        goal: token('--chart-goal', '#38BDF8'),
+        proj: token('--chart-proj', '#FB923C'),
+        projFill: token('--chart-proj-fill', '#040B1A'),
+        phaseBg: token('--chart-phase-bg', 'rgba(56,189,248,0.04)')
+      };
+    }
+
+    function updateThemeSelectorUI() {
+      const pref = getThemePreference();
+      const resolved = resolveActiveTheme(pref);
+      const subLabel = document.getElementById('themeStatusSubLabel');
+      if (subLabel) {
+        subLabel.textContent = pref === 'system'
+          ? `Según el sistema (${resolved === 'light' ? 'Claro' : 'Oscuro'})`
+          : (pref === 'light' ? 'Modo claro activado' : 'Modo oscuro activado');
+      }
+      ['system', 'light', 'dark'].forEach(key => {
+        const btn = document.getElementById(`themeBtn_${key}`);
+        if (!btn) return;
+        btn.className = key === pref
+          ? 'px-2.5 py-1.5 rounded-lg text-[11px] font-extrabold bg-geaYellow text-geaNavy shadow-sm flex items-center justify-center gap-1 transition active:scale-95'
+          : 'px-2.5 py-1.5 rounded-lg text-[11px] font-semibold text-slate-300 hover:text-white hover:bg-white/[0.06] flex items-center justify-center gap-1 transition active:scale-95';
+      });
+    }
+
+    function applyTheme(pref = getThemePreference(), { persist = false, rerenderCharts = true } = {}) {
+      const validPref = (pref === 'light' || pref === 'dark' || pref === 'system') ? pref : 'system';
+      if (persist) {
+        try { localStorage.setItem(THEME_STORAGE_KEY, validPref); } catch (_) {}
+      }
+      const resolved = resolveActiveTheme(validPref);
+      const root = document.documentElement;
+      root.dataset.theme = resolved;
+      root.dataset.themePref = validPref;
+      root.classList.toggle('dark', resolved === 'dark');
+      root.classList.toggle('light', resolved === 'light');
+
+      const meta = document.getElementById('metaThemeColor');
+      if (meta) meta.setAttribute('content', resolved === 'light' ? '#EEF2F7' : '#001842');
+
+      updateThemeSelectorUI();
+      if (rerenderCharts && typeof renderPeso === 'function' && cloudReady) {
+        renderPeso();
+      }
+    }
+
+    window.setThemePreference = function(pref) {
+      applyTheme(pref, { persist: true, rerenderCharts: true });
+    };
+
+    if (systemThemeMedia) {
+      const onSysThemeChange = () => {
+        if (getThemePreference() === 'system') {
+          applyTheme('system', { persist: false, rerenderCharts: true });
+        }
+      };
+      if (typeof systemThemeMedia.addEventListener === 'function') {
+        systemThemeMedia.addEventListener('change', onSysThemeChange);
+      } else if (typeof systemThemeMedia.addListener === 'function') {
+        systemThemeMedia.addListener(onSysThemeChange);
+      }
+    }
+
+    // =========================================================
+    // [JS MODULE 2/11] js/state.js — Constantes, Estado y Utilidades
     // =========================================================
 
     const MEAL_SLOTS = [
@@ -1764,7 +2287,7 @@
     }
 
     // =========================================================
-    // 2. CLIENTE CLOUD + AUTENTICACIÓN + LLAVERO iOS
+    // [JS MODULE 3/11] js/cloud.js — Cliente Cloud, Autenticación y Sincronización
     // =========================================================
 
     const SUPABASE_URL = 'https://lugceliokwdodcxuvtyh.supabase.co';
@@ -2719,7 +3242,7 @@
     }, { passive: true });
 
     // =========================================================
-    // 3. NAVEGACIÓN PRINCIPAL Y MODALES
+    // [JS MODULE 4/11] js/navigation.js — Navegación Principal, Modales y Viewport
     // =========================================================
 
     window.switchTab = function(tabId) {
@@ -2883,7 +3406,7 @@
     });
 
     // =========================================================
-    // 4. VISTA 1: HOY (COMIDAS COLAPSABLES CON NOMBRES EXACTOS)
+    // [JS MODULE 5/11] js/tab-hoy.js — Vista Hoy (Diario, Suplementación y Comidas)
     // =========================================================
 
     window.changeDate = function(deltaDays) {
@@ -3180,7 +3703,7 @@
     }
 
     // =========================================================
-    // 4B. HUB UNIFICADO DE COMIDA (4 OPCIONES GRANDES + GROQ IA)
+    // [JS MODULE 6/11] js/meal-entry.js — Hub de Entrada (Despensa, Voz, Barcode y Foto IA)
     // =========================================================
 
     const GROQ_KEY_STORAGE = 'gea_groq_api_key';
@@ -6430,7 +6953,7 @@
     };
 
     // =========================================================
-    // 5. CUADRE GENERAL Y PERI-ENTRENO
+    // [JS MODULE 7/11] js/autocuadre.js — Motor de Autocuadre General y Peri-Entreno
     // =========================================================
 
     window.openBalanceChooserModal = function() {
@@ -6879,7 +7402,7 @@
     };
 
     // =========================================================
-    // 6. VISTA 2: DESPENSA (ALIMENTOS Y PLATOS ORDENADOS A-Z)
+    // [JS MODULE 8/11] js/tab-despensa.js — Vista Despensa (Alimentos, Básicos y Platos)
     // =========================================================
 
     window.switchPantrySubtab = function(sub) {
@@ -8419,7 +8942,7 @@
     };
 
     // =========================================================
-    // 7. VISTA 3: CALENDARIO INTERACTIVO (SCROLL CONTINUO + SEMÁFORO SEMANAL + BOTTOM SHEET)
+    // [JS MODULE 9/11] js/tab-calendario.js — Vista Calendario, KPIs y Auditoría Diaria
     // =========================================================
 
     function getMondayIsoFromIso(isoDate) {
@@ -9351,7 +9874,7 @@
     }
 
     // =========================================================
-    // 8. VISTA 4: PESO CONECTADO DINÁMICAMENTE A HOJA DE RUTA
+    // [JS MODULE 10/11] js/tab-peso.js — Vista Peso, Proyección y Gráfica SVG Reactiva
     // =========================================================
 
     function getMonthlyRateSemanticTheme(monthlyRate, monthlyTarget, phaseType, hasRate, hasStage) {
@@ -9430,11 +9953,12 @@
 
       if (markerEl && window._weightChartGeom) {
         const { padT, plotH } = window._weightChartGeom;
+        const pal = getChartThemePalette();
         markerEl.innerHTML = `
-          <line x1="${pt.x.toFixed(1)}" y1="${padT}" x2="${pt.x.toFixed(1)}" y2="${(padT + plotH).toFixed(1)}" stroke="rgba(255,209,0,0.35)" stroke-width="1" stroke-dasharray="2.5,2.5" />
-          <circle cx="${pt.x.toFixed(1)}" cy="${pt.yTrend.toFixed(1)}" r="4.2" fill="#10B981" stroke="#040B1A" stroke-width="1.5" />
-          <circle cx="${pt.x.toFixed(1)}" cy="${pt.yReal.toFixed(1)}" r="6" fill="rgba(255,209,0,0.22)" />
-          <circle cx="${pt.x.toFixed(1)}" cy="${pt.yReal.toFixed(1)}" r="4.2" fill="#ffd100" stroke="#040B1A" stroke-width="1.5" />
+          <line x1="${pt.x.toFixed(1)}" y1="${padT}" x2="${pt.x.toFixed(1)}" y2="${(padT + plotH).toFixed(1)}" stroke="${pal.crosshair}" stroke-width="1" stroke-dasharray="2.5,2.5" />
+          <circle cx="${pt.x.toFixed(1)}" cy="${pt.yTrend.toFixed(1)}" r="4.2" fill="${pal.trend}" stroke="${pal.projFill}" stroke-width="1.5" />
+          <circle cx="${pt.x.toFixed(1)}" cy="${pt.yReal.toFixed(1)}" r="6" fill="${pal.realHalo}" />
+          <circle cx="${pt.x.toFixed(1)}" cy="${pt.yReal.toFixed(1)}" r="4.2" fill="${pal.real}" stroke="${pal.realStroke}" stroke-width="1.5" />
         `;
       }
     };
@@ -9761,6 +10285,7 @@
       };
       const yScale = (val) => padT + plotH - ((val - minW) / Math.max(0.5, maxW - minW)) * plotH;
 
+      const pal = getChartThemePalette();
       const yTickStep = Math.max(0.5, Math.ceil(((maxW - minW) / 4) * 2) / 2);
       const yTicks = [];
       for (let value = Math.ceil(minW / yTickStep) * yTickStep; value <= maxW + 0.001; value += yTickStep) {
@@ -9769,8 +10294,8 @@
       const gridLines = yTicks.map(v => {
         const y = yScale(v).toFixed(1);
         return `
-          <line x1="${padL}" y1="${y}" x2="${W - padR}" y2="${y}" stroke="rgba(255,255,255,0.07)" stroke-width="1" />
-          <text x="${padL - 6}" y="${(Number(y) + 3).toFixed(1)}" text-anchor="end" fill="#94A3B8" font-size="9" font-family="JetBrains Mono">${v}</text>
+          <line x1="${padL}" y1="${y}" x2="${W - padR}" y2="${y}" stroke="${pal.grid}" stroke-width="1" />
+          <text x="${padL - 6}" y="${(Number(y) + 3).toFixed(1)}" text-anchor="end" fill="${pal.axis}" font-size="9" font-family="JetBrains Mono">${v}</text>
         `;
       }).join('');
 
@@ -9778,9 +10303,9 @@
       const showPhaseStartDivider = !!activeStage && startDate < planStartDate && planStartDate <= endDate;
       const xPhaseDivider = showPhaseStartDivider ? xScale(planStartDate) : 0;
       const phaseStartOverlayHtml = showPhaseStartDivider ? `
-        <rect x="${xPhaseDivider.toFixed(1)}" y="${padT}" width="${Math.max(0, W - padR - xPhaseDivider).toFixed(1)}" height="${plotH}" fill="rgba(56,189,248,0.04)" />
-        <line x1="${xPhaseDivider.toFixed(1)}" y1="${padT}" x2="${xPhaseDivider.toFixed(1)}" y2="${padT + plotH}" stroke="rgba(255,209,0,0.45)" stroke-width="1.2" stroke-dasharray="3,3" />
-        <text x="${Math.min(W - padR - 4, xPhaseDivider + 5).toFixed(1)}" y="${padT + 10}" text-anchor="${xPhaseDivider > W - padR - 95 ? 'end' : 'start'}" fill="#ffd100" fill-opacity="0.88" font-size="8.5" font-weight="600" font-family="Inter">
+        <rect x="${xPhaseDivider.toFixed(1)}" y="${padT}" width="${Math.max(0, W - padR - xPhaseDivider).toFixed(1)}" height="${plotH}" fill="${pal.phaseBg}" />
+        <line x1="${xPhaseDivider.toFixed(1)}" y1="${padT}" x2="${xPhaseDivider.toFixed(1)}" y2="${padT + plotH}" stroke="${pal.phaseLine}" stroke-width="1.2" stroke-dasharray="3,3" />
+        <text x="${Math.min(W - padR - 4, xPhaseDivider + 5).toFixed(1)}" y="${padT + 10}" text-anchor="${xPhaseDivider > W - padR - 95 ? 'end' : 'start'}" fill="${pal.real}" fill-opacity="0.9" font-size="8.5" font-weight="600" font-family="Inter">
           Inicio ${escapeHtml(activeStage.phaseType)} (${formatDateDDMM(planStartDate)})
         </text>
       ` : '';
@@ -9799,9 +10324,9 @@
             const x2 = xScale(segEndIso), y2 = yScale(w2);
             if (showFullProjection) yGoalEnd = y2;
             sendaSvgHtml = `
-              <line x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" stroke="#38BDF8" stroke-width="1.6" stroke-dasharray="5,4" />
-              ${segStartIso === planStartDate ? `<circle cx="${x1.toFixed(1)}" cy="${y1.toFixed(1)}" r="2.8" fill="#38BDF8" fill-opacity="0.85" />` : ''}
-              ${showFullProjection ? `<circle cx="${x2.toFixed(1)}" cy="${y2.toFixed(1)}" r="3.6" fill="#38BDF8" />` : ''}
+              <line x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" stroke="${pal.goal}" stroke-width="1.6" stroke-dasharray="5,4" />
+              ${segStartIso === planStartDate ? `<circle cx="${x1.toFixed(1)}" cy="${y1.toFixed(1)}" r="2.8" fill="${pal.goal}" fill-opacity="0.85" />` : ''}
+              ${showFullProjection ? `<circle cx="${x2.toFixed(1)}" cy="${y2.toFixed(1)}" r="3.6" fill="${pal.goal}" />` : ''}
             `;
           }
         }
@@ -9815,8 +10340,8 @@
         const xP2 = xScale(goalDate), yP2 = yScale(projectedGoal);
         yProjEnd = yP2;
         projSvgHtml = `
-          <line x1="${xP1.toFixed(1)}" y1="${yP1.toFixed(1)}" x2="${xP2.toFixed(1)}" y2="${yP2.toFixed(1)}" stroke="#FB923C" stroke-width="1.7" stroke-dasharray="2.5,3" />
-          <circle cx="${xP2.toFixed(1)}" cy="${yP2.toFixed(1)}" r="3.6" fill="#040B1A" stroke="#FB923C" stroke-width="2" />
+          <line x1="${xP1.toFixed(1)}" y1="${yP1.toFixed(1)}" x2="${xP2.toFixed(1)}" y2="${yP2.toFixed(1)}" stroke="${pal.proj}" stroke-width="1.7" stroke-dasharray="2.5,3" />
+          <circle cx="${xP2.toFixed(1)}" cy="${yP2.toFixed(1)}" r="3.6" fill="${pal.projFill}" stroke="${pal.proj}" stroke-width="2" />
         `;
       }
 
@@ -9837,10 +10362,10 @@
         }
         const xRight = (W - padR + 6).toFixed(1);
         if (lblGoalY !== null) {
-          rightLabelsHtml += `<text x="${xRight}" y="${(lblGoalY + 3).toFixed(1)}" text-anchor="start" fill="#38BDF8" font-size="9" font-weight="700" font-family="JetBrains Mono">${goalWeight.toFixed(1)}</text>`;
+          rightLabelsHtml += `<text x="${xRight}" y="${(lblGoalY + 3).toFixed(1)}" text-anchor="start" fill="${pal.goal}" font-size="9" font-weight="700" font-family="JetBrains Mono">${goalWeight.toFixed(1)}</text>`;
         }
         if (lblProjY !== null) {
-          rightLabelsHtml += `<text x="${xRight}" y="${(lblProjY + 3).toFixed(1)}" text-anchor="start" fill="#FB923C" font-size="9" font-weight="700" font-family="JetBrains Mono">${projectedGoal.toFixed(1)}</text>`;
+          rightLabelsHtml += `<text x="${xRight}" y="${(lblProjY + 3).toFixed(1)}" text-anchor="start" fill="${pal.proj}" font-size="9" font-weight="700" font-family="JetBrains Mono">${projectedGoal.toFixed(1)}</text>`;
         }
       }
 
@@ -9887,12 +10412,12 @@
       const realPtsStr = chartPoints.map(p => `${p.x.toFixed(1)},${p.yReal.toFixed(1)}`).join(' ');
 
       const xAxisCandidates = [
-        { date: startDate, align: 'start', color: '#94A3B8' },
-        ...(showPhaseStartDivider ? [{ date: planStartDate, align: 'middle', color: '#ffd100' }] : []),
+        { date: startDate, align: 'start', color: pal.axis },
+        ...(showPhaseStartDivider ? [{ date: planStartDate, align: 'middle', color: pal.real }] : []),
         ...(showFullProjection && blockLatest && blockLatest.date > startDate && blockLatest.date < endDate
-          ? [{ date: blockLatest.date, align: 'middle', color: '#94A3B8' }]
+          ? [{ date: blockLatest.date, align: 'middle', color: pal.axis }]
           : []),
-        { date: endDate, align: 'end', color: showFullProjection ? '#38BDF8' : '#94A3B8' }
+        { date: endDate, align: 'end', color: showFullProjection ? pal.goal : pal.axis }
       ];
       const xAxisDates = [];
       xAxisCandidates.forEach(item => {
@@ -9911,7 +10436,7 @@
 
       const dotsHtml = chartPoints.map((p, i) => `
         <g class="cursor-pointer" onclick="window.inspectWeightChartPoint(${i})" onmouseenter="window.inspectWeightChartPoint(${i})">
-          <circle cx="${p.x.toFixed(1)}" cy="${p.yReal.toFixed(1)}" r="3.2" fill="#ffd100" stroke="#001842" stroke-width="1.4" />
+          <circle cx="${p.x.toFixed(1)}" cy="${p.yReal.toFixed(1)}" r="3.2" fill="${pal.real}" stroke="${pal.realStroke}" stroke-width="1.4" />
           <circle cx="${p.x.toFixed(1)}" cy="${p.yReal.toFixed(1)}" r="13" fill="transparent" />
         </g>
       `).join('');
@@ -9924,8 +10449,8 @@
           ${sendaSvgHtml}
           ${projSvgHtml}
           ${chartPoints.length > 1 ? `
-            <polyline fill="none" stroke="#10B981" stroke-width="2.2" stroke-opacity="0.95" stroke-linecap="round" stroke-linejoin="round" points="${trendPtsStr}" />
-            <polyline fill="none" stroke="#ffd100" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" points="${realPtsStr}" />
+            <polyline fill="none" stroke="${pal.trend}" stroke-width="2.2" stroke-opacity="0.95" stroke-linecap="round" stroke-linejoin="round" points="${trendPtsStr}" />
+            <polyline fill="none" stroke="${pal.real}" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" points="${realPtsStr}" />
           ` : ''}
           <g id="weightChartActiveMarker"></g>
           ${dotsHtml}
@@ -9945,13 +10470,13 @@
 
       if (legendEl) {
         legendEl.innerHTML = `
-          <span class="flex items-center gap-1.5"><span class="w-2.5 h-1 bg-geaYellow rounded-full"></span><span>Peso real</span></span>
-          <span class="flex items-center gap-1.5"><span class="w-2.5 h-1 bg-geaGreen rounded-full"></span><span>Tendencia</span></span>
+          <span class="flex items-center gap-1.5"><span class="w-2.5 h-1 rounded-full" style="background-color:${pal.real}"></span><span>Peso real</span></span>
+          <span class="flex items-center gap-1.5"><span class="w-2.5 h-1 rounded-full" style="background-color:${pal.trend}"></span><span>Tendencia</span></span>
           ${activeStage && hasStageWeights ? `
-            <span class="flex items-center gap-1.5"><span class="w-3 h-0 border-t-[1.5px] border-dashed border-sky-400"></span><span>Meta (${monthlyTarget >= 0 ? '+' : ''}${monthlyTarget}/mes${showFullProjection ? ` → ${goalWeight.toFixed(1)} kg` : ''})</span></span>
+            <span class="flex items-center gap-1.5"><span class="w-3 h-0 border-t-[1.5px] border-dashed" style="border-color:${pal.goal}"></span><span>Meta (${monthlyTarget >= 0 ? '+' : ''}${monthlyTarget}/mes${showFullProjection ? ` → ${goalWeight.toFixed(1)} kg` : ''})</span></span>
           ` : ''}
           ${showProjLine ? `
-            <span class="flex items-center gap-1.5"><span class="w-3 h-0 border-t-[1.5px] border-dotted border-[#FB923C]"></span><span>Proyección (${monthlyRate >= 0 ? '+' : ''}${monthlyRate}/mes → ${projectedGoal.toFixed(1)} kg)</span></span>
+            <span class="flex items-center gap-1.5"><span class="w-3 h-0 border-t-[1.5px] border-dotted" style="border-color:${pal.proj}"></span><span>Proyección (${monthlyRate >= 0 ? '+' : ''}${monthlyRate}/mes → ${projectedGoal.toFixed(1)} kg)</span></span>
           ` : ''}
         `;
       }
@@ -10070,7 +10595,7 @@
     };
 
     // =========================================================
-    // 9. VISTA 5: PERFIL (ENTRENAMIENTO | FASES | HOJA DE RUTA)
+    // [JS MODULE 11/11] js/tab-perfil.js & js/main.js — Vista Perfil y Arranque
     // =========================================================
 
     window.switchProfileSection = function(sec) {
@@ -10102,6 +10627,7 @@
     function renderPerfil() {
       document.getElementById('profileDisplayName').textContent = state.profileName || 'Perfil';
       document.getElementById('profileEmailLabel').textContent = currentUser?.email || 'Sesión activa';
+      updateThemeSelectorUI();
       updateGroqProfileBadge();
       renderExercisesList();
       renderFasesAndSupplements();
@@ -11216,6 +11742,7 @@
     }
 
     window.addEventListener('DOMContentLoaded', () => {
+      applyTheme(getThemePreference(), { persist: false, rerenderCharts: false });
       initCloudPersistence();
     });
   </script>
