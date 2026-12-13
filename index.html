@@ -332,7 +332,7 @@
 </head>
 <body class="min-h-screen antialiased selection:bg-geaYellow selection:text-geaNavy">
 
-  <!-- PANTALLA DE LOGIN PRIVADO SUPABASE + COMPATIBILIDAD LLAVERO iOS -->
+  <!-- PANTALLA DE LOGIN PRIVADO + COMPATIBILIDAD LLAVERO iOS -->
   <section id="authScreen" class="fixed inset-0 z-50 flex items-center justify-center p-5 bg-[#040B1A]">
     <div class="w-full max-w-sm gea-card rounded-3xl p-5">
       <div class="flex flex-col items-center text-center">
@@ -559,22 +559,20 @@
       <section id="tab-peso" class="hidden space-y-2.5 animate-view">
         <div id="weightKpisGrid" class="grid grid-cols-2 gap-2"></div>
 
-        <div class="gea-card rounded-2xl p-3 space-y-2">
-          <div class="flex items-center justify-between gap-2">
-            <div class="min-w-0">
+        <div class="gea-card rounded-2xl p-3 space-y-2.5">
+          <div class="space-y-1">
+            <div class="flex items-center justify-between gap-2">
               <h3 class="text-xs sm:text-sm font-extrabold text-white">Curva Real vs Proyección</h3>
-              <p id="weightPlanSummary" class="text-[11px] text-slate-400 truncate">Objetivo vinculado a tu Hoja de Ruta.</p>
+              <span class="text-[10px] font-semibold px-2 py-0.5 rounded-lg bg-geaYellow/15 text-geaYellow border border-geaYellow/30 shrink-0">Viernes en Ayunas</span>
             </div>
-            <span class="text-[10px] font-mono px-2 py-1 rounded-lg bg-geaYellow/15 text-geaYellow border border-geaYellow/30 shrink-0">Viernes en Ayunas</span>
+            <p id="weightPlanSummary" class="text-[11px] text-slate-300 leading-snug">Objetivo vinculado a tu Hoja de Ruta.</p>
           </div>
 
-          <div id="weightChartContainer" class="w-full overflow-hidden rounded-xl bg-[#040B1A] border border-white/10 p-2"></div>
+          <div id="weightRangePills" class="grid grid-cols-4 gap-1 p-1 rounded-xl bg-[#040B1A]/90 border border-white/[0.08]"></div>
 
-          <div class="flex flex-wrap items-center justify-center gap-x-3.5 gap-y-1 text-[11px] text-slate-300 pt-1">
-            <span class="flex items-center gap-1.5"><span class="w-3 h-1 bg-geaYellow rounded"></span> Peso Real</span>
-            <span class="flex items-center gap-1.5"><span class="w-3 h-1 bg-geaGreen rounded"></span> Tendencia</span>
-            <span id="weightGoalLegend" class="flex items-center gap-1.5"><span class="w-3 h-0.5 border-t border-dashed border-sky-400"></span> Senda Teórica</span>
-          </div>
+          <div id="weightChartContainer" class="w-full overflow-hidden rounded-xl bg-[#040B1A] border border-white/10 p-2 space-y-1.5"></div>
+
+          <div id="weightChartLegend" class="flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-[10.5px] text-slate-300 pt-0.5"></div>
         </div>
 
         <!-- Formulario Registrar Pesaje en Ayunas -->
@@ -585,11 +583,11 @@
           <div class="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
             <div class="min-w-0 overflow-hidden">
               <label class="text-[11px] text-slate-300 block mb-1">Fecha</label>
-              <input type="date" id="weightDateInput" class="gea-date-input px-2.5 rounded-xl bg-[#040B1A] border border-white/15 text-xs font-mono text-white focus:border-geaYellow focus:outline-none" />
+              <input type="date" id="weightDateInput" class="gea-date-input px-2.5 rounded-xl bg-[#040B1A] border border-white/15 text-xs font-sans font-semibold text-white focus:border-geaYellow focus:outline-none" />
             </div>
             <div class="min-w-0 overflow-hidden">
               <label class="text-[11px] text-slate-300 block mb-1">Peso (kg)</label>
-              <input type="number" step="0.1" id="weightValueInput" placeholder="73.2" class="w-full min-w-0 max-w-full h-10 px-3 rounded-xl bg-[#040B1A] border border-white/15 text-xs font-mono text-white focus:border-geaYellow focus:outline-none" />
+              <input type="number" step="0.1" id="weightValueInput" placeholder="73.2" class="w-full min-w-0 max-w-full h-10 px-3 rounded-xl bg-[#040B1A] border border-white/15 text-xs font-mono font-semibold text-white placeholder:text-slate-600 placeholder:opacity-55 placeholder:font-normal focus:border-geaYellow focus:outline-none" />
             </div>
             <div class="col-span-2 sm:col-span-1 min-w-0 overflow-hidden">
               <label class="text-[11px] text-slate-300 block mb-1">Fase</label>
@@ -603,7 +601,7 @@
           </div>
           <div>
             <label class="text-[11px] text-slate-300 block mb-1">Notas de Fuerza / Sensaciones (Opcional)</label>
-            <input type="text" id="weightNoteInput" placeholder="Ej. Subida en Floor Press / buena congestión..." class="w-full h-10 px-3 rounded-xl bg-[#040B1A] border border-white/15 text-xs text-white focus:border-geaYellow focus:outline-none" />
+            <input type="text" id="weightNoteInput" placeholder="Ej. Subida en Floor Press / buena congestión..." class="w-full h-10 px-3 rounded-xl bg-[#040B1A] border border-white/15 text-xs text-white placeholder:text-slate-600 placeholder:opacity-60 focus:border-geaYellow focus:outline-none" />
           </div>
           <button onclick="window.saveWeightEntry()" class="w-full py-2.5 rounded-xl bg-geaYellow text-geaNavy font-extrabold text-xs sm:text-sm active:scale-[0.99] transition">
             <i class="fa-solid fa-floppy-disk mr-1"></i> Guardar Pesaje
@@ -613,7 +611,7 @@
         <div class="gea-card rounded-2xl overflow-hidden">
           <div class="px-3 py-2.5 border-b border-white/[0.08] flex items-center justify-between">
             <h3 class="text-xs uppercase tracking-wider font-bold text-slate-200">Histórico de pesajes</h3>
-            <span id="weightEntriesCount" class="text-[11.5px] font-mono text-geaYellow"></span>
+            <span id="weightEntriesCount" class="text-[11.5px] font-semibold text-geaYellow"></span>
           </div>
           <div id="weightHistoryList" class="divide-y divide-white/[0.07] max-h-80 overflow-y-auto"></div>
         </div>
@@ -814,9 +812,9 @@
     </div>
 
     <!-- TOAST -->
-    <div id="toastBanner" class="fixed left-1/2 -translate-x-1/2 z-[70] hidden px-4 py-2.5 rounded-2xl bg-geaYellow text-geaNavy font-extrabold text-xs shadow-xl flex items-center gap-2" style="top: calc(var(--safe-top) + 28px)">
-      <i class="fa-solid fa-circle-check"></i>
-      <span id="toastText">Guardado</span>
+    <div id="toastBanner" role="status" aria-live="polite" class="fixed left-1/2 -translate-x-1/2 z-[70] hidden max-w-[92vw] px-4 py-2.5 rounded-2xl bg-geaYellow text-geaNavy font-extrabold text-xs shadow-xl flex items-center gap-2" style="top: calc(var(--safe-top) + 28px)">
+      <i id="toastIcon" class="fa-solid fa-circle-check shrink-0"></i>
+      <span id="toastText" class="leading-snug">Guardado</span>
     </div>
   </div>
 
@@ -890,6 +888,48 @@
       const dt = new Date(y, m - 1, d || 1);
       if (Number.isNaN(dt.getTime())) return 'Sin fecha';
       return dt.toLocaleDateString('es-ES', { month: 'short', year: '2-digit' });
+    }
+
+    function formatSpanishMonthYearLong(isoDate) {
+      if (!isoDate || typeof isoDate !== 'string') return 'Meta';
+      const [y, m] = isoDate.slice(0, 10).split('-').map(Number);
+      const moFull = ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'];
+      if (!y || !m || m < 1 || m > 12) return 'Meta';
+      return `${moFull[m - 1]} ${String(y).slice(-2)}`;
+    }
+
+    function formatDateDDMM(isoDate) {
+      if (!isoDate || typeof isoDate !== 'string') return '—';
+      const parts = isoDate.slice(0, 10).split('-');
+      if (parts.length !== 3) return isoDate;
+      return `${parts[2]}/${parts[1]}`;
+    }
+
+    function formatDateDDMMYY(isoDate) {
+      if (!isoDate || typeof isoDate !== 'string') return '—';
+      const parts = isoDate.slice(0, 10).split('-');
+      if (parts.length !== 3) return isoDate;
+      return `${parts[2]}/${parts[1]}/${parts[0].slice(-2)}`;
+    }
+
+    function formatWeightRecencyInfo(isoDate) {
+      if (!isoDate || typeof isoDate !== 'string') return { label: '', isOverdue: false };
+      const parts = isoDate.slice(0, 10).split('-').map(Number);
+      if (parts.length !== 3 || parts.some(Number.isNaN)) return { label: '', isOverdue: false };
+      const targetDt = new Date(parts[0], parts[1] - 1, parts[2]);
+      const [ty, tm, td] = getLocalISODate().split('-').map(Number);
+      const todayDt = new Date(ty, tm - 1, td);
+      const diffDays = Math.round((todayDt.getTime() - targetDt.getTime()) / 86400000);
+      if (diffDays < 0) {
+        const ahead = Math.abs(diffDays);
+        return { label: ahead === 1 ? 'Mañana' : `En ${ahead} días`, isOverdue: false };
+      }
+      if (diffDays === 0) return { label: 'Hoy', isOverdue: false };
+      if (diffDays === 1) return { label: 'Ayer', isOverdue: false };
+      if (diffDays <= 21) return { label: `Hace ${diffDays} días`, isOverdue: diffDays > 7 };
+      if (diffDays < 60) return { label: `Hace ${Math.floor(diffDays / 7)} sem`, isOverdue: true };
+      const months = Math.max(1, Math.floor(diffDays / 30.4375));
+      return { label: months === 1 ? 'Hace 1 mes' : `Hace ${months} meses`, isOverdue: true };
     }
 
     // Orden alfabético español insensible a mayúsculas/acentos
@@ -1063,6 +1103,8 @@
       showHiddenBasics: false,
       packs: [],
       weights: [],
+      weightRange: 'stage',
+      weightInspectedId: null,
       supplements: [],
       exercises: [],
       exerciseLogs: [],
@@ -1078,6 +1120,8 @@
       state.showHiddenBasics = false;
       state.packs = [];
       state.weights = [];
+      state.weightRange = 'stage';
+      state.weightInspectedId = null;
       state.supplements = [];
       state.exercises = [];
       state.exerciseLogs = [];
@@ -1495,12 +1539,51 @@
       return { html, semK, combined, dispKcal, targetKcal };
     }
 
-    function showToast(msg) {
+    function sanitizeUserMessage(rawText, fallback = 'No se pudo completar la operación.') {
+      const txt = String(rawText || '').trim();
+      if (!txt) return fallback;
+      if (/failed to fetch|networkerror|load failed|network request failed|offline|err_internet|err_network/i.test(txt)) {
+        return 'Sin conexión. Comprueba tu acceso a Internet e inténtalo de nuevo.';
+      }
+      if (/invalid login credentials|invalid_credentials/i.test(txt)) {
+        return 'Email o contraseña incorrectos.';
+      }
+      if (/email not confirmed/i.test(txt)) {
+        return 'Tu correo electrónico aún no está confirmado.';
+      }
+      if (/too many requests|rate limit/i.test(txt)) {
+        return 'Demasiados intentos seguidos. Espera unos segundos.';
+      }
+      if (/supabase|pgrst|schema cache|bucket|food-images|gea_[a-z_]+|pack_items|postgres|jwt/i.test(txt)) {
+        return fallback;
+      }
+      return txt;
+    }
+
+    function showToast(msg, variant = null) {
       const el = document.getElementById('toastBanner');
-      document.getElementById('toastText').textContent = msg;
+      const iconEl = document.getElementById('toastIcon');
+      const textEl = document.getElementById('toastText');
+      if (!el || !textEl) return;
+
+      const cleanMsg = sanitizeUserMessage(msg, 'No se pudo completar la operación.');
+      const isError = variant === 'error' || (
+        variant === null &&
+        /^(?:error|sin conexi[oó]n|no se pud[oa]|no disponible|aviso:|ya existe otro|debe quedar|se mantiene activa|aseg[uú]rate de|configura tu)/i.test(cleanMsg)
+      );
+
+      textEl.textContent = cleanMsg;
+      if (isError) {
+        el.className = 'fixed left-1/2 -translate-x-1/2 z-[70] max-w-[92vw] px-4 py-2.5 rounded-2xl bg-[#D9384A] text-white border border-red-200/35 font-extrabold text-xs shadow-xl shadow-black/50 flex items-center gap-2';
+        if (iconEl) iconEl.className = 'fa-solid fa-circle-exclamation shrink-0 text-sm';
+      } else {
+        el.className = 'fixed left-1/2 -translate-x-1/2 z-[70] max-w-[92vw] px-4 py-2.5 rounded-2xl bg-geaYellow text-geaNavy font-extrabold text-xs shadow-xl flex items-center gap-2';
+        if (iconEl) iconEl.className = 'fa-solid fa-circle-check shrink-0 text-sm';
+      }
+
       el.classList.remove('hidden');
       clearTimeout(window._toastTimer);
-      window._toastTimer = setTimeout(() => el.classList.add('hidden'), 2200);
+      window._toastTimer = setTimeout(() => el.classList.add('hidden'), isError ? 3400 : 2200);
     }
 
     // Modal global de confirmación para todos los borrados
@@ -1690,7 +1773,7 @@
     }
 
     // =========================================================
-    // 2. CLIENTE SUPABASE + AUTENTICACIÓN + LLAVERO iOS
+    // 2. CLIENTE CLOUD + AUTENTICACIÓN + LLAVERO iOS
     // =========================================================
 
     const SUPABASE_URL = 'https://lugceliokwdodcxuvtyh.supabase.co';
@@ -1775,8 +1858,8 @@
         await persistBrowserCredentials(formEl, email, password);
         setAuthMessage('Acceso verificado. Sincronizando datos...');
       } catch (error) {
-        console.error('Error de acceso Supabase:', error);
-        setAuthMessage(error.message || 'Credenciales incorrectas.', true);
+        console.error('Error de acceso:', error);
+        setAuthMessage(sanitizeUserMessage(error?.message, 'Email o contraseña incorrectos.'), true);
       } finally {
         button.disabled = false;
         button.innerHTML = '<i class="fa-solid fa-right-to-bracket"></i><span>ACCEDER</span>';
@@ -1788,7 +1871,7 @@
       const { error } = await supabase.auth.signOut();
       if (error) {
         console.error('Error cerrando sesión:', error);
-        showToast('No se pudo cerrar la sesión');
+        showToast('No se pudo cerrar la sesión. Revisa tu conexión', 'error');
       }
     };
 
@@ -2149,11 +2232,17 @@
         setSyncIndicator('ok', 'Cloud OK');
         return true;
       } catch (error) {
-        console.error('Error cargando datos Supabase:', error);
+        console.error('Error cargando datos:', error);
         cloudReady = false;
-        setAuthMessage(error.message || 'No se pudieron cargar tus datos.', true);
+        const offline = (typeof navigator !== 'undefined' && navigator.onLine === false) || /fetch|network|load failed/i.test(error?.message || '');
+        setAuthMessage(
+          offline
+            ? 'Sin conexión. Comprueba tu acceso a Internet e inténtalo de nuevo.'
+            : sanitizeUserMessage(error?.message, 'No se pudieron cargar tus datos en este momento.'),
+          true
+        );
         setAuthScreen(true);
-        setSyncIndicator('err', 'Error');
+        setSyncIndicator('err', offline ? 'Sin red' : 'Error');
         return false;
       } finally {
         authHandling = false;
@@ -2282,11 +2371,11 @@
         const { data } = supabase.storage.from(FOOD_IMAGES_BUCKET).getPublicUrl(userPath);
         return data?.publicUrl ? `${data.publicUrl}?v=${Date.now()}` : '';
       } catch (err) {
-        console.warn('Aviso subiendo miniatura a Supabase Storage:', err);
+        console.warn('Aviso subiendo miniatura:', err);
         if (typeof imageSource === 'string' && /^https?:\/\//i.test(imageSource)) {
           return imageSource;
         }
-        showToast('No se pudo subir la foto a Storage (revisa el bucket food-images)');
+        showToast('No se pudo subir la imagen. Revisa tu conexión', 'error');
         return '';
       }
     }
@@ -2541,9 +2630,15 @@
           if (pending.has('training')) await persistTrainingCloud();
           if (pending.has('logs')) await persistLogsCloud();
         }).catch(error => {
-          console.error('Error guardando datos Supabase:', error);
-          setSyncIndicator('err', 'Error');
-          showToast('Error al sincronizar con Supabase');
+          console.error('Error sincronizando cambios:', error);
+          const isOffline = (typeof navigator !== 'undefined' && navigator.onLine === false) || /fetch|network|load failed/i.test(error?.message || '');
+          setSyncIndicator('err', isOffline ? 'Sin red' : 'Error');
+          showToast(
+            isOffline
+              ? 'Sin conexión. No se pudieron guardar los últimos cambios'
+              : 'No se pudieron guardar los cambios. Revisa tu conexión',
+            'error'
+          );
         });
       }, 300);
     }
@@ -2574,6 +2669,13 @@
           setAuthScreen(true);
         }
       });
+
+      window.addEventListener('offline', () => {
+        if (currentUser) setSyncIndicator('err', 'Sin red');
+      });
+      window.addEventListener('online', () => {
+        if (currentUser && cloudReady) setSyncIndicator('ok', 'Cloud OK');
+      });
     }
 
     function setPullRefreshState(distance, ready = false, refreshing = false) {
@@ -2601,10 +2703,11 @@
       try {
         await saveQueue;
         const loaded = await loadUserData();
-        showToast(loaded ? 'Datos actualizados' : 'No se pudieron actualizar los datos');
+        if (loaded) showToast('Datos actualizados');
+        else showToast('No se pudieron actualizar los datos. Revisa tu conexión', 'error');
       } catch (error) {
         console.error('Error actualizando datos:', error);
-        showToast('No se pudieron actualizar los datos');
+        showToast('No se pudieron actualizar los datos. Revisa tu conexión', 'error');
       } finally {
         setTimeout(() => setPullRefreshState(0), 350);
         pullRefreshRunning = false;
@@ -3370,21 +3473,23 @@
               if (fd) {
                 const f = pi.grams / 100;
                 p += fd.p * f; c += fd.c * f; g += fd.g * f; kFallback += fd.kcal * f;
-                ingNames.push(fd.name);
+                ingNames.push(`${escapeHtml(fd.name)} (${pi.grams}g)`);
               }
             });
             const k = calcConsistentKcal(round1(p), round1(c), round1(g), kFallback);
             return `
-              <div class="p-3 rounded-xl bg-[#040B1A] border border-white/10 flex items-center justify-between gap-2">
-                <div class="min-w-0">
-                  <div class="font-bold text-xs text-white truncate">${escapeHtml(pk.name)}</div>
-                  <div class="text-[10px] font-mono text-geaYellow mt-0.5">${round1(p)}P · ${round1(c)}C · ${round1(g)}G · ${round0(k)} kcal</div>
-                  <div class="text-[10px] text-slate-400 mt-0.5 truncate">${escapeHtml(ingNames.join(' + ') || `${pk.items.length} ingredientes`)}</div>
+              <div class="p-3 rounded-2xl bg-[#040B1A] border border-white/10 space-y-1.5">
+                <div class="flex items-start justify-between gap-2.5">
+                  <div class="min-w-0 flex-1">
+                    <div class="font-bold text-[13px] sm:text-sm text-white leading-snug">${escapeHtml(pk.name)}</div>
+                    <div class="text-xs font-mono text-geaYellow mt-0.5">${round1(p)}P · ${round1(c)}C · ${round1(g)}G · <strong>${round0(k)} kcal</strong></div>
+                  </div>
+                  <button type="button" onclick="window.insertPackIntoMeal('${mealKey}', '${pk.id}')" class="px-3 py-2 rounded-xl bg-geaYellow text-geaNavy font-extrabold text-xs flex items-center gap-1.5 shrink-0 active:scale-95">
+                    <i class="fa-solid fa-plus text-[10px]"></i>
+                    <span>Añadir</span>
+                  </button>
                 </div>
-                <button onclick="window.insertPackIntoMeal('${mealKey}', '${pk.id}')" class="px-3 py-2 rounded-xl bg-geaYellow text-geaNavy font-extrabold text-xs flex items-center gap-1.5 shrink-0 active:scale-95">
-                  <i class="fa-solid fa-plus text-[10px]"></i>
-                  <span>Añadir</span>
-                </button>
+                <p class="text-[11.5px] text-slate-400 leading-relaxed">${ingNames.length ? ingNames.join(' + ') : `${pk.items.length} ingredientes`}</p>
               </div>
             `;
           }).join('');
@@ -4146,7 +4251,7 @@
       if (!st || !f) return;
       const rawG = Number(document.getElementById(`subIngGram_${foodId}`)?.value || f.defGrams || 100);
       if (rawG <= 0) {
-        showToast('Indica una cantidad en gramos mayor a 0');
+        showToast('Indica una cantidad en gramos mayor a 0', 'error');
         return;
       }
       const g = round1(rawG);
@@ -4174,7 +4279,7 @@
       if (errEl) errEl.classList.add('hidden');
 
       if (!query) {
-        showToast('Describe primero el ingrediente que quieres estimar');
+        showToast('Describe primero el ingrediente que quieres estimar', 'error');
         document.getElementById('subIngAiQuery')?.focus();
         return;
       }
@@ -4244,13 +4349,13 @@
       if (!st) return;
       const name = (document.getElementById('subIngManualName')?.value || '').trim();
       if (!name) {
-        showToast('Indica el nombre del ingrediente');
+        showToast('Indica el nombre del ingrediente', 'error');
         document.getElementById('subIngManualName')?.focus();
         return;
       }
       const grams = round1(Math.max(0, Number(document.getElementById('subIngManualGrams')?.value || 0)));
       if (grams <= 0) {
-        showToast('Indica una cantidad en gramos mayor a 0');
+        showToast('Indica una cantidad en gramos mayor a 0', 'error');
         document.getElementById('subIngManualGrams')?.focus();
         return;
       }
@@ -4571,7 +4676,7 @@
       const fb = document.getElementById('qmParseFeedback');
       const btn = document.getElementById('qmMultiParseBtn');
       if (!text) {
-        showToast('Escribe o dicta primero los alimentos');
+        showToast('Escribe o dicta primero los alimentos', 'error');
         return;
       }
 
@@ -4920,7 +5025,7 @@
 
       const grams = round1(Math.max(0, Number(document.getElementById('qmGrams')?.value || 0)));
       if (grams <= 0) {
-        showToast('Indica una cantidad en gramos mayor a 0');
+        showToast('Indica una cantidad en gramos mayor a 0', 'error');
         return;
       }
       const p = round1(Math.max(0, Number(document.getElementById('qmP')?.value || 0)));
@@ -4932,7 +5037,7 @@
         : calcConsistentKcal(p, c, g, rawKcal);
 
       if (p <= 0 && c <= 0 && g <= 0 && kcal <= 0) {
-        showToast('Introduce al menos un macro o calorías');
+        showToast('Introduce al menos un macro o calorías', 'error');
         return;
       }
 
@@ -5265,7 +5370,7 @@
       const statusEl = document.getElementById('barcodeCamStatus');
       const btn = document.getElementById('barcodeLookupBtn');
       if (!code || code.length < 6) {
-        showToast('Introduce un código de barras válido');
+        showToast('Introduce un código de barras válido', 'error');
         return;
       }
       if (window._barcodeLookupInFlight) return;
@@ -5525,7 +5630,7 @@
         : getGroqVisionModel();
 
       if (!key && !isAdmin) {
-        showToast('Pega una API Key válida de Groq');
+        showToast('Pega una API Key válida de Groq', 'error');
         return;
       }
 
@@ -5533,7 +5638,7 @@
         try {
           localStorage.setItem(GROQ_KEY_STORAGE, key);
         } catch (_) {
-          showToast('No se pudo guardar en el almacenamiento local');
+          showToast('No se pudo guardar en el almacenamiento local', 'error');
           return;
         }
       }
@@ -5565,8 +5670,8 @@
           hasAppSettingsTable = true;
           state.groqVisionModel = nextModel;
         } catch (err) {
-          console.error('Error guardando modelo global en Supabase:', err);
-          showToast('No se pudo actualizar el modelo global en Supabase');
+          console.error('Error guardando modelo global:', err);
+          showToast('No se pudo actualizar la configuración global', 'error');
           return;
         } finally {
           if (btn) {
@@ -5908,7 +6013,7 @@
         return;
       }
       if (!dataUrl) {
-        showToast('Selecciona o haz una foto primero');
+        showToast('Selecciona o haz una foto primero', 'error');
         return;
       }
       if (errEl) errEl.classList.add('hidden');
@@ -6040,7 +6145,7 @@
       const btn = document.getElementById('menuAnalyzeBtn');
 
       if (!dataUrl && !hint) {
-        showToast('Haz una foto a la carta o escribe las opciones');
+        showToast('Haz una foto a la carta o escribe las opciones', 'error');
         return;
       }
       if (errEl) errEl.classList.add('hidden');
@@ -6307,7 +6412,7 @@
       if (!item) return;
       const grams = round1(Math.max(0, Number(document.getElementById('editQuickGrams')?.value || 0)));
       if (grams <= 0) {
-        showToast('Indica una cantidad en gramos mayor a 0');
+        showToast('Indica una cantidad en gramos mayor a 0', 'error');
         return;
       }
       const name = (document.getElementById('editQuickName')?.value || '').trim() || item.name;
@@ -6929,7 +7034,7 @@
     window.saveBasicFoodPortion = function(foodId) {
       const val = Number(document.getElementById('basicPortionInput')?.value || 0);
       if (!Number.isFinite(val) || val <= 0) {
-        showToast('Indica una cantidad en gramos mayor a 0');
+        showToast('Indica una cantidad en gramos mayor a 0', 'error');
         return;
       }
       rememberBasicFoodGrams(foodId, val);
@@ -7448,7 +7553,7 @@
         return;
       }
       if (!dataUrl) {
-        showToast('Selecciona o haz una foto primero');
+        showToast('Selecciona o haz una foto primero', 'error');
         return;
       }
       if (errEl) errEl.classList.add('hidden');
@@ -7641,7 +7746,7 @@
     window.saveFoodFromModal = async function(existingId) {
       const name = (document.getElementById('fEditName')?.value || '').trim();
       if (!name) {
-        showToast('Indica el nombre del alimento');
+        showToast('Indica el nombre del alimento', 'error');
         return;
       }
 
@@ -8271,7 +8376,7 @@
       if (!pk || !fd) return;
       const g = round1(Number(document.getElementById(`packGramInput_${foodId}`)?.value || fd.defGrams || 100));
       if (!Number.isFinite(g) || g <= 0) {
-        showToast('Indica una cantidad en gramos mayor a 0');
+        showToast('Indica una cantidad en gramos mayor a 0', 'error');
         return;
       }
       const existingItem = pk.items.find(it => it.foodId === fd.id);
@@ -8324,7 +8429,7 @@
       const pk = window._draftPack;
       pk.name = (document.getElementById('packDraftName')?.value || pk.name || '').trim();
       if (!pk.name || pk.items.length === 0) {
-        showToast('Indica nombre y al menos 1 ingrediente');
+        showToast('Indica nombre y al menos 1 ingrediente', 'error');
         return;
       }
       if (pk.id) {
@@ -9239,211 +9344,607 @@
     // 8. VISTA 4: PESO CONECTADO DINÁMICAMENTE A HOJA DE RUTA
     // =========================================================
 
+    function getMonthlyRateSemanticTheme(monthlyRate, monthlyTarget, phaseType, hasRate, hasStage) {
+      if (!hasRate) return { textClass: 'text-slate-400', status: 'neutral' };
+      if (!hasStage) return { textClass: 'text-white', status: 'neutral' };
+      const diff = round1(monthlyRate - monthlyTarget);
+      const normPhase = normalizeWeightPhase(phaseType || 'Volumen');
+
+      if (normPhase === 'Volumen') {
+        if (monthlyRate < -0.05) return { textClass: 'text-[#ED8BA2]', status: 'red' };
+        if (diff > 0.2 || diff < -0.25) return { textClass: 'text-[#F5B942]', status: 'amber' };
+        return { textClass: 'text-[#6CCFA0]', status: 'green' };
+      }
+      if (normPhase === 'Definición' || normPhase === 'Mini-cut') {
+        if (monthlyRate > 0.05) return { textClass: 'text-[#ED8BA2]', status: 'red' };
+        if (Math.abs(diff) > 0.25) return { textClass: 'text-[#F5B942]', status: 'amber' };
+        return { textClass: 'text-[#6CCFA0]', status: 'green' };
+      }
+      if (Math.abs(diff) <= 0.25) return { textClass: 'text-[#6CCFA0]', status: 'green' };
+      return { textClass: 'text-[#F5B942]', status: 'amber' };
+    }
+
+    function getVariationSemanticClass(gained, phaseType, hasData) {
+      if (!hasData) return 'text-slate-400';
+      if (gained === 0) return 'text-slate-200';
+      const normPhase = normalizeWeightPhase(phaseType || 'Volumen');
+      if (normPhase === 'Definición' || normPhase === 'Mini-cut') {
+        return gained < 0 ? 'text-[#6CCFA0]' : 'text-[#F5B942]';
+      }
+      if (normPhase === 'Mantenimiento') {
+        return Math.abs(gained) <= 1.0 ? 'text-[#6CCFA0]' : 'text-[#F5B942]';
+      }
+      return gained > 0 ? 'text-[#6CCFA0]' : 'text-[#F5B942]';
+    }
+
+    window.setWeightRange = function(rangeKey) {
+      state.weightRange = rangeKey;
+      state.weightInspectedId = null;
+      renderPeso();
+    };
+
+    window.inspectWeightChartPoint = function(idx, isLatestDefault = false) {
+      const pts = window._weightChartPoints || [];
+      const pt = pts[idx];
+      if (!pt) return;
+      state.weightInspectedId = isLatestDefault ? null : pt.id;
+
+      const inspectorEl = document.getElementById('weightChartInspector');
+      const markerEl = document.getElementById('weightChartActiveMarker');
+      if (inspectorEl) {
+        const diffTrendSign = pt.diffTrend > 0 ? '+' : '';
+        const diffTrendColor = Math.abs(pt.diffTrend) <= 0.3 ? 'text-slate-300' : (pt.diffTrend > 0 ? 'text-[#F5B942]' : 'text-sky-300');
+        const theoChipHtml = pt.theo !== null
+          ? `<span class="text-slate-400">Meta: <strong class="font-mono text-sky-400">${pt.theo.toFixed(1)} kg</strong> <span class="${Math.abs(pt.diffTheo) > 0.6 ? 'text-[#F5B942]' : 'text-[#6CCFA0]'} font-semibold">(${pt.diffTheo > 0 ? '+' : ''}${pt.diffTheo} kg)</span></span>`
+          : '';
+        const isLast = idx === pts.length - 1;
+
+        inspectorEl.innerHTML = `
+          <div class="flex items-center justify-between gap-2 text-[11px]">
+            <div class="flex items-center gap-1.5 min-w-0">
+              <span class="font-bold text-white">${formatDateDDMMYYYY(pt.date)}</span>
+              <span class="text-[10px] px-1.5 py-0.2 rounded ${getWeightPhaseBadgeClass(pt.phase)} font-semibold">${escapeHtml(pt.phase)}</span>
+            </div>
+            ${!isLast
+              ? `<button type="button" onclick="window.inspectWeightChartPoint(${pts.length - 1}, true)" class="text-[10px] font-bold text-geaYellow hover:underline shrink-0">Ver último</button>`
+              : `<span class="text-[10px] text-slate-500 shrink-0"><i class="fa-solid fa-hand-pointer text-[9px] mr-0.5"></i>Toca la curva</span>`}
+          </div>
+          <div class="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[11px] mt-0.5">
+            <span class="text-slate-400">Real: <strong class="font-mono text-geaYellow">${pt.weight.toFixed(1)} kg</strong></span>
+            <span class="text-slate-400">Tendencia: <strong class="font-mono text-geaGreen">${pt.trend.toFixed(1)} kg</strong> <span class="${diffTrendColor} font-semibold">(${diffTrendSign}${pt.diffTrend} kg vs media)</span></span>
+            ${theoChipHtml}
+          </div>
+          ${pt.note ? `<div class="text-[10.5px] text-slate-400 italic truncate mt-0.5">«${escapeHtml(pt.note)}»</div>` : ''}
+        `;
+      }
+
+      if (markerEl && window._weightChartGeom) {
+        const { padT, plotH } = window._weightChartGeom;
+        markerEl.innerHTML = `
+          <line x1="${pt.x.toFixed(1)}" y1="${padT}" x2="${pt.x.toFixed(1)}" y2="${(padT + plotH).toFixed(1)}" stroke="rgba(255,209,0,0.35)" stroke-width="1" stroke-dasharray="2.5,2.5" />
+          <circle cx="${pt.x.toFixed(1)}" cy="${pt.yTrend.toFixed(1)}" r="4.2" fill="#10B981" stroke="#040B1A" stroke-width="1.5" />
+          <circle cx="${pt.x.toFixed(1)}" cy="${pt.yReal.toFixed(1)}" r="6" fill="rgba(255,209,0,0.22)" />
+          <circle cx="${pt.x.toFixed(1)}" cy="${pt.yReal.toFixed(1)}" r="4.2" fill="#ffd100" stroke="#040B1A" stroke-width="1.5" />
+        `;
+      }
+    };
+
+    window.handleWeightSvgPointer = function(event) {
+      const pts = window._weightChartPoints || [];
+      if (!pts.length) return;
+      const svg = event.currentTarget;
+      if (!svg) return;
+      const clientX = event.touches ? event.touches[0]?.clientX : event.clientX;
+      if (!Number.isFinite(clientX)) return;
+      const rect = svg.getBoundingClientRect();
+      if (!rect.width) return;
+      const W = window._weightChartGeom?.W || 520;
+      const svgX = ((clientX - rect.left) / rect.width) * W;
+
+      let bestIdx = 0;
+      let bestDist = Infinity;
+      pts.forEach((p, idx) => {
+        const d = Math.abs(p.x - svgX);
+        if (d < bestDist) {
+          bestDist = d;
+          bestIdx = idx;
+        }
+      });
+      window.inspectWeightChartPoint(bestIdx);
+    };
+
     function renderPeso() {
       const dateInput = document.getElementById('weightDateInput');
-      if (!dateInput.value) dateInput.value = getLocalISODate();
+      if (dateInput && !dateInput.value) dateInput.value = getLocalISODate();
 
       const sorted = [...state.weights].sort((a, b) => a.date.localeCompare(b.date));
       const activeStage = getActiveRoadmapStage();
 
-      const stageWeights = activeStage
-        ? sorted.filter(w => w.date >= activeStage.startDate && w.date <= activeStage.endDate)
-        : sorted;
+      const effRange = (!activeStage && state.weightRange === 'stage')
+        ? 'all'
+        : (state.weightRange || (activeStage ? 'stage' : 'all'));
 
-      const baseWeight = Number(
-        activeStage?.startWeight
-        ?? stageWeights[0]?.weight
-        ?? sorted[0]?.weight
-        ?? 0
-      );
-      const baseDate = activeStage?.startDate || stageWeights[0]?.date || sorted[0]?.date || getLocalISODate();
-      const latest = sorted[sorted.length - 1] || { weight: baseWeight, date: baseDate };
+      const rangeOptions = [
+        ...(activeStage ? [{ key: 'stage', label: activeStage.phaseType || 'Fase actual', title: 'Acotar a la fase activa' }] : []),
+        { key: '3m', label: '3M', title: 'Últimos 3 meses' },
+        { key: '6m', label: '6M', title: 'Últimos 6 meses' },
+        { key: 'all', label: 'Todo', title: 'Historial completo' }
+      ];
 
-      const gained = round1(latest.weight - baseWeight);
-      const daysElapsed = Math.max(1, (new Date(latest.date) - new Date(baseDate)) / 86400000);
-      const monthlyRate = (sorted.length > 0 && latest.date > baseDate)
-        ? round1((gained / daysElapsed) * 30.44)
+      const pillsEl = document.getElementById('weightRangePills');
+      if (pillsEl) {
+        pillsEl.style.gridTemplateColumns = `repeat(${rangeOptions.length}, minmax(0, 1fr))`;
+        pillsEl.innerHTML = rangeOptions.map(opt => {
+          const isAct = opt.key === effRange;
+          return `
+            <button type="button" title="${escapeHtml(opt.title)}" onclick="window.setWeightRange('${opt.key}')" class="py-1.5 px-2 rounded-lg text-[11px] font-bold transition truncate active:scale-95 ${
+              isAct
+                ? 'bg-geaYellow text-geaNavy font-extrabold shadow-sm'
+                : 'text-slate-300 hover:text-white hover:bg-white/[0.06]'
+            }">${escapeHtml(opt.label)}</button>
+          `;
+        }).join('');
+      }
+
+      const refEndIso = sorted.length ? sorted[sorted.length - 1].date : getLocalISODate();
+      let blockWeights = sorted;
+      if (effRange === 'stage' && activeStage) {
+        blockWeights = sorted.filter(w => w.date >= activeStage.startDate && w.date <= activeStage.endDate);
+      } else if (effRange === '3m' || effRange === '6m') {
+        const monthsBack = effRange === '3m' ? 3 : 6;
+        const [ry, rm, rd] = refEndIso.split('-').map(Number);
+        const cutoffIso = getLocalISODate(new Date(ry, rm - 1 - monthsBack, rd));
+        blockWeights = sorted.filter(w => w.date >= cutoffIso);
+        if (!blockWeights.length && sorted.length) blockWeights = [sorted[sorted.length - 1]];
+      }
+
+      const globalLatest = sorted[sorted.length - 1] || null;
+      const isStageView = effRange === 'stage' && !!activeStage;
+
+      const baseWeight = isStageView
+        ? Number(activeStage?.startWeight ?? blockWeights[0]?.weight ?? globalLatest?.weight ?? 0)
+        : Number(blockWeights[0]?.weight ?? activeStage?.startWeight ?? 0);
+
+      const baseDate = isStageView
+        ? (activeStage.startDate || blockWeights[0]?.date || getLocalISODate())
+        : (blockWeights[0]?.date || activeStage?.startDate || getLocalISODate());
+
+      const blockLatest = (blockWeights.length ? blockWeights[blockWeights.length - 1] : null)
+        || (isStageView ? { weight: baseWeight, date: baseDate } : globalLatest)
+        || { weight: baseWeight, date: baseDate };
+
+      const hasBlockProgress = sorted.length > 0 && blockLatest && blockLatest.date > baseDate && (isStageView ? blockWeights.length > 0 : blockWeights.length > 1);
+      const gained = (isStageView ? blockWeights.length > 0 : blockWeights.length > 0) && sorted.length
+        ? round1(blockLatest.weight - baseWeight)
         : 0;
+      const daysElapsed = Math.max(1, (new Date(blockLatest.date) - new Date(baseDate)) / 86400000);
+      const monthlyRate = hasBlockProgress ? round1((gained / daysElapsed) * 30.44) : 0;
 
-      const goalDate = activeStage?.endDate || latest.date;
-      const daysToGoal = Math.max(0, (new Date(goalDate) - new Date(latest.date)) / 86400000);
-      const projectedGoal = round1(latest.weight + (monthlyRate / 30.44) * daysToGoal);
+      const goalDate = activeStage?.endDate || blockLatest.date;
+      const daysToGoal = Math.max(0, (new Date(goalDate) - new Date(blockLatest.date)) / 86400000);
+      const projectedGoal = round1(blockLatest.weight + (monthlyRate / 30.44) * daysToGoal);
 
-      const latestWeightLabel = sorted.length ? latest.weight.toFixed(1) : '—';
-      const latestDateLabel = sorted.length ? formatDateDDMMYYYY(latest.date) : 'Sin registros';
-      const gainedLabel = sorted.length ? `${gained >= 0 ? '+' : ''}${gained}` : '—';
+      const latestWeightLabel = globalLatest ? globalLatest.weight.toFixed(1) : '—';
+      const latestDateLabel = globalLatest ? formatDateDDMMYYYY(globalLatest.date) : 'Sin registros';
+      const recency = globalLatest ? formatWeightRecencyInfo(globalLatest.date) : { label: '', isOverdue: false };
+
+      const hasVariationData = sorted.length > 0 && (isStageView ? blockWeights.length > 0 : blockWeights.length > 0);
+      const gainedLabel = hasVariationData ? `${gained > 0 ? '+' : ''}${gained.toFixed(1)}` : '—';
+
       const goalWeightVal = activeStage?.targetWeight;
-      const goalWeightLabel = (goalWeightVal !== null && goalWeightVal !== undefined && !Number.isNaN(Number(goalWeightVal)))
-        ? Number(goalWeightVal).toFixed(1)
-        : '—';
+      const hasGoalWeight = goalWeightVal !== null && goalWeightVal !== undefined && !Number.isNaN(Number(goalWeightVal));
+      const goalWeightLabel = hasGoalWeight ? Number(goalWeightVal).toFixed(1) : '—';
 
+      const stageStartW = Number(activeStage?.startWeight ?? sorted[0]?.weight ?? 0);
       let monthlyTarget = activeStage?.monthlyRate;
-      if ((monthlyTarget === null || monthlyTarget === undefined || Number.isNaN(Number(monthlyTarget))) && activeStage && goalWeightLabel !== '—' && baseWeight > 0) {
+      if ((monthlyTarget === null || monthlyTarget === undefined || Number.isNaN(Number(monthlyTarget))) && activeStage && hasGoalWeight && stageStartW > 0) {
         const totalStageDays = Math.max(1, (new Date(activeStage.endDate) - new Date(activeStage.startDate)) / 86400000);
-        monthlyTarget = round1(((Number(goalWeightVal) - baseWeight) / totalStageDays) * 30.44);
+        monthlyTarget = round1(((Number(goalWeightVal) - stageStartW) / totalStageDays) * 30.44);
       } else {
         monthlyTarget = Number(monthlyTarget || 0);
       }
 
       const summary = document.getElementById('weightPlanSummary');
-      if (activeStage) {
-        summary.textContent = `${activeStage.phaseType}: ${monthlyTarget >= 0 ? '+' : ''}${monthlyTarget} kg/mes → ${goalWeightLabel} kg (${formatDateDDMMYYYY(goalDate)})`;
-      } else {
-        summary.textContent = 'Configura una etapa en Perfil → Hoja de ruta para ver la proyección.';
+      if (summary) {
+        if (activeStage) {
+          summary.textContent = `Meta ${activeStage.phaseType}: ${monthlyTarget >= 0 ? '+' : ''}${monthlyTarget} kg/mes → ${goalWeightLabel} kg (${formatDateDDMMYY(goalDate)})`;
+        } else {
+          summary.textContent = 'Configura una etapa en Perfil → Hoja de ruta para ver la proyección.';
+        }
       }
 
-      document.getElementById('weightGoalLegend').lastChild.textContent =
-        ` Senda ${activeStage ? activeStage.phaseType : 'Teórica'}${goalWeightLabel !== '—' ? ` (${goalWeightLabel} kg)` : ''}`;
+      const rateTheme = getMonthlyRateSemanticTheme(monthlyRate, monthlyTarget, activeStage?.phaseType, hasBlockProgress, !!activeStage);
+      const variationColorClass = getVariationSemanticClass(gained, activeStage?.phaseType, hasVariationData);
+      const variationTitle = isStageView
+        ? escapeHtml(activeStage.phaseType)
+        : (effRange === '3m' ? '3 Meses' : effRange === '6m' ? '6 Meses' : 'Histórica');
+
+      const rateGap = hasBlockProgress && activeStage ? round1(monthlyRate - monthlyTarget) : null;
+      const rateGapHtml = (rateGap !== null)
+        ? ` <span class="${rateTheme.textClass} font-semibold">(${rateGap === 0 ? 'clavado' : `${rateGap > 0 ? '+' : ''}${rateGap}`})</span>`
+        : '';
+
+      const canProject = sorted.length > 0 && !!activeStage && (isStageView ? blockWeights.length > 0 : true);
+      const projGap = (canProject && hasGoalWeight && hasBlockProgress) ? round1(projectedGoal - Number(goalWeightVal)) : null;
+      const projGapHtml = (projGap !== null && projGap !== 0)
+        ? ` <span class="${Math.abs(projGap) > 0.5 ? 'text-[#F5B942]' : 'text-[#6CCFA0]'} font-semibold">(${projGap > 0 ? '+' : ''}${projGap} kg)</span>`
+        : '';
+
+      const recencyHtml = !globalLatest
+        ? '<span class="text-slate-400">Sin registros</span>'
+        : recency.isOverdue
+        ? `<span class="text-slate-400">${latestDateLabel}</span> <span class="inline-flex items-center gap-1 text-[#F5B942] font-semibold"><i class="fa-solid fa-clock text-[9px]"></i>${recency.label}</span>`
+        : `<span class="text-slate-400">${latestDateLabel}${recency.label ? ` · <span class="text-slate-300">${recency.label}</span>` : ''}</span>`;
 
       document.getElementById('weightKpisGrid').innerHTML = `
         <div class="gea-card rounded-2xl p-3">
-          <div class="text-[10px] uppercase font-bold text-slate-400">Peso Actual Ayunas</div>
-          <div class="font-mono text-xl font-extrabold text-geaYellow mt-0.5">${latestWeightLabel} <span class="text-xs font-normal text-slate-300">kg</span></div>
-          <div class="text-[10px] text-slate-400 font-mono mt-0.5">Último: ${latestDateLabel}</div>
+          <div class="text-[10px] uppercase tracking-wider font-bold text-slate-400">Peso Actual Ayunas</div>
+          <div class="font-mono text-xl font-extrabold text-geaYellow mt-0.5">${latestWeightLabel} <span class="text-xs font-sans font-medium text-slate-300">kg</span></div>
+          <div class="text-[10.5px] font-sans mt-1 leading-snug">${recencyHtml}</div>
         </div>
         <div class="gea-card rounded-2xl p-3">
-          <div class="text-[10px] uppercase font-bold text-slate-400">Variación ${activeStage ? escapeHtml(activeStage.phaseType) : 'Etapa'}</div>
-          <div class="font-mono text-xl font-extrabold text-geaGreen mt-0.5">${gainedLabel} <span class="text-xs font-normal text-slate-300">kg</span></div>
-          <div class="text-[10px] text-slate-400 font-mono mt-0.5">${baseWeight ? `Base: ${baseWeight} kg (${formatDateDDMMYYYY(baseDate)})` : 'Sin base disponible'}</div>
+          <div class="text-[10px] uppercase tracking-wider font-bold text-slate-400 truncate">Variación ${variationTitle}</div>
+          <div class="font-mono text-xl font-extrabold ${variationColorClass} mt-0.5">${gainedLabel} <span class="text-xs font-sans font-medium text-slate-300">kg</span></div>
+          <div class="text-[10.5px] font-sans text-slate-400 mt-1 leading-snug">${baseWeight ? `Base: <strong class="text-slate-200 font-semibold">${baseWeight.toFixed(1)} kg</strong> (${formatDateDDMMYYYY(baseDate)})` : 'Sin base disponible'}</div>
         </div>
         <div class="gea-card rounded-2xl p-3">
-          <div class="text-[10px] uppercase font-bold text-slate-400">Ritmo Mensual Real</div>
-          <div class="font-mono text-base font-extrabold text-white mt-0.5">${monthlyRate >= 0 ? '+' : ''}${monthlyRate} <span class="text-xs text-slate-400">kg/mes</span></div>
-          <div class="text-[10px] text-geaYellow font-mono mt-0.5">Objetivo: ${monthlyTarget >= 0 ? '+' : ''}${monthlyTarget} kg/mes</div>
+          <div class="text-[10px] uppercase tracking-wider font-bold text-slate-400">Ritmo Mensual Real</div>
+          <div class="font-mono text-xl font-extrabold ${rateTheme.textClass} mt-0.5">${hasBlockProgress ? `${monthlyRate > 0 ? '+' : ''}${monthlyRate.toFixed(1)}` : '—'} <span class="text-xs font-sans font-medium text-slate-400">kg/mes</span></div>
+          <div class="text-[10.5px] font-sans text-slate-400 mt-1 leading-snug">${activeStage ? `Meta: <strong class="text-geaYellow font-semibold">${monthlyTarget >= 0 ? '+' : ''}${monthlyTarget} kg/mes</strong>${rateGapHtml}` : 'Sin objetivo activo'}</div>
         </div>
         <div class="gea-card rounded-2xl p-3">
-          <div class="text-[10px] uppercase font-bold text-slate-400">Proyección ${activeStage ? formatSpanishShortDate(goalDate) : 'Meta'}</div>
-          <div class="font-mono text-base font-extrabold text-sky-400 mt-0.5">${(sorted.length && activeStage) ? projectedGoal : '—'} <span class="text-xs text-slate-400">kg</span></div>
-          <div class="text-[10px] text-slate-400 font-mono mt-0.5">${activeStage ? `${escapeHtml(activeStage.phaseType)} (${formatDateDDMMYYYY(goalDate)}): ${goalWeightLabel} kg` : 'Sin Hoja de Ruta'}</div>
+          <div class="text-[10px] uppercase tracking-wider font-bold text-slate-400 truncate">Proyección ${activeStage ? formatSpanishMonthYearLong(goalDate) : 'Meta'}</div>
+          <div class="font-mono text-xl font-extrabold text-sky-400 mt-0.5">${canProject ? (hasBlockProgress ? projectedGoal.toFixed(1) : blockLatest.weight.toFixed(1)) : '—'} <span class="text-xs font-sans font-medium text-slate-400">kg</span></div>
+          <div class="text-[10.5px] font-sans text-slate-400 mt-1 leading-snug">${activeStage ? `Meta (${formatDateDDMM(goalDate)}): <strong class="text-slate-200 font-semibold">${goalWeightLabel} kg</strong>${projGapHtml}` : 'Sin Hoja de Ruta'}</div>
         </div>
       `;
 
-      renderWeightSvgChart(sorted, activeStage);
+      renderWeightSvgChart({
+        allSorted: sorted,
+        chartWeights: blockWeights,
+        activeStage,
+        effRange,
+        monthlyRate,
+        monthlyTarget,
+        hasBlockProgress,
+        projectedGoal,
+        blockLatest
+      });
 
-      document.getElementById('weightEntriesCount').textContent = `${sorted.length} registros`;
-      document.getElementById('weightHistoryList').innerHTML = [...sorted].reverse().map((w, idx, arr) => {
-        const prev = arr[idx + 1];
-        const diff = prev ? round1(w.weight - prev.weight) : 0;
-        const diffStr = prev ? (diff >= 0 ? `+${diff}` : `${diff}`) : 'Base';
-        const phaseLabel = normalizeWeightPhase(w.phase || 'Volumen');
-        const phaseBadgeClass = getWeightPhaseBadgeClass(phaseLabel);
+      const weightValInput = document.getElementById('weightValueInput');
+      if (weightValInput && globalLatest) {
+        weightValInput.placeholder = `Ej. ${globalLatest.weight.toFixed(1)}`;
+      }
 
-        return `
-          <div class="px-3 py-2.5 flex items-center justify-between gap-2 text-xs hover:bg-white/[0.03] transition">
-            <div class="min-w-0">
-              <div class="flex flex-wrap items-center gap-1.5">
-                <span class="font-mono font-bold text-white text-[14px]">${w.weight.toFixed(1)} kg</span>
-                <span class="font-mono text-[10.5px] px-1.5 py-0.5 rounded bg-white/10 ${diff > 0 ? 'text-geaYellow' : 'text-slate-300'}">${diffStr}</span>
-                <span class="text-xs text-slate-300 font-mono">${formatDateDDMMYYYY(w.date)}</span>
-                <span class="text-[10.5px] font-semibold px-2 py-0.5 rounded-md ${phaseBadgeClass}">${escapeHtml(phaseLabel)}</span>
+      document.getElementById('weightEntriesCount').textContent = `${sorted.length} ${sorted.length === 1 ? 'registro' : 'registros'}`;
+      document.getElementById('weightHistoryList').innerHTML = sorted.length === 0
+        ? '<p class="text-xs text-slate-400 italic py-5 text-center">Todavía no hay pesajes registrados.</p>'
+        : [...sorted].reverse().map((w, idx, arr) => {
+            const prev = arr[idx + 1];
+            const diff = prev ? round1(w.weight - prev.weight) : 0;
+            const diffStr = prev ? `${diff > 0 ? '+' : ''}${diff} kg` : 'Base';
+            const phaseLabel = normalizeWeightPhase(w.phase || 'Volumen');
+            const phaseBadgeClass = getWeightPhaseBadgeClass(phaseLabel);
+
+            return `
+              <div class="px-3 py-2.5 flex items-center justify-between gap-2 text-xs hover:bg-white/[0.03] transition">
+                <div class="min-w-0">
+                  <div class="flex flex-wrap items-center gap-1.5">
+                    <span class="font-mono font-bold text-white text-[14px]">${w.weight.toFixed(1)} kg</span>
+                    <span class="font-mono text-[10.5px] px-1.5 py-0.5 rounded bg-white/10 ${!prev ? 'text-slate-300' : diff > 0 ? 'text-geaYellow' : diff < 0 ? 'text-sky-300' : 'text-slate-300'}">${diffStr}</span>
+                    <span class="text-xs text-slate-400 font-sans">${formatDateDDMMYYYY(w.date)}</span>
+                    <span class="text-[10.5px] font-semibold px-2 py-0.5 rounded-md ${phaseBadgeClass}">${escapeHtml(phaseLabel)}</span>
+                  </div>
+                  ${w.note ? `<p class="text-xs text-slate-400 mt-0.5 leading-snug">${escapeHtml(w.note)}</p>` : ''}
+                </div>
+                <div class="flex items-center gap-1 shrink-0">
+                  <button onclick="window.openEditWeightModal('${w.id}')" aria-label="Editar pesaje" class="w-8 h-8 rounded-xl bg-white/[0.08] text-geaYellow hover:bg-white/15 flex items-center justify-center active:scale-90">
+                    <i class="fa-solid fa-pen text-[11px]"></i>
+                  </button>
+                  <button onclick="window.deleteWeightEntry('${w.id}')" aria-label="Eliminar pesaje" class="w-8 h-8 rounded-xl bg-geaRed/15 text-geaRed hover:bg-geaRed/25 flex items-center justify-center active:scale-90">
+                    <i class="fa-solid fa-trash-can text-[11px]"></i>
+                  </button>
+                </div>
               </div>
-              ${w.note ? `<p class="text-xs text-slate-400 mt-0.5 leading-snug">${escapeHtml(w.note)}</p>` : ''}
-            </div>
-            <div class="flex items-center gap-1 shrink-0">
-              <button onclick="window.openEditWeightModal('${w.id}')" aria-label="Editar pesaje" class="w-8 h-8 rounded-xl bg-white/[0.08] text-geaYellow hover:bg-white/15 flex items-center justify-center active:scale-90">
-                <i class="fa-solid fa-pen text-[11px]"></i>
-              </button>
-              <button onclick="window.deleteWeightEntry('${w.id}')" aria-label="Eliminar pesaje" class="w-8 h-8 rounded-xl bg-geaRed/15 text-geaRed hover:bg-geaRed/25 flex items-center justify-center active:scale-90">
-                <i class="fa-solid fa-trash-can text-[11px]"></i>
-              </button>
-            </div>
-          </div>
-        `;
-      }).join('');
+            `;
+          }).join('');
     }
 
-    function renderWeightSvgChart(sorted, activeStage) {
+    function renderWeightSvgChart(ctx) {
+      const {
+        allSorted,
+        chartWeights,
+        activeStage,
+        effRange,
+        monthlyRate,
+        monthlyTarget,
+        hasBlockProgress,
+        projectedGoal,
+        blockLatest
+      } = ctx;
+
       const container = document.getElementById('weightChartContainer');
-      if (!sorted.length) {
-        container.innerHTML = '<p class="text-xs text-slate-400 p-4 text-center">Sin pesajes registrados en Supabase.</p>';
+      const legendEl = document.getElementById('weightChartLegend');
+      if (!container) return;
+
+      if (!allSorted.length) {
+        window._weightChartPoints = [];
+        container.innerHTML = '<p class="text-xs text-slate-400 p-4 text-center">Todavía no hay pesajes registrados.</p>';
+        if (legendEl) legendEl.innerHTML = '';
         return;
       }
-      const planStartDate = activeStage?.startDate || sorted[0].date;
-      const startDate = sorted[0].date < planStartDate ? sorted[0].date : planStartDate;
-      const goalDate = activeStage?.endDate || sorted[sorted.length - 1].date;
-      const endDate = sorted[sorted.length - 1].date > goalDate ? sorted[sorted.length - 1].date : goalDate;
-      const startWeight = Number(activeStage?.startWeight ?? sorted[0].weight);
-      const goalWeight = Number(activeStage?.targetWeight ?? sorted[sorted.length - 1].weight);
 
-      const W = 520, H = 210;
-      const padL = 42, padR = 18, padT = 18, padB = 32;
+      if (effRange === 'stage' && activeStage && !chartWeights.length) {
+        window._weightChartPoints = [];
+        container.innerHTML = `
+          <div class="p-4 text-center space-y-1.5">
+            <p class="text-xs font-semibold text-slate-200">Sin pesajes dentro de la etapa ${escapeHtml(activeStage.phaseType)} (${formatDateDDMMYYYY(activeStage.startDate)} – ${formatDateDDMMYYYY(activeStage.endDate)}).</p>
+            <p class="text-[11px] text-slate-400">Registra un pesaje en estas fechas o pulsa «Todo» para ver el historial anterior.</p>
+          </div>
+        `;
+        if (legendEl) legendEl.innerHTML = '';
+        return;
+      }
+
+      const series = chartWeights.length ? chartWeights : allSorted;
+      const showFullProjection = !!activeStage && (effRange === 'stage' || effRange === 'all');
+
+      const planStartDate = activeStage?.startDate || series[0].date;
+      const goalDate = activeStage?.endDate || series[series.length - 1].date;
+      const hasStageWeights = activeStage && activeStage.startWeight !== null && activeStage.targetWeight !== null;
+      const startWeight = Number(activeStage?.startWeight ?? series[0].weight);
+      const goalWeight = Number(activeStage?.targetWeight ?? series[series.length - 1].weight);
+
+      let startDate = series[0].date;
+      let endDate = series[series.length - 1].date;
+      if (effRange === 'stage' && activeStage) {
+        startDate = series[0].date < planStartDate ? series[0].date : planStartDate;
+        endDate = endDate > goalDate ? endDate : goalDate;
+      } else if (effRange === 'all' && activeStage) {
+        startDate = series[0].date < planStartDate ? series[0].date : planStartDate;
+        endDate = endDate > goalDate ? endDate : goalDate;
+      }
+
+      const showProjLine = showFullProjection && hasBlockProgress && blockLatest && blockLatest.date < goalDate && Number.isFinite(projectedGoal);
+
+      const W = 520, H = 214;
+      const padL = 40, padR = showFullProjection ? 46 : 18, padT = 18, padB = 30;
       const plotW = W - padL - padR;
       const plotH = H - padT - padB;
+      window._weightChartGeom = { W, H, padL, padR, padT, padB, plotW, plotH };
 
       const tStart = new Date(startDate).getTime();
       const tEnd = Math.max(tStart + 86400000, new Date(endDate).getTime());
-      const dataMinWeight = Math.min(startWeight, goalWeight, ...sorted.map(s => s.weight));
-      const dataMaxWeight = Math.max(startWeight, goalWeight, ...sorted.map(s => s.weight));
-      const weightRange = Math.max(1, dataMaxWeight - dataMinWeight);
-      const minW = Math.floor((dataMinWeight - weightRange * 0.08) * 2) / 2;
-      const maxW = Math.ceil((dataMaxWeight + weightRange * 0.05) * 2) / 2;
+
+      const tPlanStart = new Date(planStartDate).getTime();
+      const tPlanEnd = Math.max(tPlanStart + 86400000, new Date(goalDate).getTime());
+      const interpSenda = (iso) => {
+        if (!activeStage || !hasStageWeights) return null;
+        const t = new Date(iso).getTime();
+        if (t < tPlanStart || t > tPlanEnd) return null;
+        return round1(startWeight + ((t - tPlanStart) / (tPlanEnd - tPlanStart)) * (goalWeight - startWeight));
+      };
+
+      const yCandidates = series.map(s => s.weight);
+      if (showFullProjection && hasStageWeights) {
+        yCandidates.push(startWeight, goalWeight);
+      } else if (activeStage && hasStageWeights) {
+        const s1 = interpSenda(startDate < planStartDate ? planStartDate : startDate);
+        const s2 = interpSenda(endDate > goalDate ? goalDate : endDate);
+        if (s1 !== null) yCandidates.push(s1);
+        if (s2 !== null) yCandidates.push(s2);
+      }
+      if (showProjLine) {
+        yCandidates.push(projectedGoal);
+      }
+
+      const dataMinWeight = Math.min(...yCandidates);
+      const dataMaxWeight = Math.max(...yCandidates);
+      const weightSpan = Math.max(1.0, dataMaxWeight - dataMinWeight);
+      const minW = Math.floor((dataMinWeight - weightSpan * 0.1) * 2) / 2;
+      const maxW = Math.ceil((dataMaxWeight + weightSpan * 0.08) * 2) / 2;
 
       const xScale = (dateStr) => {
         const t = new Date(dateStr).getTime();
         const clamped = Math.max(tStart, Math.min(tEnd, t));
         return padL + ((clamped - tStart) / (tEnd - tStart)) * plotW;
       };
-      const yScale = (val) => padT + plotH - ((val - minW) / (maxW - minW)) * plotH;
+      const yScale = (val) => padT + plotH - ((val - minW) / Math.max(0.5, maxW - minW)) * plotH;
 
-      const yTickStep = Math.max(0.5, Math.ceil((maxW - minW) / 4 * 2) / 2);
+      const yTickStep = Math.max(0.5, Math.ceil(((maxW - minW) / 4) * 2) / 2);
       const yTicks = [];
-      for (let value = Math.ceil(minW / yTickStep) * yTickStep; value <= maxW; value += yTickStep) {
+      for (let value = Math.ceil(minW / yTickStep) * yTickStep; value <= maxW + 0.001; value += yTickStep) {
         yTicks.push(round1(value));
       }
       const gridLines = yTicks.map(v => {
-        const y = yScale(v);
+        const y = yScale(v).toFixed(1);
         return `
-          <line x1="${padL}" y1="${y}" x2="${W - padR}" y2="${y}" stroke="rgba(255,255,255,0.08)" stroke-width="1" />
-          <text x="${padL - 6}" y="${y + 3}" text-anchor="end" fill="#94A3B8" font-size="9" font-family="JetBrains Mono">${v}</text>
+          <line x1="${padL}" y1="${y}" x2="${W - padR}" y2="${y}" stroke="rgba(255,255,255,0.07)" stroke-width="1" />
+          <text x="${padL - 6}" y="${(Number(y) + 3).toFixed(1)}" text-anchor="end" fill="#94A3B8" font-size="9" font-family="JetBrains Mono">${v}</text>
         `;
       }).join('');
 
-      const xGoal1 = xScale(planStartDate), yGoal1 = yScale(startWeight);
-      const xGoal2 = xScale(goalDate), yGoal2 = yScale(goalWeight);
-      const xAxisDates = [
-        { date: startDate, align: 'start', color: '#94A3B8' },
-        ...(planStartDate !== startDate
-          ? [{ date: planStartDate, align: 'middle', color: '#94A3B8' }]
-          : []),
-        { date: goalDate, align: 'end', color: '#38BDF8' }
-      ].filter((item, index, all) =>
-        index === 0 || Math.abs(xScale(item.date) - xScale(all[index - 1].date)) > 62
-      );
+      // Marcador visual de inicio de etapa cuando el gráfico incluye historial previo (ej. Todo o 6M)
+      const showPhaseStartDivider = !!activeStage && startDate < planStartDate && planStartDate <= endDate;
+      const xPhaseDivider = showPhaseStartDivider ? xScale(planStartDate) : 0;
+      const phaseStartOverlayHtml = showPhaseStartDivider ? `
+        <rect x="${xPhaseDivider.toFixed(1)}" y="${padT}" width="${Math.max(0, W - padR - xPhaseDivider).toFixed(1)}" height="${plotH}" fill="rgba(56,189,248,0.04)" />
+        <line x1="${xPhaseDivider.toFixed(1)}" y1="${padT}" x2="${xPhaseDivider.toFixed(1)}" y2="${padT + plotH}" stroke="rgba(255,209,0,0.45)" stroke-width="1.2" stroke-dasharray="3,3" />
+        <text x="${Math.min(W - padR - 4, xPhaseDivider + 5).toFixed(1)}" y="${padT + 10}" text-anchor="${xPhaseDivider > W - padR - 95 ? 'end' : 'start'}" fill="#ffd100" fill-opacity="0.88" font-size="8.5" font-weight="600" font-family="Inter">
+          Inicio ${escapeHtml(activeStage.phaseType)} (${formatDateDDMM(planStartDate)})
+        </text>
+      ` : '';
 
+      // Línea Senda Meta (recortada al dominio visible)
+      let sendaSvgHtml = '';
+      let yGoalEnd = null;
+      if (activeStage && hasStageWeights) {
+        const segStartIso = startDate > planStartDate ? startDate : planStartDate;
+        const segEndIso = endDate < goalDate ? endDate : goalDate;
+        if (segStartIso <= segEndIso) {
+          const w1 = segStartIso === planStartDate ? startWeight : interpSenda(segStartIso);
+          const w2 = segEndIso === goalDate ? goalWeight : interpSenda(segEndIso);
+          if (w1 !== null && w2 !== null) {
+            const x1 = xScale(segStartIso), y1 = yScale(w1);
+            const x2 = xScale(segEndIso), y2 = yScale(w2);
+            if (showFullProjection) yGoalEnd = y2;
+            sendaSvgHtml = `
+              <line x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" stroke="#38BDF8" stroke-width="1.6" stroke-dasharray="5,4" />
+              ${segStartIso === planStartDate ? `<circle cx="${x1.toFixed(1)}" cy="${y1.toFixed(1)}" r="2.8" fill="#38BDF8" fill-opacity="0.85" />` : ''}
+              ${showFullProjection ? `<circle cx="${x2.toFixed(1)}" cy="${y2.toFixed(1)}" r="3.6" fill="#38BDF8" />` : ''}
+            `;
+          }
+        }
+      }
+
+      // Línea Proyección al ritmo actual (desde último pesaje del bloque hasta fecha meta)
+      let projSvgHtml = '';
+      let yProjEnd = null;
+      if (showProjLine) {
+        const xP1 = xScale(blockLatest.date), yP1 = yScale(blockLatest.weight);
+        const xP2 = xScale(goalDate), yP2 = yScale(projectedGoal);
+        yProjEnd = yP2;
+        projSvgHtml = `
+          <line x1="${xP1.toFixed(1)}" y1="${yP1.toFixed(1)}" x2="${xP2.toFixed(1)}" y2="${yP2.toFixed(1)}" stroke="#FB923C" stroke-width="1.7" stroke-dasharray="2.5,3" />
+          <circle cx="${xP2.toFixed(1)}" cy="${yP2.toFixed(1)}" r="3.6" fill="#040B1A" stroke="#FB923C" stroke-width="2" />
+        `;
+      }
+
+      // Etiquetas derechas sin solape para diferenciar Meta (77.5) vs Proyección (79.8)
+      let rightLabelsHtml = '';
+      if (showFullProjection) {
+        let lblGoalY = yGoalEnd;
+        let lblProjY = yProjEnd;
+        if (lblGoalY !== null && lblProjY !== null && Math.abs(lblGoalY - lblProjY) < 11) {
+          const mid = (lblGoalY + lblProjY) / 2;
+          if (lblProjY <= lblGoalY) {
+            lblProjY = mid - 5.5;
+            lblGoalY = mid + 5.5;
+          } else {
+            lblGoalY = mid - 5.5;
+            lblProjY = mid + 5.5;
+          }
+        }
+        const xRight = (W - padR + 6).toFixed(1);
+        if (lblGoalY !== null) {
+          rightLabelsHtml += `<text x="${xRight}" y="${(lblGoalY + 3).toFixed(1)}" text-anchor="start" fill="#38BDF8" font-size="9" font-weight="700" font-family="JetBrains Mono">${goalWeight.toFixed(1)}</text>`;
+        }
+        if (lblProjY !== null) {
+          rightLabelsHtml += `<text x="${xRight}" y="${(lblProjY + 3).toFixed(1)}" text-anchor="start" fill="#FB923C" font-size="9" font-weight="700" font-family="JetBrains Mono">${projectedGoal.toFixed(1)}</text>`;
+        }
+      }
+
+      // Curva EMA de Tendencia acotada limpiamente al bloque seleccionado
       const alpha = 0.35;
-      let emaVal = sorted[0].weight;
-      const trendSeries = sorted.map((s, i) => {
-        emaVal = i === 0 ? s.weight : (alpha * s.weight + (1 - alpha) * emaVal);
-        return { date: s.date, trend: round1(emaVal) };
-      });
-      const trendPts = trendSeries.map(t => `${xScale(t.date).toFixed(1)},${yScale(t.trend).toFixed(1)}`).join(' ');
+      let emaVal = (effRange === 'stage' && activeStage && hasStageWeights && series[0].date > planStartDate)
+        ? startWeight
+        : series[0].weight;
 
-      const pts = sorted.map(s => `${xScale(s.date).toFixed(1)},${yScale(s.weight).toFixed(1)}`).join(' ');
-      const dots = sorted.map((s, i) => `
-        <circle cx="${xScale(s.date).toFixed(1)}" cy="${yScale(s.weight).toFixed(1)}" r="3.5" fill="#ffd100" stroke="#001842" stroke-width="1.5">
-          <title>${formatDateDDMMYYYY(s.date)}: ${s.weight} kg · Tendencia: ${trendSeries[i].trend} kg (${normalizeWeightPhase(s.phase)})</title>
-        </circle>
+      const trendSeries = series.map((s, i) => {
+        if (i === 0 && !(effRange === 'stage' && activeStage && hasStageWeights && s.date > planStartDate)) {
+          emaVal = s.weight;
+        } else {
+          emaVal = alpha * s.weight + (1 - alpha) * emaVal;
+        }
+        return round1(emaVal);
+      });
+
+      const chartPoints = series.map((s, i) => {
+        const x = xScale(s.date);
+        const yReal = yScale(s.weight);
+        const trend = trendSeries[i];
+        const yTrend = yScale(trend);
+        const theo = interpSenda(s.date);
+        return {
+          id: s.id,
+          idx: i,
+          x,
+          yReal,
+          yTrend,
+          date: s.date,
+          weight: s.weight,
+          trend,
+          diffTrend: round1(s.weight - trend),
+          theo,
+          diffTheo: theo !== null ? round1(s.weight - theo) : null,
+          phase: normalizeWeightPhase(s.phase || activeStage?.phaseType || 'Volumen'),
+          note: s.note || ''
+        };
+      });
+      window._weightChartPoints = chartPoints;
+
+      const trendPtsStr = chartPoints.map(p => `${p.x.toFixed(1)},${p.yTrend.toFixed(1)}`).join(' ');
+      const realPtsStr = chartPoints.map(p => `${p.x.toFixed(1)},${p.yReal.toFixed(1)}`).join(' ');
+
+      const xAxisCandidates = [
+        { date: startDate, align: 'start', color: '#94A3B8' },
+        ...(showPhaseStartDivider ? [{ date: planStartDate, align: 'middle', color: '#ffd100' }] : []),
+        ...(showFullProjection && blockLatest && blockLatest.date > startDate && blockLatest.date < endDate
+          ? [{ date: blockLatest.date, align: 'middle', color: '#94A3B8' }]
+          : []),
+        { date: endDate, align: 'end', color: showFullProjection ? '#38BDF8' : '#94A3B8' }
+      ];
+      const xAxisDates = [];
+      xAxisCandidates.forEach(item => {
+        const ix = xScale(item.date);
+        if (!xAxisDates.length) {
+          xAxisDates.push(item);
+          return;
+        }
+        const prev = xAxisDates[xAxisDates.length - 1];
+        if (Math.abs(ix - xScale(prev.date)) > 58) {
+          xAxisDates.push(item);
+        } else if (item.date === endDate) {
+          xAxisDates[xAxisDates.length - 1] = item;
+        }
+      });
+
+      const dotsHtml = chartPoints.map((p, i) => `
+        <g class="cursor-pointer" onclick="window.inspectWeightChartPoint(${i})" onmouseenter="window.inspectWeightChartPoint(${i})">
+          <circle cx="${p.x.toFixed(1)}" cy="${p.yReal.toFixed(1)}" r="3.2" fill="#ffd100" stroke="#001842" stroke-width="1.4" />
+          <circle cx="${p.x.toFixed(1)}" cy="${p.yReal.toFixed(1)}" r="13" fill="transparent" />
+        </g>
       `).join('');
 
       container.innerHTML = `
-        <svg viewBox="0 0 ${W} ${H}" class="w-full h-auto">
+        <div id="weightChartInspector" class="px-2.5 py-1.5 rounded-lg bg-[#081533]/85 border border-white/[0.07]"></div>
+        <svg viewBox="0 0 ${W} ${H}" class="w-full h-auto select-none" style="touch-action: pan-y;" ontouchstart="window.handleWeightSvgPointer(event)" ontouchmove="window.handleWeightSvgPointer(event)">
           ${gridLines}
-          ${activeStage ? `
-            <line x1="${xGoal1}" y1="${yGoal1}" x2="${xGoal2}" y2="${yGoal2}" stroke="#38BDF8" stroke-width="1.5" stroke-dasharray="5,4" />
-            <circle cx="${xGoal2}" cy="${yGoal2}" r="4" fill="#38BDF8" />
+          ${phaseStartOverlayHtml}
+          ${sendaSvgHtml}
+          ${projSvgHtml}
+          ${chartPoints.length > 1 ? `
+            <polyline fill="none" stroke="#10B981" stroke-width="2.2" stroke-opacity="0.95" stroke-linecap="round" stroke-linejoin="round" points="${trendPtsStr}" />
+            <polyline fill="none" stroke="#ffd100" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" points="${realPtsStr}" />
           ` : ''}
-          ${sorted.length > 1 ? `
-            <polyline fill="none" stroke="#10B981" stroke-width="2.3" stroke-opacity="0.95" stroke-linecap="round" stroke-linejoin="round" points="${trendPts}" />
-          ` : ''}
-          <polyline fill="none" stroke="#ffd100" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" points="${pts}" />
-          ${dots}
+          <g id="weightChartActiveMarker"></g>
+          ${dotsHtml}
+          ${rightLabelsHtml}
           ${xAxisDates.map(item => `
-            <text x="${xScale(item.date)}" y="${H - 8}" text-anchor="${item.align}" fill="${item.color}" font-size="9" font-family="Inter">
-              ${formatSpanishShortDate(item.date)}${(activeStage && item.date === goalDate) ? ` (${goalWeight}kg)` : ''}
+            <text x="${xScale(item.date).toFixed(1)}" y="${H - 7}" text-anchor="${item.align}" fill="${item.color}" font-size="9" font-family="Inter">
+              ${formatSpanishShortDate(item.date)}
             </text>
           `).join('')}
         </svg>
       `;
+
+      const defaultIdx = state.weightInspectedId
+        ? Math.max(0, chartPoints.findIndex(p => p.id === state.weightInspectedId))
+        : chartPoints.length - 1;
+      window.inspectWeightChartPoint(defaultIdx >= 0 ? defaultIdx : chartPoints.length - 1, !state.weightInspectedId);
+
+      if (legendEl) {
+        legendEl.innerHTML = `
+          <span class="flex items-center gap-1.5"><span class="w-2.5 h-1 bg-geaYellow rounded-full"></span><span>Peso real</span></span>
+          <span class="flex items-center gap-1.5"><span class="w-2.5 h-1 bg-geaGreen rounded-full"></span><span>Tendencia</span></span>
+          ${activeStage && hasStageWeights ? `
+            <span class="flex items-center gap-1.5"><span class="w-3 h-0 border-t-[1.5px] border-dashed border-sky-400"></span><span>Meta (${monthlyTarget >= 0 ? '+' : ''}${monthlyTarget}/mes${showFullProjection ? ` → ${goalWeight.toFixed(1)} kg` : ''})</span></span>
+          ` : ''}
+          ${showProjLine ? `
+            <span class="flex items-center gap-1.5"><span class="w-3 h-0 border-t-[1.5px] border-dotted border-[#FB923C]"></span><span>Proyección (${monthlyRate >= 0 ? '+' : ''}${monthlyRate}/mes → ${projectedGoal.toFixed(1)} kg)</span></span>
+          ` : ''}
+        `;
+      }
     }
 
     window.saveWeightEntry = function() {
@@ -9453,7 +9954,7 @@
       const note = (document.getElementById('weightNoteInput')?.value || '').trim();
 
       if (!date || isNaN(weight) || weight < 40 || weight > 150) {
-        showToast('Introduce fecha y peso válido en kg');
+        showToast('Introduce fecha y peso válido en kg', 'error');
         return;
       }
 
@@ -9486,7 +9987,7 @@
           <div class="grid grid-cols-2 gap-2.5">
             <div class="min-w-0 overflow-hidden">
               <label class="text-xs text-slate-300 block mb-1">Fecha</label>
-              <input id="wEditDate" type="date" value="${entry.date}" class="gea-date-input px-2.5 rounded-xl bg-[#040B1A] border border-white/15 text-xs font-mono text-white focus:border-geaYellow focus:outline-none" />
+              <input id="wEditDate" type="date" value="${entry.date}" class="gea-date-input px-2.5 rounded-xl bg-[#040B1A] border border-white/15 text-xs font-sans font-semibold text-white focus:border-geaYellow focus:outline-none" />
             </div>
             <div class="min-w-0 overflow-hidden">
               <label class="text-xs text-slate-300 block mb-1">Peso (kg)</label>
@@ -9521,7 +10022,7 @@
       const note = (document.getElementById('wEditNote')?.value || '').trim();
 
       if (!date || isNaN(weight) || weight < 40 || weight > 150) {
-        showToast('Introduce fecha y peso válido en kg');
+        showToast('Introduce fecha y peso válido en kg', 'error');
         return;
       }
       const duplicate = state.weights.find(w => w.id !== id && w.date === date);
@@ -10169,7 +10670,7 @@
       const date = document.getElementById('editExLogDate')?.value || getLocalISODate();
       const note = cleanExerciseLogNote(document.getElementById('editExLogNote')?.value || '');
       if (!weightText || !date) {
-        showToast('Indica peso y fecha válidos');
+        showToast('Indica peso y fecha válidos', 'error');
         return;
       }
 
@@ -10287,11 +10788,11 @@
       const name = (document.getElementById('exEditName')?.value || '').trim();
       const rawBlock = (document.getElementById('exEditBlock')?.value || '').trim();
       if (!name) {
-        showToast('Indica el nombre del ejercicio');
+        showToast('Indica el nombre del ejercicio', 'error');
         return;
       }
       if (!rawBlock) {
-        showToast('Indica el nombre del bloque');
+        showToast('Indica el nombre del bloque', 'error');
         return;
       }
 
