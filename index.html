@@ -209,6 +209,17 @@
       mask-image: linear-gradient(to bottom, transparent 0px, rgba(0, 0, 0, 0.35) 10px, black 26px, black calc(100% - 28px), rgba(0, 0, 0, 0.35) calc(100% - 10px), transparent 100%);
       -webkit-mask-image: linear-gradient(to bottom, transparent 0px, rgba(0, 0, 0, 0.35) 10px, black 26px, black calc(100% - 28px), rgba(0, 0, 0, 0.35) calc(100% - 10px), transparent 100%);
     }
+    .cal-week-grid {
+      display: grid;
+      grid-template-columns: 0.5rem repeat(7, minmax(0, 1fr));
+      gap: 0.25rem;
+      align-items: center;
+    }
+    .cal-week-row[data-active-week="true"] {
+      background-color: rgba(255, 209, 0, 0.08);
+      box-shadow: inset 0 0 0 1px rgba(255, 209, 0, 0.55), 0 0 16px -4px rgba(255, 209, 0, 0.32);
+      border-radius: 1rem;
+    }
     .cal-day-cell {
       transition: opacity 0.18s ease, border-color 0.15s ease, background-color 0.15s ease, transform 0.1s ease;
     }
@@ -535,7 +546,7 @@
             </div>
           </div>
 
-          <div class="grid grid-cols-[0.5rem_repeat(7,minmax(0,1fr))] gap-1 text-center text-[10px] font-bold text-slate-400 mb-1.5">
+          <div class="cal-week-grid text-center text-[10px] font-bold text-slate-400 mb-1.5">
             <div aria-hidden="true"></div>
             <div>LUN</div><div>MAR</div><div>MIÉ</div><div>JUE</div><div>VIE</div><div>SÁB</div><div>DOM</div>
           </div>
@@ -544,10 +555,15 @@
             <div id="calendarGrid" class="relative space-y-1.5"></div>
           </div>
 
-          <div class="flex flex-wrap items-center justify-center gap-x-3.5 gap-y-1 mt-2.5 pt-2.5 border-t border-white/10 text-[10px] text-slate-300">
-            <span class="flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-[#F5B942] shrink-0"></span> Bajo (&lt;95%)</span>
-            <span class="flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-[#6CCFA0] shrink-0"></span> En rango (95–105%)</span>
-            <span class="flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-[#E24F62] shrink-0"></span> Excedido (&gt;105%)</span>
+          <div class="mt-2.5 pt-2.5 border-t border-white/10 space-y-1.5 text-[10px] text-slate-300">
+            <div class="flex flex-wrap items-center justify-center gap-x-3.5 gap-y-1">
+              <span class="flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-[#F5B942] shrink-0"></span> Bajo (&lt;95%)</span>
+              <span class="flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-[#6CCFA0] shrink-0"></span> En rango (95–105%)</span>
+              <span class="flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-[#E24F62] shrink-0"></span> Excedido (&gt;105%)</span>
+            </div>
+            <div class="flex items-center justify-center text-[9.5px] text-slate-400">
+              <span>% de kcal vs fase · 3 barras inferiores: <strong class="font-mono text-slate-300">P · C · G</strong></span>
+            </div>
           </div>
         </div>
       </section>
@@ -9059,10 +9075,16 @@
         else mediaColor = 'text-[#E24F62]';
       }
 
-      // Bolsa Semanal alineada 100% con el estado real de la semana (calorías + techo de grasas)
+      // Bolsa Semanal: color numérico por balance calórico neto; subtítulo alerta si hay exceso de grasas
       const weekNetBag = weekEntries.reduce((s, x) => s + (x.totals.kcal - (x.phase?.kcal || 0)), 0);
       const bagSign = weekNetBag > 0 ? '+' : '';
-      const bagColor = activeWeekBal.textColor;
+      let bagColor = 'text-slate-400';
+      if (weekEntries.length > 0 && sumWeekTargetKcal > 0) {
+        const bagDevPct = (Math.abs(weekNetBag) / sumWeekTargetKcal) * 100;
+        if (bagDevPct <= 5) bagColor = 'text-[#6CCFA0]';
+        else if (bagDevPct <= 10) bagColor = 'text-[#F5B942]';
+        else bagColor = 'text-[#E24F62]';
+      }
 
       const greenDays30 = last30.filter(x => {
         const pctK = (x.totals.kcal / x.phase.kcal) * 100;
@@ -9088,11 +9110,11 @@
         .map(item => `${item.cnt}${escapeHtml(item.code)}`)
         .join('·');
 
-      const bagStatusShort = !weekEntries.length
-        ? 'Sin días cerrados'
+      const bagStatusHtml = !weekEntries.length
+        ? '<span class="text-slate-400">Sin días cerrados</span>'
         : activeWeekBal.fatTriggered
-        ? 'Exceso grasas'
-        : (weekNetBag === 0 ? 'Equilibrio' : weekNetBag > 0 ? 'Superávit neto' : 'Déficit neto');
+        ? '<span class="text-[#ED8BA2] font-semibold inline-flex items-center gap-1"><span class="w-1.5 h-1.5 rounded-full bg-[#E24F62] shrink-0"></span><span>Exceso grasas</span></span>'
+        : `<span class="text-slate-400">${weekNetBag === 0 ? 'Equilibrio' : weekNetBag > 0 ? 'Superávit neto' : 'Déficit neto'}</span>`;
 
       document.getElementById('calendarStatsPanel').innerHTML = `
         <div class="gea-card rounded-2xl p-2 sm:p-2.5 min-w-0">
@@ -9103,7 +9125,7 @@
         <div class="gea-card rounded-2xl p-2 sm:p-2.5 min-w-0">
           <div class="text-[9px] sm:text-[10px] uppercase tracking-tight font-bold text-slate-400 truncate">Bolsa Semanal</div>
           <div class="font-mono text-sm sm:text-base font-extrabold ${bagColor} mt-0.5 truncate">${weekEntries.length ? `${bagSign}${weekNetBag}` : '—'} <span class="text-[10px] font-normal text-slate-300">kcal</span></div>
-          <div class="text-[10px] text-slate-400 mt-0.5 truncate">${escapeHtml(bagStatusShort)}</div>
+          <div class="text-[10px] mt-0.5 truncate">${bagStatusHtml}</div>
         </div>
         <div class="gea-card rounded-2xl p-2 sm:p-2.5 min-w-0">
           <div class="text-[9px] sm:text-[10px] uppercase tracking-tight font-bold text-slate-400 truncate">Precisión 30 días</div>
@@ -9148,16 +9170,23 @@
             rowClosedEntries.push(entry);
           }
 
-          let dotClass = 'bg-slate-600';
-          if (hasLog && ph) {
-            dotClass = getDayCombinedStatus(totals, ph, iso < todayIso).dotClass;
-          }
+          const isClosedCell = iso < todayIso;
+          const semKCell = (hasLog && ph) ? getGeaSemaphore(totals.kcal, ph.kcal, isClosedCell) : null;
+          const semPCell = (hasLog && ph) ? getGeaSemaphore(totals.p, ph.p, isClosedCell) : null;
+          const semCCell = (hasLog && ph) ? getGeaSemaphore(totals.c, ph.c, isClosedCell) : null;
+          const semGCell = (hasLog && ph) ? getFatCeilingSemaphore(totals.g, ph.g, isClosedCell) : null;
 
           const dayNumColorClass = isSelected
             ? 'text-geaYellow'
             : hasLog
             ? 'text-white'
             : 'text-slate-400';
+
+          const kcalPctColorClass = semKCell?.status === 'red'
+            ? 'text-[#ED8BA2]'
+            : semKCell?.status === 'green'
+            ? 'text-[#6CCFA0]'
+            : 'text-[#F5B942]';
 
           rowCellsHtml += `
             <button type="button" data-cell-ym="${cellYm}" onclick="window.selectCalendarDay('${iso}')" class="cal-day-cell ${isOutsideMonth ? 'cal-outside-month' : ''} ${isFutureEmpty ? 'cal-future-empty' : ''} h-[3.35rem] rounded-xl px-0.5 py-1 flex flex-col justify-between items-center border active:scale-95 min-w-0 ${
@@ -9171,12 +9200,16 @@
                 <span class="${isTodayCell ? 'px-1 py-[1.5px] rounded bg-geaYellow text-geaNavy text-[10.5px] font-extrabold leading-none shadow-sm' : `text-[11.5px] font-bold leading-none ${dayNumColorClass}`}">${day}</span>
                 ${hasLog && ph ? `<span class="text-[9px] font-mono font-semibold px-1 py-[1px] rounded bg-white/10 text-geaYellow leading-none">${escapeHtml(ph.code || ph.name[0])}</span>` : ''}
               </div>
-              ${hasLog ? `
-                <div class="flex items-center justify-center gap-[3px] w-full min-w-0">
-                  <span class="w-[5px] h-[5px] rounded-full shrink-0 ${dotClass}"></span>
-                  <span class="text-[9.5px] font-mono text-slate-200 tracking-tighter leading-none truncate">${totals.kcal}</span>
+              ${hasLog && semKCell ? `
+                <div class="w-full px-0.5 flex flex-col items-center gap-1">
+                  <span class="text-[11px] font-mono font-extrabold ${kcalPctColorClass} tracking-tighter leading-none truncate">${semKCell.dispPct}%</span>
+                  <div class="w-full grid grid-cols-3 gap-[2px] h-[3px]">
+                    <span title="Proteína ${semPCell?.dispPct || 0}%" class="h-full rounded-full ${semPCell?.bg || 'bg-slate-600'}"></span>
+                    <span title="Carbos ${semCCell?.dispPct || 0}%" class="h-full rounded-full ${semCCell?.bg || 'bg-slate-600'}"></span>
+                    <span title="Grasas ${semGCell?.dispPct || 0}%" class="h-full rounded-full ${semGCell?.bg || 'bg-slate-600'}"></span>
+                  </div>
                 </div>
-              ` : '<span class="h-[9.5px]" aria-hidden="true"></span>'}
+              ` : '<span class="h-[15px]" aria-hidden="true"></span>'}
             </button>
           `;
         }
@@ -9191,11 +9224,7 @@
         `;
 
         weeksHtml += `
-          <div data-week-mon="${rowMonIso}" data-dominant-ym="${dominantYm}" data-active-week="${isActiveKpiWeek ? 'true' : 'false'}" class="grid grid-cols-[0.5rem_repeat(7,minmax(0,1fr))] gap-1 items-center transition-all ${
-            isActiveKpiWeek
-              ? 'p-1 -mx-1 rounded-2xl bg-geaYellow/[0.08] border border-geaYellow/55 shadow-[0_0_16px_-4px_rgba(255,209,0,0.32)]'
-              : ''
-          }">
+          <div data-week-mon="${rowMonIso}" data-dominant-ym="${dominantYm}" data-active-week="${isActiveKpiWeek ? 'true' : 'false'}" class="cal-week-grid cal-week-row transition-all">
             ${weekSelectBtnHtml}
             ${rowCellsHtml}
           </div>
