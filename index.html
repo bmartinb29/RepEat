@@ -283,11 +283,20 @@
       height: calc(100dvh - var(--safe-top) - var(--safe-bottom) - 100px);
       overflow: hidden;
     }
-    .settings-viewport:not(.hidden) {
-      display: flex;
-      flex-direction: column;
-      min-height: calc(100dvh - var(--safe-top) - var(--safe-bottom) - 110px);
-      margin-bottom: -16px;
+    .fab-preferences-pill {
+      position: fixed;
+      right: max(14px, calc((100vw - 36rem) / 2 + 14px));
+      bottom: calc(66px + var(--safe-bottom));
+      z-index: 35;
+      background: var(--bg-card);
+      color: var(--text-primary);
+      border: 1px solid var(--accent-soft-border);
+      box-shadow: 0 10px 26px -6px rgba(0, 0, 0, 0.55), 0 0 0 1px var(--border-subtle);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+    }
+    html[data-theme="light"] .fab-preferences-pill {
+      box-shadow: 0 10px 24px -6px rgba(15, 23, 42, 0.18), 0 1px 3px rgba(15, 23, 42, 0.08);
     }
     .pantry-subview:not(.hidden) {
       display: flex;
@@ -1065,108 +1074,90 @@
       <!-- ============================================================= -->
       <!-- PESTAÑA 5: AJUSTES (FASES | SUPLEMENTOS | HOJA DE RUTA + CUENTA) -->
       <!-- ============================================================= -->
-      <section id="tab-ajustes" class="hidden settings-viewport animate-view">
-        <div class="space-y-2.5">
-          <!-- Selector Superior en 3 Columnas: Fases | Suplementos | Hoja de ruta -->
-          <div class="gea-card rounded-2xl p-1 grid grid-cols-3 gap-1">
-            <button id="profBtnFases" type="button" onclick="window.switchProfileSection('fases')" class="py-2 px-2 rounded-xl font-bold text-xs transition bg-geaYellow text-geaNavy shadow-sm flex items-center justify-center gap-1.5">
-              <i class="fa-solid fa-sliders"></i>
-              <span>Fases</span>
-            </button>
-            <button id="profBtnSuplementos" type="button" onclick="window.switchProfileSection('suplementos')" class="py-2 px-2 rounded-xl font-semibold text-xs transition text-slate-300 hover:text-white hover:bg-white/[0.06] flex items-center justify-center gap-1.5">
-              <i class="fa-solid fa-capsules"></i>
-              <span>Suplementos</span>
-            </button>
-            <button id="profBtnRuta" type="button" onclick="window.switchProfileSection('ruta')" class="py-2 px-2 rounded-xl font-semibold text-xs transition text-slate-300 hover:text-white hover:bg-white/[0.06] flex items-center justify-center gap-1.5">
-              <i class="fa-solid fa-flag-checkered"></i>
-              <span>Hoja de ruta</span>
-            </button>
-          </div>
+      <section id="tab-ajustes" class="hidden space-y-2.5 pb-14 animate-view">
+        <!-- Selector Superior en 3 Columnas: Fases | Suplementos | Hoja de ruta -->
+        <div class="gea-card rounded-2xl p-1 grid grid-cols-3 gap-1">
+          <button id="profBtnFases" type="button" onclick="window.switchProfileSection('fases')" class="py-2 px-2 rounded-xl font-bold text-xs transition bg-geaYellow text-geaNavy shadow-sm flex items-center justify-center gap-1.5">
+            <i class="fa-solid fa-sliders"></i>
+            <span>Fases</span>
+          </button>
+          <button id="profBtnSuplementos" type="button" onclick="window.switchProfileSection('suplementos')" class="py-2 px-2 rounded-xl font-semibold text-xs transition text-slate-300 hover:text-white hover:bg-white/[0.06] flex items-center justify-center gap-1.5">
+            <i class="fa-solid fa-capsules"></i>
+            <span>Suplementos</span>
+          </button>
+          <button id="profBtnRuta" type="button" onclick="window.switchProfileSection('ruta')" class="py-2 px-2 rounded-xl font-semibold text-xs transition text-slate-300 hover:text-white hover:bg-white/[0.06] flex items-center justify-center gap-1.5">
+            <i class="fa-solid fa-flag-checkered"></i>
+            <span>Hoja de ruta</span>
+          </button>
+        </div>
 
-          <!-- SUBVISTA AJUSTES 1: FASES (ESCALONES DE MACROS) -->
-          <div id="profileSectionFases" class="space-y-2.5">
-            <div class="flex items-center justify-between gap-2 px-1">
-              <div class="min-w-0">
-                <h3 class="text-sm font-extrabold text-white leading-tight">Escalones de Macros</h3>
-                <p class="text-[11px] text-slate-400 leading-tight mt-0.5">Fases visibles en Hoy.</p>
-              </div>
-              <div class="flex items-center gap-1.5 shrink-0">
-                <button id="btnReorderPhases" type="button" onclick="window.toggleReorderMode('phases')" title="Ordenar fases" aria-label="Ordenar fases" class="h-8 px-2.5 rounded-xl bg-white/[0.07] hover:bg-white/15 border border-white/15 text-slate-300 font-bold text-xs flex items-center justify-center gap-1.5 active:scale-95 transition">
-                  <i class="fa-solid fa-up-down text-[10.5px] text-geaYellow"></i>
-                  <span class="hidden sm:inline">Ordenar</span>
-                </button>
-                <button type="button" onclick="window.openPhaseEditorModal()" class="h-8 px-3 rounded-xl bg-geaYellow text-geaNavy font-extrabold text-xs flex items-center gap-1.5 shrink-0 active:scale-95">
-                  <i class="fa-solid fa-plus text-[10px]"></i>
-                  <span>Nueva Fase</span>
-                </button>
-              </div>
+        <!-- SUBVISTA AJUSTES 1: FASES (ESCALONES DE MACROS) -->
+        <div id="profileSectionFases" class="space-y-2.5">
+          <div class="flex items-center justify-between gap-2 px-1">
+            <div class="min-w-0">
+              <h3 class="text-sm font-extrabold text-white leading-tight">Escalones de Macros</h3>
+              <p class="text-[11px] text-slate-400 leading-tight mt-0.5">Fases visibles en Hoy.</p>
             </div>
-            <div id="phasesConfigList" class="space-y-2"></div>
-          </div>
-
-          <!-- SUBVISTA AJUSTES 2: SUPLEMENTOS (PAUTA DIARIA) -->
-          <div id="profileSectionSuplementos" class="hidden space-y-2.5">
-            <div class="flex items-center justify-between gap-2 px-1">
-              <div class="min-w-0">
-                <h3 class="text-sm font-extrabold text-white leading-tight">Pauta de Suplementos</h3>
-                <p class="text-[11px] text-slate-400 leading-tight mt-0.5">Tomas visibles en Hoy.</p>
-              </div>
-              <div class="flex items-center gap-1.5 shrink-0">
-                <button id="btnReorderSupplements" type="button" onclick="window.toggleReorderMode('supplements')" title="Ordenar suplementos" aria-label="Ordenar suplementos" class="h-8 px-2.5 rounded-xl bg-white/[0.07] hover:bg-white/15 border border-white/15 text-slate-300 font-bold text-xs flex items-center justify-center gap-1.5 active:scale-95 transition">
-                  <i class="fa-solid fa-up-down text-[10.5px] text-geaYellow"></i>
-                  <span class="hidden sm:inline">Ordenar</span>
-                </button>
-                <button type="button" onclick="window.openSupplementEditorModal()" class="h-8 px-3 rounded-xl bg-geaYellow text-geaNavy font-extrabold text-xs flex items-center gap-1.5 shrink-0 active:scale-95">
-                  <i class="fa-solid fa-plus text-[10px]"></i>
-                  <span>Suplemento</span>
-                </button>
-              </div>
-            </div>
-            <div id="supplementsConfigList" class="space-y-2"></div>
-          </div>
-
-          <!-- SUBVISTA AJUSTES 3: HOJA DE RUTA EDITABLE EN BASE DE DATOS -->
-          <div id="profileSectionRuta" class="hidden space-y-2.5">
-            <div class="flex items-center justify-between gap-2 px-1">
-              <div class="min-w-0">
-                <h2 class="text-sm font-extrabold text-white leading-tight flex items-center gap-1.5">
-                  <i class="fa-solid fa-flag-checkered text-geaYellow"></i>
-                  <span>Hoja de Ruta</span>
-                </h2>
-                <p class="text-[11px] text-slate-400 leading-tight mt-0.5">Marca tu meta en Peso.</p>
-              </div>
-              <button type="button" onclick="window.openRoadmapEditorModal()" class="h-8 px-3 rounded-xl bg-geaYellow text-geaNavy font-extrabold text-xs flex items-center gap-1.5 shrink-0 active:scale-95">
+            <div class="flex items-center gap-1.5 shrink-0">
+              <button id="btnReorderPhases" type="button" onclick="window.toggleReorderMode('phases')" title="Ordenar fases" aria-label="Ordenar fases" class="h-8 px-2.5 rounded-xl bg-white/[0.07] hover:bg-white/15 border border-white/15 text-slate-300 font-bold text-xs flex items-center justify-center gap-1.5 active:scale-95 transition">
+                <i class="fa-solid fa-up-down text-[10.5px] text-geaYellow"></i>
+                <span class="hidden sm:inline">Ordenar</span>
+              </button>
+              <button type="button" onclick="window.openPhaseEditorModal()" class="h-8 px-3 rounded-xl bg-geaYellow text-geaNavy font-extrabold text-xs flex items-center gap-1.5 shrink-0 active:scale-95">
                 <i class="fa-solid fa-plus text-[10px]"></i>
-                <span>Nueva Etapa</span>
+                <span>Nueva Fase</span>
               </button>
             </div>
-
-            <div id="roadmapList" class="space-y-2 text-xs"></div>
           </div>
+          <div id="phasesConfigList" class="space-y-2"></div>
         </div>
 
-        <!-- Tarjeta Inferior de Usuario y Preferencias (anclada sobre la barra inferior) -->
-        <div class="mt-auto pt-4">
-          <div class="pt-3 border-t border-white/10">
-            <button type="button" onclick="window.openAccountSettingsModal()" title="Apariencia, IA y sesión" class="w-full gea-card rounded-2xl p-3 flex items-center justify-between gap-3 text-left hover:border-geaYellow/40 active:scale-[0.99] transition">
-              <div class="flex items-center gap-3 min-w-0">
-                <img src="./icon-192.png" alt="RepEat" class="w-10 h-10 rounded-xl shrink-0 shadow-md shadow-geaYellow/20" onerror="this.classList.add('hidden');this.nextElementSibling.classList.remove('hidden');" />
-                <div class="hidden w-10 h-10 rounded-xl bg-geaYellow text-geaNavy font-extrabold text-base flex items-center justify-center shrink-0 shadow-md shadow-geaYellow/20 select-none">R</div>
-                <div class="min-w-0">
-                  <h2 id="profileDisplayName" class="font-extrabold text-sm sm:text-base text-white truncate">Mi cuenta</h2>
-                  <p id="profileEmailLabel" class="text-[11px] text-slate-400 font-mono truncate">Sesión autenticada</p>
-                </div>
-              </div>
+        <!-- SUBVISTA AJUSTES 2: SUPLEMENTOS (PAUTA DIARIA) -->
+        <div id="profileSectionSuplementos" class="hidden space-y-2.5">
+          <div class="flex items-center justify-between gap-2 px-1">
+            <div class="min-w-0">
+              <h3 class="text-sm font-extrabold text-white leading-tight">Pauta de Suplementos</h3>
+              <p class="text-[11px] text-slate-400 leading-tight mt-0.5">Tomas visibles en Hoy.</p>
+            </div>
+            <div class="flex items-center gap-1.5 shrink-0">
+              <button id="btnReorderSupplements" type="button" onclick="window.toggleReorderMode('supplements')" title="Ordenar suplementos" aria-label="Ordenar suplementos" class="h-8 px-2.5 rounded-xl bg-white/[0.07] hover:bg-white/15 border border-white/15 text-slate-300 font-bold text-xs flex items-center justify-center gap-1.5 active:scale-95 transition">
+                <i class="fa-solid fa-up-down text-[10.5px] text-geaYellow"></i>
+                <span class="hidden sm:inline">Ordenar</span>
+              </button>
+              <button type="button" onclick="window.openSupplementEditorModal()" class="h-8 px-3 rounded-xl bg-geaYellow text-geaNavy font-extrabold text-xs flex items-center gap-1.5 shrink-0 active:scale-95">
+                <i class="fa-solid fa-plus text-[10px]"></i>
+                <span>Suplemento</span>
+              </button>
+            </div>
+          </div>
+          <div id="supplementsConfigList" class="space-y-2"></div>
+        </div>
 
-              <span class="px-3 py-2 rounded-xl bg-white/[0.07] border border-white/15 text-slate-200 text-xs font-bold flex items-center gap-1.5 shrink-0">
-                <i class="fa-solid fa-sliders text-geaYellow text-xs"></i>
-                <span>Preferencias</span>
-                <span id="profileSettingsAiDot" class="hidden w-1.5 h-1.5 rounded-full bg-geaGreen"></span>
-                <i class="fa-solid fa-chevron-right text-[9.5px] text-slate-400 ml-0.5"></i>
-              </span>
+        <!-- SUBVISTA AJUSTES 3: HOJA DE RUTA EDITABLE EN BASE DE DATOS -->
+        <div id="profileSectionRuta" class="hidden space-y-2.5">
+          <div class="flex items-center justify-between gap-2 px-1">
+            <div class="min-w-0">
+              <h2 class="text-sm font-extrabold text-white leading-tight flex items-center gap-1.5">
+                <i class="fa-solid fa-flag-checkered text-geaYellow"></i>
+                <span>Hoja de Ruta</span>
+              </h2>
+              <p class="text-[11px] text-slate-400 leading-tight mt-0.5">Marca tu meta en <button type="button" onclick="window.switchTab('peso')" class="text-geaYellow font-semibold hover:underline">Progreso → Peso</button>.</p>
+            </div>
+            <button type="button" onclick="window.openRoadmapEditorModal()" class="h-8 px-3 rounded-xl bg-geaYellow text-geaNavy font-extrabold text-xs flex items-center gap-1.5 shrink-0 active:scale-95">
+              <i class="fa-solid fa-plus text-[10px]"></i>
+              <span>Nueva Etapa</span>
             </button>
           </div>
+
+          <div id="roadmapList" class="space-y-2 text-xs"></div>
         </div>
+
+        <!-- Botón Flotante Inferior Derecha: Preferencias (Cuenta, Apariencia, IA y Sesión) -->
+        <button id="fabPreferenciasBtn" type="button" onclick="window.openAccountSettingsModal()" title="Cuenta, apariencia, IA y sesión" aria-label="Preferencias" class="fab-preferences-pill h-10 px-3.5 rounded-full text-xs font-extrabold flex items-center gap-2 active:scale-95 transition">
+          <i class="fa-solid fa-sliders text-geaYellow text-xs"></i>
+          <span>Preferencias</span>
+          <span id="profileSettingsAiDot" class="hidden w-2 h-2 rounded-full bg-geaGreen"></span>
+        </button>
       </section>
 
     </main>
@@ -10811,9 +10802,6 @@
     };
 
     function renderAjustes() {
-      const fallbackName = currentUser?.email ? currentUser.email.split('@')[0] : 'Mi cuenta';
-      document.getElementById('profileDisplayName').textContent = state.profileName || fallbackName;
-      document.getElementById('profileEmailLabel').textContent = currentUser?.email || 'Sesión activa';
       syncProfileSectionUI();
       updateThemeSelectorUI();
       updateGroqProfileBadge();
