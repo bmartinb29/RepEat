@@ -834,7 +834,7 @@
 
           <button onclick="window.openBalanceChooserModal()" class="w-full py-2.5 px-4 rounded-xl bg-geaYellow text-geaNavy font-extrabold text-xs sm:text-sm tracking-wide flex items-center justify-center gap-2 shadow-md shadow-geaYellow/15 active:scale-[0.99] transition">
             <i class="fa-solid fa-wand-magic-sparkles"></i>
-            <span>AUTOCUADRE</span>
+            <span>CUADRAR EL DÍA</span>
           </button>
         </div>
 
@@ -6778,10 +6778,7 @@
             <span class="text-[10.5px] font-mono text-geaYellow">Presupuesto libre hoy</span>
           </div>
 
-          <div class="p-2.5 rounded-xl bg-geaYellow/10 border border-geaYellow/30 flex items-center justify-between gap-2">
-            <span class="text-[10.5px] uppercase font-bold text-slate-300">Margen restante:</span>
-            <span class="font-mono text-xs font-extrabold text-geaYellow">${rem.p}P · ${rem.c}C · ${rem.g}G · ${rem.kcal} kcal</span>
-          </div>
+          ${renderRemainingBudgetBannerHtml(totals, phase, 'Pendiente hoy')}
 
           <div>
             <label class="text-xs text-slate-300 block mb-1">Para qué comida es</label>
@@ -7166,7 +7163,7 @@
     };
 
     // =========================================================
-    // [JS MODULE 7/12] js/autocuadre.js — Historial Escalable y Peri-Entreno Configurable
+    // [JS MODULE 7/12] js/autocuadre.js — Cuadrar el Día (Historial Escalable y Peri-Entreno Configurable)
     // =========================================================
 
     function getMealSlotLabel(slotKey) {
@@ -7208,22 +7205,119 @@
       return low.includes('datil') || low.includes('miel');
     }
 
-    function formatRemainingDeltaShort(val, unit = 'g') {
-      const v = unit === 'kcal' ? round0(val) : round1(val);
-      if (v >= 0) return `${v}${unit === 'kcal' ? ' kcal' : unit}`;
-      return `+${Math.abs(v)}${unit === 'kcal' ? ' kcal' : unit} exc.`;
+    function calcDayTotalsExcludingSlots(dayRec, excludedSlots = []) {
+      const exSet = new Set(excludedSlots);
+      let p = 0, c = 0, g = 0, extraKcal = 0;
+      if (!dayRec || !dayRec.meals) return { p: 0, c: 0, g: 0, kcal: 0, extraKcal: 0 };
+      Object.entries(dayRec.meals).forEach(([slotKey, list]) => {
+        if (exSet.has(slotKey)) return;
+        (list || []).forEach(it => {
+          const m = calcItemMacros(it);
+          p += m.p;
+          c += m.c;
+          g += m.g;
+          if (m.p === 0 && m.c === 0 && m.g === 0 && m.kcal > 0) extraKcal += m.kcal;
+        });
+      });
+      const p1 = round1(p);
+      const c1 = round1(c);
+      const g1 = round1(g);
+      return {
+        p: p1,
+        c: c1,
+        g: g1,
+        kcal: round0(p1 * 4 + c1 * 4 + g1 * 9 + extraKcal),
+        extraKcal: round0(extraKcal)
+      };
+    }
+
+    function renderRemainingBudgetBannerHtml(baseTotals, phase, titleLabel = 'Pendiente hoy') {
+      const valP = round0(baseTotals?.p || 0);
+      const valC = round0(baseTotals?.c || 0);
+      const valG = round0(baseTotals?.g || 0);
+      const valK = round0(baseTotals?.kcal || 0);
+
+      const maxP = round0(phase?.p || 0);
+      const maxC = round0(phase?.c || 0);
+      const maxG = round0(phase?.g || 0);
+      const maxK = round0(phase?.kcal || 0);
+
+      const comb = getDayCombinedStatus(baseTotals, phase, false);
+      const statusPillHtml = valK === 0
+        ? '<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-white/10 text-slate-300 shrink-0 whitespace-nowrap">0% · Sin registros</span>'
+        : `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold shrink-0 whitespace-nowrap inline-flex items-center gap-1 ${comb.badgeClass}">${comb.hasDotInPill ? '<span class="w-1.5 h-1.5 rounded-full bg-[#E24F62] shrink-0"></span>' : ''}<span>${escapeHtml(comb.label)} · ${comb.semK.dispPct}%</span></span>`;
+
+      const cells = [
+        { label: 'Prot', val: valP, max: maxP, unit: 'g', isKcal: false },
+        { label: 'Carbos', val: valC, max: maxC, unit: 'g', isKcal: false },
+        { label: 'Grasas', val: valG, max: maxG, unit: 'g', isKcal: false },
+        { label: 'Kcal', val: valK, max: maxK, unit: '', isKcal: true }
+      ];
+
+      const tilesHtml = cells.map(cell => {
+        if (!cell.max || cell.max <= 0) {
+          return `
+            <div class="px-1.5 py-2 rounded-xl bg-white/[0.04] border border-white/[0.06] min-w-0">
+              <div class="text-[10px] font-semibold text-slate-400 leading-none truncate">${cell.label}</div>
+              <div class="font-mono text-xs font-extrabold text-slate-500 leading-tight mt-1 whitespace-nowrap">—</div>
+              <div class="text-[9.5px] text-slate-500 leading-none mt-0.5 whitespace-nowrap">sin meta</div>
+            </div>
+          `;
+        }
+        const diff = cell.max - cell.val;
+        const rawPct = (cell.val / cell.max) * 100;
+
+        if (diff === 0) {
+          return `
+            <div class="px-1.5 py-2 rounded-xl bg-[#6CCFA0]/[0.08] border border-[#6CCFA0]/25 min-w-0">
+              <div class="text-[10px] font-semibold text-slate-300 leading-none truncate">${cell.label}</div>
+              <div class="font-mono text-xs sm:text-[13px] font-extrabold text-[#6CCFA0] leading-tight mt-1 whitespace-nowrap">0${cell.unit}</div>
+              <div class="text-[9.5px] font-semibold text-[#6CCFA0] leading-none mt-0.5 whitespace-nowrap">clavado</div>
+            </div>
+          `;
+        }
+
+        if (diff > 0) {
+          const valColor = cell.isKcal ? 'text-geaYellow' : 'text-white';
+          return `
+            <div class="px-1.5 py-2 rounded-xl bg-white/[0.04] border border-white/[0.06] min-w-0">
+              <div class="text-[10px] font-semibold text-slate-400 leading-none truncate">${cell.label}</div>
+              <div class="font-mono text-xs sm:text-[13px] font-extrabold ${valColor} leading-tight mt-1 whitespace-nowrap">${diff}${cell.unit}</div>
+              <div class="text-[9.5px] font-medium text-slate-400 leading-none mt-0.5 whitespace-nowrap">${diff === 1 ? 'falta' : 'faltan'}</div>
+            </div>
+          `;
+        }
+
+        const exc = Math.abs(diff);
+        const isRed = rawPct > 105;
+        const excColor = isRed ? 'text-[#ED8BA2]' : 'text-[#E6C875]';
+        const boxCls = isRed ? 'bg-[#E24F62]/10 border-[#E24F62]/40' : 'bg-white/[0.04] border-white/[0.08]';
+        return `
+          <div class="px-1.5 py-2 rounded-xl ${boxCls} border min-w-0">
+            <div class="text-[10px] font-semibold text-slate-300 leading-none truncate">${cell.label}</div>
+            <div class="font-mono text-xs sm:text-[13px] font-extrabold ${excColor} leading-tight mt-1 whitespace-nowrap">+${exc}${cell.unit}</div>
+            <div class="text-[9.5px] font-semibold ${excColor} leading-none mt-0.5 whitespace-nowrap">exceso</div>
+          </div>
+        `;
+      }).join('');
+
+      return `
+        <div class="p-2.5 rounded-2xl bg-[#040B1A]/95 border border-white/10 space-y-2 shrink-0">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-[10.5px] uppercase tracking-wider font-bold text-slate-300 truncate">${escapeHtml(titleLabel)}</span>
+            ${statusPillHtml}
+          </div>
+          <div class="grid grid-cols-4 gap-1.5 text-center">
+            ${tilesHtml}
+          </div>
+        </div>
+      `;
     }
 
     window.openBalanceChooserModal = function() {
       const rec = ensureDayRecord(state.currentDate);
       const phase = getPhaseById(rec.phaseId);
       const totals = calcDayTotals(rec);
-      const rem = {
-        p: round1(phase.p - totals.p),
-        c: round1(phase.c - totals.c),
-        g: round1(phase.g - totals.g),
-        kcal: round0(phase.kcal - totals.kcal)
-      };
 
       const isRest = !!phase.isRest;
       const preCount = getConfiguredPeriFoods('pre').length;
@@ -7240,21 +7334,10 @@
         : '<span class="text-[9.5px] font-mono font-bold px-1.5 py-0.5 rounded bg-geaAmber/15 text-amber-300 border border-geaAmber/30 shrink-0">Configurar</span>';
 
       window.openModal(
-        '<i class="fa-solid fa-wand-magic-sparkles text-geaYellow mr-1.5"></i> Autocuadre inteligente',
+        '<i class="fa-solid fa-wand-magic-sparkles text-geaYellow mr-1.5"></i> Cuadrar el día',
         `
         <div class="space-y-3">
-          <div class="p-3 rounded-2xl bg-[#040B1A]/90 border border-white/10 flex items-center justify-between gap-2">
-            <span class="text-[10.5px] uppercase tracking-wider font-bold text-slate-400 shrink-0">Pendiente hoy</span>
-            <span class="font-mono text-xs font-extrabold text-right">
-              <span class="${rem.p < 0 ? 'text-geaRed' : 'text-white'}">${formatRemainingDeltaShort(rem.p, 'P')}</span>
-              <span class="text-slate-500 mx-0.5">·</span>
-              <span class="${rem.c < 0 ? 'text-geaRed' : 'text-white'}">${formatRemainingDeltaShort(rem.c, 'C')}</span>
-              <span class="text-slate-500 mx-0.5">·</span>
-              <span class="${rem.g < 0 ? 'text-geaRed' : 'text-white'}">${formatRemainingDeltaShort(rem.g, 'G')}</span>
-              <span class="text-slate-500 mx-0.5">·</span>
-              <span class="${rem.kcal < 0 ? 'text-geaRed' : 'text-geaYellow'}">${formatRemainingDeltaShort(rem.kcal, 'kcal')}</span>
-            </span>
-          </div>
+          ${renderRemainingBudgetBannerHtml(totals, phase, 'Pendiente hoy')}
 
           <div class="grid gap-2.5">
             <button type="button" onclick="window.openHistoryRescueModal()" class="p-3.5 rounded-2xl text-left bg-[#040B1A] border border-geaYellow/45 hover:bg-geaYellow/10 transition active:scale-[0.99]">
@@ -7264,7 +7347,7 @@
                 </span>
                 <div class="min-w-0 flex-1">
                   <div class="font-extrabold text-sm text-white">Rescatar de tu historial</div>
-                  <p class="text-[11px] text-slate-400 mt-0.5 leading-relaxed">Comidas reales que ya registraste otros días (y tus Platos), ordenadas por encaje y con escalado de gramos.</p>
+                  <p class="text-[11px] text-slate-400 mt-0.5 leading-relaxed">Comidas reales de otros días (y tus Platos) que encajan en tu margen sin pasarte, con escalado de gramos.</p>
                 </div>
               </div>
             </button>
@@ -7302,13 +7385,13 @@
     };
 
     // ---------------------------------------------------------
-    // 7A. RESCATAR COMIDAS DEL HISTORIAL + ESCALADO PROPORCIONAL
+    // 7A. RESCATAR COMIDAS DEL HISTORIAL + ESCALADO SIN EXCESOS
     // ---------------------------------------------------------
 
     function roundHistoryScaledGrams(rawGrams) {
       const g = Number(rawGrams) || 0;
       if (g <= 0) return 1;
-      if (g < 20) return Math.max(1, Math.round(g));
+      if (g < 25) return Math.max(1, Math.round(g));
       return Math.max(5, Math.round(g / 5) * 5);
     }
 
@@ -7336,44 +7419,72 @@
       };
     }
 
-    function scoreMealFitAgainstRemaining(macros, rem, phase) {
-      const tP = Math.max(0, rem.p);
-      const tC = Math.max(0, rem.c);
-      const tG = Math.max(0, rem.g);
-      const tK = Math.max(0, rem.kcal);
+    function doesCandidateExceedDay(macros, baseTotals, phase) {
+      const remK = (Number(phase?.kcal) || 0) - (Number(baseTotals?.kcal) || 0);
+      if ((Number(phase?.kcal) || 0) > 0 && remK < 30) return true;
 
-      const pScale = Math.max(12, tP || 20);
-      const cScale = Math.max(20, tC || 30);
-      const gScale = Math.max(6, tG || (Number(phase?.g) * 0.15) || 10);
-      const kScale = Math.max(120, tK || 250);
+      const pp = (Number(baseTotals?.p) || 0) + macros.p;
+      const pc = (Number(baseTotals?.c) || 0) + macros.c;
+      const pg = (Number(baseTotals?.g) || 0) + macros.g;
+      const pk = round0(pp * 4 + pc * 4 + pg * 9 + (Number(baseTotals?.extraKcal) || 0));
 
-      const fatOver = Math.max(0, macros.g - tG);
-      const pOver = Math.max(0, macros.p - tP);
-      const cOver = Math.max(0, macros.c - tC);
-      const kOver = Math.max(0, macros.kcal - tK);
+      if (phase.kcal > 0 && pk > Math.min(phase.kcal * 1.015, phase.kcal + 25)) return true;
 
-      const loss =
-        Math.abs(macros.p - tP) / pScale * 1.15 +
-        Math.abs(macros.c - tC) / cScale * 1.05 +
-        Math.abs(macros.g - tG) / gScale * 0.85 +
-        Math.abs(macros.kcal - tK) / kScale * 0.8 +
-        (fatOver / gScale) * 9.5 +
-        (pOver / pScale) * 0.75 +
-        (cOver / cScale) * 0.75 +
-        (kOver / kScale) * 1.1;
+      if (phase.g > 0) {
+        if (baseTotals.g <= phase.g) {
+          const gLim = macros.g > 1.5 ? (phase.g + 0.5) : (phase.g * 1.035);
+          if (pg > gLim) return true;
+        } else {
+          if (macros.g > 1.0) return true;
+          if (baseTotals.g <= phase.g * 1.045 && pg > phase.g * 1.045) return true;
+        }
+      }
 
-      const normErr =
-        (Math.abs(macros.p - tP) / pScale) * 0.30 +
-        (Math.abs(macros.c - tC) / cScale) * 0.28 +
-        (Math.abs(macros.g - tG) / gScale) * 0.22 +
-        (Math.abs(macros.kcal - tK) / kScale) * 0.20 +
-        (fatOver / gScale) * 0.85;
-      const fitPct = Math.max(15, Math.min(99, Math.round(100 * Math.exp(-0.55 * normErr))));
+      if (phase.c > 0) {
+        if (baseTotals.c <= phase.c) {
+          if (pc > Math.min(phase.c * 1.02, phase.c + 5)) return true;
+        } else {
+          if (macros.c > 2.5) return true;
+          if (baseTotals.c <= phase.c * 1.045 && pc > phase.c * 1.045) return true;
+        }
+      }
 
-      return { loss, fitPct, fatOver: round1(fatOver) };
+      if (phase.p > 0) {
+        if (baseTotals.p <= phase.p) {
+          if (pp > Math.min(phase.p * 1.025, phase.p + 4)) return true;
+        } else {
+          if (macros.p > 2.5) return true;
+          if (baseTotals.p <= phase.p * 1.048 && pp > phase.p * 1.048) return true;
+        }
+      }
+
+      return false;
     }
 
-    function collectHistoryRescueCandidates(targetSlotKey, scope, scaleEnabled, rem, phase) {
+    function scoreProjectedDayFit(macros, baseTotals, phase) {
+      const pp = (Number(baseTotals?.p) || 0) + macros.p;
+      const pc = (Number(baseTotals?.c) || 0) + macros.c;
+      const pg = (Number(baseTotals?.g) || 0) + macros.g;
+      const pk = round0(pp * 4 + pc * 4 + pg * 9 + (Number(baseTotals?.extraKcal) || 0));
+
+      const pScale = Math.max(15, (Number(phase?.p) || 100) * 0.15);
+      const cScale = Math.max(25, (Number(phase?.c) || 200) * 0.15);
+      const gScale = Math.max(8, (Number(phase?.g) || 50) * 0.15);
+      const kScale = Math.max(140, (Number(phase?.kcal) || 2000) * 0.10);
+
+      const errP = Math.abs((Number(phase?.p) || 0) - pp) / pScale;
+      const errC = Math.abs((Number(phase?.c) || 0) - pc) / cScale;
+      const errG = Math.abs((Number(phase?.g) || 0) - pg) / gScale;
+      const errK = Math.abs((Number(phase?.kcal) || 0) - pk) / kScale;
+
+      const loss = errP * 1.15 + errC * 1.05 + errG * 0.80 + errK * 1.15;
+      const normErr = errP * 0.28 + errC * 0.27 + errG * 0.20 + errK * 0.25;
+      const fitPct = Math.max(20, Math.min(99, Math.round(100 * Math.exp(-0.48 * normErr))));
+
+      return { loss, fitPct, projTotals: { p: round1(pp), c: round1(pc), g: round1(pg), kcal: pk } };
+    }
+
+    function collectHistoryRescueCandidates(targetSlotKey, scope, scaleEnabled, baseTotals, phase) {
       const blockFastSugars = targetSlotKey === 'pre' && !phase?.isRest;
       const bySignature = new Map();
 
@@ -7487,8 +7598,7 @@
           const baseMacros = calcHistoryEntriesMacros(normItems);
           if (baseMacros.kcal <= 0) return;
 
-          const sig = `pack:${pk.id}`;
-          bySignature.set(sig, {
+          bySignature.set(`pack:${pk.id}`, {
             kind: 'pack',
             title: pk.name,
             originSlot: '',
@@ -7500,61 +7610,71 @@
         });
       }
 
-      const evaluated = Array.from(bySignature.values()).map(cand => {
-        let bestItems = cand.baseItems.map(it => ({ ...it, grams: it.baseGrams }));
-        let bestMacros = cand.baseMacros;
-        let bestEval = scoreMealFitAgainstRemaining(bestMacros, rem, phase);
-        let appliedMult = 1;
+      const rawPoolCount = bySignature.size;
+      const rem = {
+        p: (Number(phase?.p) || 0) - (Number(baseTotals?.p) || 0),
+        c: (Number(phase?.c) || 0) - (Number(baseTotals?.c) || 0),
+        g: (Number(phase?.g) || 0) - (Number(baseTotals?.g) || 0),
+        kcal: (Number(phase?.kcal) || 0) - (Number(baseTotals?.kcal) || 0)
+      };
 
-        if (scaleEnabled && rem.kcal > 50 && cand.baseMacros.kcal > 0) {
-          const multCandidates = new Set([1]);
-          for (let m = 0.45; m <= 1.901; m += 0.05) {
-            multCandidates.add(Number(m.toFixed(2)));
+      const validCandidates = [];
+
+      bySignature.forEach(cand => {
+        const multSet = new Set([1]);
+        if (scaleEnabled && cand.baseMacros.kcal > 0) {
+          for (let i = 15; i <= 250; i += 5) {
+            multSet.add(Number((i / 100).toFixed(2)));
           }
-          const kRatio = Math.min(1.9, Math.max(0.45, rem.kcal / cand.baseMacros.kcal));
-          multCandidates.add(Number(kRatio.toFixed(2)));
-
-          multCandidates.forEach(mult => {
-            const scaled = cand.baseItems.map(it => ({
-              ...it,
-              grams: roundHistoryScaledGrams(it.baseGrams * mult)
-            }));
-            const mac = calcHistoryEntriesMacros(scaled);
-            const ev = scoreMealFitAgainstRemaining(mac, rem, phase);
-            if (ev.loss + 1e-6 < bestEval.loss) {
-              bestEval = ev;
-              bestItems = scaled;
-              bestMacros = mac;
-              appliedMult = round1((mac.kcal / cand.baseMacros.kcal) * 10) / 10;
+          ['kcal', 'p', 'c', 'g'].forEach(k => {
+            if (cand.baseMacros[k] > 0 && rem[k] > 0) {
+              const r = Math.min(2.5, Math.max(0.15, rem[k] / cand.baseMacros[k]));
+              multSet.add(Number(r.toFixed(2)));
+              multSet.add(Number((r * 0.96).toFixed(2)));
+              multSet.add(Number((r * 0.90).toFixed(2)));
             }
           });
         }
 
-        const freqBonus = cand.kind === 'history' ? Math.min(0.06, (cand.count - 1) * 0.012) : 0;
-        return {
-          ...cand,
-          items: bestItems,
-          macros: bestMacros,
-          fitPct: bestEval.fitPct,
-          fatOver: bestEval.fatOver,
-          sortScore: bestEval.loss - freqBonus,
-          mult: cand.baseMacros.kcal > 0 ? Number((bestMacros.kcal / cand.baseMacros.kcal).toFixed(2)) : appliedMult
-        };
+        let bestChoice = null;
+        multSet.forEach(mult => {
+          const testItems = cand.baseItems.map(it => ({
+            ...it,
+            grams: mult === 1 ? it.baseGrams : roundHistoryScaledGrams(it.baseGrams * mult)
+          }));
+          const mac = calcHistoryEntriesMacros(testItems);
+          if (mac.kcal <= 0) return;
+          if (doesCandidateExceedDay(mac, baseTotals, phase)) return;
+
+          const ev = scoreProjectedDayFit(mac, baseTotals, phase);
+          if (!bestChoice || ev.loss + 1e-6 < bestChoice.ev.loss) {
+            bestChoice = { items: testItems, macros: mac, ev };
+          }
+        });
+
+        if (bestChoice) {
+          const freqBonus = cand.kind === 'history' ? Math.min(0.06, (cand.count - 1) * 0.012) : 0;
+          validCandidates.push({
+            ...cand,
+            items: bestChoice.items,
+            macros: bestChoice.macros,
+            projTotals: bestChoice.ev.projTotals,
+            fitPct: bestChoice.ev.fitPct,
+            sortScore: bestChoice.ev.loss - freqBonus,
+            mult: cand.baseMacros.kcal > 0 ? Number((bestChoice.macros.kcal / cand.baseMacros.kcal).toFixed(2)) : 1
+          });
+        }
       });
 
-      return evaluated.sort((a, b) => a.sortScore - b.sortScore).slice(0, 10);
+      return {
+        rawPoolCount,
+        list: validCandidates.sort((a, b) => a.sortScore - b.sortScore).slice(0, 10)
+      };
     }
 
     window.openHistoryRescueModal = function(presetMealKey = null) {
       const rec = ensureDayRecord(state.currentDate);
       const phase = getPhaseById(rec.phaseId);
-      const totals = calcDayTotals(rec);
-      const rem = {
-        p: round1(phase.p - totals.p),
-        c: round1(phase.c - totals.c),
-        g: round1(phase.g - totals.g),
-        kcal: round0(phase.kcal - totals.kcal)
-      };
       const visibleSlots = getMealSlotsForPhase(phase);
       const defaultMeal = (presetMealKey && visibleSlots.some(s => s.key === presetMealKey))
         ? presetMealKey
@@ -7563,7 +7683,8 @@
       window._historyRescueState = {
         mealKey: defaultMeal,
         scope: 'slot',
-        scaleEnabled: rem.kcal > 50,
+        scaleEnabled: true,
+        replaceExisting: false,
         candidates: []
       };
 
@@ -7579,16 +7700,11 @@
             <span class="text-[10.5px] font-mono text-slate-400">${escapeHtml(phase.name)}</span>
           </div>
 
-          <div class="p-2.5 rounded-xl bg-geaYellow/10 border border-geaYellow/25 flex items-center justify-between gap-2 shrink-0">
-            <span class="text-[10px] uppercase tracking-wider font-bold text-slate-300 shrink-0">Pendiente</span>
-            <span class="font-mono text-xs font-extrabold text-geaYellow text-right">
-              ${formatRemainingDeltaShort(rem.p, 'P')} · ${formatRemainingDeltaShort(rem.c, 'C')} · ${formatRemainingDeltaShort(rem.g, 'G')} · ${formatRemainingDeltaShort(rem.kcal, 'kcal')}
-            </span>
-          </div>
+          <div id="historyBudgetBannerBox" class="shrink-0"></div>
 
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 shrink-0">
             <div class="flex items-center gap-2">
-              <label for="historyRescueMealSelect" class="text-[11px] font-bold text-slate-300 shrink-0">Añadir a</label>
+              <label for="historyRescueMealSelect" class="text-[11px] font-bold text-slate-300 shrink-0">Destino</label>
               <select id="historyRescueMealSelect" onchange="window.setHistoryRescueMeal(this.value)" class="flex-1 h-9 px-2.5 rounded-xl bg-[#040B1A] border border-white/15 text-xs font-semibold text-white focus:border-geaYellow focus:outline-none">
                 ${visibleSlots.map(s => `<option value="${s.key}" ${s.key === defaultMeal ? 'selected' : ''}>${s.label}</option>`).join('')}
               </select>
@@ -7600,12 +7716,14 @@
             </div>
           </div>
 
+          <div id="historyReplaceModeBox" class="hidden shrink-0"></div>
+
           <button id="historyScaleToggleBtn" type="button" onclick="window.toggleHistoryRescueScale()" class="w-full px-3 py-2 rounded-xl bg-[#040B1A]/90 border border-white/10 flex items-center justify-between gap-2 text-left shrink-0 active:scale-[0.99] transition">
             <div class="flex items-center gap-2 min-w-0">
               <i class="fa-solid fa-up-right-and-down-left-from-center text-geaYellow text-xs shrink-0"></i>
               <div class="min-w-0">
                 <div class="text-xs font-bold text-white leading-tight truncate">Escalar gramos a lo que falta</div>
-                <div class="text-[10.5px] text-slate-400 truncate">Ajusta raciones respetando tu techo de grasas</div>
+                <div id="historyScaleSubtitle" class="text-[10.5px] text-slate-400 truncate">Ajusta raciones (0.15× a 2.5×) sin pasarte del objetivo</div>
               </div>
             </div>
             <span id="historyScalePill" class="w-10 h-5 rounded-full p-0.5 flex items-center transition shrink-0"></span>
@@ -7622,6 +7740,13 @@
     window.setHistoryRescueMeal = function(mealKey) {
       if (!window._historyRescueState) return;
       window._historyRescueState.mealKey = mealKey;
+      window._historyRescueState.replaceExisting = false;
+      window.renderHistoryRescueResults();
+    };
+
+    window.setHistoryRescueReplaceMode = function(replaceFlag) {
+      if (!window._historyRescueState) return;
+      window._historyRescueState.replaceExisting = !!replaceFlag;
       window.renderHistoryRescueResults();
     };
 
@@ -7644,15 +7769,46 @@
 
       const rec = ensureDayRecord(state.currentDate);
       const phase = getPhaseById(rec.phaseId);
-      const totals = calcDayTotals(rec);
-      const rem = {
-        p: round1(phase.p - totals.p),
-        c: round1(phase.c - totals.c),
-        g: round1(phase.g - totals.g),
-        kcal: round0(phase.kcal - totals.kcal)
-      };
+      const fullTotals = calcDayTotals(rec);
+      const slotItems = rec.meals[st.mealKey] || [];
+      const hasSlotItems = slotItems.length > 0;
+      if (!hasSlotItems) st.replaceExisting = false;
 
+      const withoutSlotTotals = calcDayTotalsExcludingSlots(rec, [st.mealKey]);
+      const baseTotals = (hasSlotItems && st.replaceExisting) ? withoutSlotTotals : fullTotals;
       const slotLabel = getMealSlotLabel(st.mealKey);
+
+      const bannerBox = document.getElementById('historyBudgetBannerBox');
+      if (bannerBox) {
+        bannerBox.innerHTML = renderRemainingBudgetBannerHtml(
+          baseTotals,
+          phase,
+          st.replaceExisting ? `Margen al sustituir ${slotLabel}` : 'Pendiente hoy'
+        );
+      }
+
+      const replaceBox = document.getElementById('historyReplaceModeBox');
+      if (replaceBox) {
+        if (hasSlotItems) {
+          const addFreeK = Math.max(0, round0(phase.kcal - fullTotals.kcal));
+          const repFreeK = Math.max(0, round0(phase.kcal - withoutSlotTotals.kcal));
+          replaceBox.classList.remove('hidden');
+          replaceBox.innerHTML = `
+            <div class="grid grid-cols-2 gap-1 p-1 rounded-xl bg-[#040B1A] border border-white/10">
+              <button type="button" onclick="window.setHistoryRescueReplaceMode(false)" class="py-1.5 px-2 rounded-lg text-[11px] transition truncate ${
+                !st.replaceExisting ? 'bg-geaYellow text-geaNavy font-extrabold shadow-sm' : 'text-slate-300 font-semibold hover:text-white'
+              }">Sumar (${addFreeK} kcal libres)</button>
+              <button type="button" onclick="window.setHistoryRescueReplaceMode(true)" class="py-1.5 px-2 rounded-lg text-[11px] transition truncate ${
+                st.replaceExisting ? 'bg-geaYellow text-geaNavy font-extrabold shadow-sm' : 'text-slate-300 font-semibold hover:text-white'
+              }">Sustituir ${escapeHtml(slotLabel)} (${repFreeK} kcal)</button>
+            </div>
+          `;
+        } else {
+          replaceBox.classList.add('hidden');
+          replaceBox.innerHTML = '';
+        }
+      }
+
       const btnSlot = document.getElementById('histScopeBtn_slot');
       const btnAll = document.getElementById('histScopeBtn_all');
       if (btnSlot) {
@@ -7675,21 +7831,32 @@
         pill.innerHTML = `<span class="w-4 h-4 rounded-full ${st.scaleEnabled ? 'bg-geaNavy' : 'bg-slate-300'} shadow-sm"></span>`;
       }
 
-      const candidates = collectHistoryRescueCandidates(st.mealKey, st.scope, st.scaleEnabled, rem, phase);
-      st.candidates = candidates;
+      const scaleSub = document.getElementById('historyScaleSubtitle');
+      if (scaleSub) {
+        scaleSub.textContent = st.scaleEnabled
+          ? 'Activado · ajusta raciones (0.15× a 2.5×) sin pasarte'
+          : 'Desactivado · muestra solo raciones 1× que no te pasen';
+      }
 
-      if (!candidates.length) {
+      const remKcal = round0(phase.kcal - baseTotals.kcal);
+      if (phase.kcal > 0 && remKcal < 30) {
+        st.candidates = [];
+        const slotCurrentKcal = round0(fullTotals.kcal - withoutSlotTotals.kcal);
         listEl.innerHTML = `
-          <div class="p-4 rounded-2xl bg-[#040B1A] border border-white/10 text-center space-y-2.5">
-            <p class="text-xs text-slate-300 leading-relaxed">
-              ${st.scope === 'slot'
-                ? `Aún no tienes comidas previas registradas en <strong class="text-white">${escapeHtml(slotLabel)}</strong>.`
-                : 'Aún no hay comidas en tu historial ni Platos creados en tu Despensa.'}
+          <div class="p-4 rounded-2xl bg-[#040B1A] border border-[#6CCFA0]/35 text-center space-y-2.5">
+            <div class="w-10 h-10 rounded-2xl bg-[#6CCFA0]/15 text-[#6CCFA0] flex items-center justify-center mx-auto">
+              <i class="fa-solid fa-check text-base"></i>
+            </div>
+            <div class="font-extrabold text-xs sm:text-sm text-white">
+              Tu día ya está cuadrado (${remKcal >= 0 ? `faltan solo ${remKcal} kcal` : `exceso de ${Math.abs(remKcal)} kcal`})
+            </div>
+            <p class="text-[11px] text-slate-400 leading-relaxed">
+              No se sugieren comidas extra para evitar que te pases del objetivo diario.
             </p>
-            ${st.scope === 'slot' ? `
-              <button type="button" onclick="window.setHistoryRescueScope('all')" class="px-3.5 py-2 rounded-xl bg-geaYellow text-geaNavy font-extrabold text-xs inline-flex items-center gap-1.5 active:scale-95">
-                <i class="fa-solid fa-layer-group text-[10px]"></i>
-                <span>Ver todo el historial y Platos</span>
+            ${hasSlotItems && !st.replaceExisting ? `
+              <button type="button" onclick="window.setHistoryRescueReplaceMode(true)" class="px-3.5 py-2 rounded-xl bg-geaYellow text-geaNavy font-extrabold text-xs inline-flex items-center gap-1.5 active:scale-95">
+                <i class="fa-solid fa-arrows-rotate text-[10px]"></i>
+                <span>Sustituir ${escapeHtml(slotLabel)} actual (${slotCurrentKcal} kcal)</span>
               </button>
             ` : ''}
           </div>
@@ -7697,12 +7864,52 @@
         return;
       }
 
+      const { rawPoolCount, list: candidates } = collectHistoryRescueCandidates(
+        st.mealKey,
+        st.scope,
+        st.scaleEnabled,
+        baseTotals,
+        phase
+      );
+      st.candidates = candidates;
+
+      if (!candidates.length) {
+        listEl.innerHTML = `
+          <div class="p-4 rounded-2xl bg-[#040B1A] border border-white/10 text-center space-y-2.5">
+            <p class="text-xs text-slate-300 leading-relaxed">
+              ${rawPoolCount === 0
+                ? (st.scope === 'slot'
+                    ? `Aún no tienes comidas previas registradas en <strong class="text-white">${escapeHtml(slotLabel)}</strong>.`
+                    : 'Aún no hay comidas en tu historial ni Platos creados en tu Despensa.')
+                : (!st.scaleEnabled
+                    ? `Tus ${rawPoolCount} comidas guardadas a tamaño original (1×) superan tu margen actual de <strong class="text-geaYellow">${remKcal} kcal</strong> o tu techo de macros.`
+                    : 'Ninguna comida guardada encaja sin exceder tus macros restantes (revisa si ya alcanzaste el tope de proteína o grasas).')}
+            </p>
+            <div class="flex flex-wrap justify-center gap-2">
+              ${rawPoolCount > 0 && !st.scaleEnabled ? `
+                <button type="button" onclick="window.toggleHistoryRescueScale()" class="px-3.5 py-2 rounded-xl bg-geaYellow text-geaNavy font-extrabold text-xs inline-flex items-center gap-1.5 active:scale-95">
+                  <i class="fa-solid fa-up-right-and-down-left-from-center text-[10px]"></i>
+                  <span>Activar escalado de gramos</span>
+                </button>
+              ` : ''}
+              ${st.scope === 'slot' ? `
+                <button type="button" onclick="window.setHistoryRescueScope('all')" class="px-3.5 py-2 rounded-xl bg-white/10 hover:bg-white/15 text-white font-bold text-xs inline-flex items-center gap-1.5 active:scale-95">
+                  <i class="fa-solid fa-layer-group text-[10px] text-geaYellow"></i>
+                  <span>Buscar en Todo + Platos</span>
+                </button>
+              ` : ''}
+            </div>
+          </div>
+        `;
+        return;
+      }
+
+      const actionVerb = st.replaceExisting ? 'Sustituir' : 'Añadir a';
+
       listEl.innerHTML = candidates.map((cand, idx) => {
         const m = cand.macros;
-        const isScaled = st.scaleEnabled && cand.items.some(it => it.grams !== it.baseGrams);
-        const fitBadgeCls = cand.fatOver > 1.5
-          ? 'bg-geaRed/15 text-red-300 border border-geaRed/35'
-          : cand.fitPct >= 85
+        const isScaled = cand.items.some(it => it.grams !== it.baseGrams);
+        const fitBadgeCls = cand.fitPct >= 85
           ? 'bg-geaGreen/15 text-geaGreen border border-geaGreen/30'
           : 'bg-geaYellow/15 text-geaYellow border border-geaYellow/30';
 
@@ -7718,7 +7925,7 @@
                 ${renderFoodThumbHtml(it.thumbFood, 'w-7 h-7')}
                 <span class="text-slate-200 font-medium truncate">${escapeHtml(it.name)}</span>
               </div>
-              <div class="font-mono text-xs shrink-0">
+              <div class="font-mono text-xs shrink-0 whitespace-nowrap">
                 ${changed ? `<span class="text-[10.5px] text-slate-500 line-through mr-1">${it.baseGrams}g</span>` : ''}
                 <strong class="text-geaYellow">${it.grams}g</strong>
               </div>
@@ -7726,15 +7933,19 @@
           `;
         }).join('');
 
+        const projPct = phase.kcal > 0 ? formatSemaphoreDisplayPct((cand.projTotals.kcal / phase.kcal) * 100) : 0;
+
         return `
           <div class="p-3 rounded-2xl bg-[#040B1A] border border-white/10 space-y-2">
             <div class="flex items-center justify-between gap-2 flex-wrap">
               <div class="flex items-center gap-1.5 flex-wrap min-w-0">
                 <span class="text-[10px] font-mono font-extrabold px-2 py-0.5 rounded-md ${fitBadgeCls}">Encaje ${cand.fitPct}%</span>
-                ${isScaled ? `<span class="text-[10px] font-mono font-bold px-1.5 py-0.5 rounded-md bg-geaYellow/15 text-geaYellow border border-geaYellow/30">×${cand.mult}</span>` : ''}
+                ${isScaled
+                  ? `<span class="text-[10px] font-mono font-bold px-1.5 py-0.5 rounded-md bg-geaYellow/15 text-geaYellow border border-geaYellow/30">×${cand.mult}</span>`
+                  : (st.scaleEnabled ? '<span class="text-[10px] font-mono px-1.5 py-0.5 rounded-md bg-white/10 text-slate-300">1× óptimo</span>' : '')}
                 ${metaBadge}
               </div>
-              <span class="font-mono text-[11px] font-bold text-white shrink-0">${m.kcal} kcal</span>
+              <span class="font-mono text-[11px] font-bold text-geaYellow shrink-0 whitespace-nowrap">+${m.kcal} kcal</span>
             </div>
 
             <div class="divide-y divide-white/[0.05] border-y border-white/[0.06] py-0.5">
@@ -7742,12 +7953,17 @@
             </div>
 
             <div class="flex items-center justify-between gap-2 pt-0.5">
-              <div class="font-mono text-[11px] text-slate-300 truncate">
-                <span class="text-white font-semibold">${m.p}P</span> · <span class="text-white font-semibold">${m.c}C</span> · <span class="${cand.fatOver > 1.5 ? 'text-geaRed font-bold' : 'text-white font-semibold'}">${m.g}G</span>
+              <div class="min-w-0">
+                <div class="font-mono text-[11px] text-slate-300 truncate">
+                  <span class="text-white font-semibold">${m.p}P</span> · <span class="text-white font-semibold">${m.c}C</span> · <span class="text-white font-semibold">${m.g}G</span>
+                </div>
+                <div class="font-mono text-[10px] text-[#6CCFA0] truncate mt-0.5">
+                  Día quedaría: ${cand.projTotals.kcal} kcal (${projPct}%)
+                </div>
               </div>
               <button type="button" onclick="window.applyHistoryRescueCandidate(${idx})" class="px-3 py-1.5 rounded-xl bg-geaYellow text-geaNavy font-extrabold text-xs flex items-center gap-1.5 shrink-0 active:scale-95 transition">
-                <i class="fa-solid fa-plus text-[10px]"></i>
-                <span>Añadir a ${escapeHtml(slotLabel)}</span>
+                <i class="fa-solid ${st.replaceExisting ? 'fa-arrows-rotate' : 'fa-plus'} text-[10px]"></i>
+                <span>${actionVerb} ${escapeHtml(slotLabel)}</span>
               </button>
             </div>
           </div>
@@ -7769,76 +7985,90 @@
         return;
       }
 
-      cand.items.forEach(it => {
-        if (it.isQuick) {
-          rec.meals[mealKey].push({
-            uid: crypto.randomUUID(),
-            foodId: it.foodId || ('quick_' + Date.now()),
-            isQuick: true,
-            source: it.source || 'manual',
-            aiRefSummary: it.aiRefSummary || '',
-            baseGrams: it.grams,
-            name: it.name,
-            grams: it.grams,
-            p100: it.p100,
-            c100: it.c100,
-            g100: it.g100,
-            kcal100: it.kcal100
-          });
-        } else {
-          rec.meals[mealKey].push({
-            uid: crypto.randomUUID(),
-            foodId: it.foodId,
-            name: it.name,
-            grams: it.grams,
-            p100: it.p100,
-            c100: it.c100,
-            g100: it.g100,
-            kcal100: it.kcal100
-          });
+      const builtEntries = cand.items.map(it => (
+        it.isQuick ? {
+          uid: crypto.randomUUID(),
+          foodId: it.foodId || ('quick_' + Date.now()),
+          isQuick: true,
+          source: it.source || 'manual',
+          aiRefSummary: it.aiRefSummary || '',
+          baseGrams: it.grams,
+          name: it.name,
+          grams: it.grams,
+          p100: it.p100,
+          c100: it.c100,
+          g100: it.g100,
+          kcal100: it.kcal100
+        } : {
+          uid: crypto.randomUUID(),
+          foodId: it.foodId,
+          name: it.name,
+          grams: it.grams,
+          p100: it.p100,
+          c100: it.c100,
+          g100: it.g100,
+          kcal100: it.kcal100
         }
-      });
+      ));
+
+      if (st.replaceExisting) {
+        rec.meals[mealKey] = builtEntries;
+      } else {
+        rec.meals[mealKey].push(...builtEntries);
+      }
 
       state.collapsedMeals[mealKey] = false;
       scheduleSave('logs');
       window.closeModal();
       renderHoy();
-      showToast(`Comida rescatada en ${getMealSlotLabel(mealKey)}`);
+      showToast(st.replaceExisting
+        ? `${getMealSlotLabel(mealKey)} sustituida desde tu historial`
+        : `Comida rescatada en ${getMealSlotLabel(mealKey)}`);
     };
 
     // ---------------------------------------------------------
-    // 7B. PRE Y POST / MERIENDA CONFIGURABLE (SELECCIÓN LIBRE)
+    // 7B. PRE Y POST / MERIENDA CONFIGURABLE (SIN EXCESOS)
     // ---------------------------------------------------------
 
     function getPeriFoodBounds(food, role) {
       const defG = Math.max(5, Number(food?.defGrams) || 100);
       if (role === 'fat') {
-        const step = (Number(food?.g) || 0) >= 35 ? 1 : 5;
-        const maxG = (Number(food?.g) || 0) >= 80
+        const isOil = (Number(food?.g) || 0) >= 85;
+        const step = isOil ? 1 : 5;
+        const minNZ = isOil ? 2 : 5;
+        const maxG = isOil
           ? Math.min(30, Math.max(20, defG * 2.2))
           : Math.min(60, Math.max(35, defG * 2.2));
-        return { minG: 0, maxG: Math.round(maxG), step };
+        return { minNZ, maxG: Math.round(maxG), step };
       }
       if (role === 'prot') {
         const maxG = (Number(food?.p) || 0) >= 55
           ? Math.min(80, Math.max(55, defG * 2.2))
           : Math.min(450, Math.max(180, defG * 2.6));
-        return { minG: 0, maxG: Math.round(maxG), step: 5 };
+        return { minNZ: 5, maxG: Math.round(maxG), step: 5 };
       }
       const maxG = (Number(food?.c) || 0) >= 55
         ? Math.min(180, Math.max(110, defG * 2.6))
         : Math.min(400, Math.max(160, defG * 2.5));
-      return { minG: 0, maxG: Math.round(maxG), step: 5 };
+      return { minNZ: 5, maxG: Math.round(maxG), step: 5 };
     }
 
-    function solvePeriPlanEntries(targetSlots, rem, phase, fixedG, carbSplit) {
-      const tP = Math.max(0, rem.p);
-      const tC = Math.max(0, rem.c);
-      const tG = Math.max(0, rem.g);
-      const phaseG = Math.max(1, Number(phase?.g) || 60);
-      const traceFatAllowance = Math.max(tG, Math.max(0, phaseG * 1.045 - fixedG));
-      const alpha = (Number(carbSplit) || 60) / 100;
-      const bothSlots = targetSlots.includes('pre') && targetSlots.includes('post');
+    function solvePeriPlanEntries(targetSlots, fixedTotals, phase, carbSplit) {
+      const fixedP = Number(fixedTotals?.p) || 0;
+      const fixedC = Number(fixedTotals?.c) || 0;
+      const fixedG = Number(fixedTotals?.g) || 0;
+      const fixedExtraK = Number(fixedTotals?.extraKcal) || 0;
+      const fixedKcal = round0(fixedP * 4 + fixedC * 4 + fixedG * 9 + fixedExtraK);
+
+      const phaseP = Math.max(1, Number(phase?.p) || 1);
+      const phaseC = Math.max(1, Number(phase?.c) || 1);
+      const phaseG = Math.max(1, Number(phase?.g) || 1);
+      const phaseK = Math.max(1, Number(phase?.kcal) || 1);
+
+      const remP = phaseP - fixedP;
+      const remC = phaseC - fixedC;
+      const remG = phaseG - fixedG;
+      const remK = phaseK - fixedKcal;
 
       const entries = [];
       targetSlots.forEach(slotKey => {
@@ -7850,19 +8080,33 @@
             food,
             role,
             grams: 0,
-            minG: bounds.minG,
+            minNZ: bounds.minNZ,
             maxG: bounds.maxG,
             step: bounds.step
           });
         });
       });
 
-      if (!entries.length) return { entries: [], fatBlocked: false };
+      if (!entries.length) return { entries: [], fatBlocked: false, alreadyComplete: false };
+      if ((Number(phase?.kcal) || 0) > 0 && remK < 30) {
+        return { entries, fatBlocked: false, alreadyComplete: true };
+      }
+
+      const tP = Math.max(0, remP);
+      const tC = Math.max(0, remC);
+      const tG = Math.max(0, remG);
+      const alpha = (Number(carbSplit) || 60) / 100;
+      const bothSlots = targetSlots.includes('pre') && targetSlots.includes('post');
+
+      const maxProjK = Math.max(fixedKcal, Math.min(phaseK * 1.015, phaseK + 25));
+      const maxProjG = fixedG <= phaseG * 1.045 ? Math.max(fixedG + 0.3, phaseG * 1.045) : fixedG + 0.3;
+      const maxProjP = fixedP <= phaseP * 1.048 ? Math.max(fixedP + 0.8, phaseP * 1.048) : fixedP + 1.0;
+      const maxProjC = fixedC <= phaseC * 1.045 ? Math.max(fixedC + 1.0, phaseC * 1.045) : fixedC + 1.5;
 
       const snapGrams = (val, e) => {
-        if (val <= 0) return 0;
+        if (val < e.minNZ * 0.6) return 0;
         const s = Math.round(val / e.step) * e.step;
-        return Math.max(e.step, Math.min(e.maxG, s));
+        return s >= e.minNZ ? Math.max(e.minNZ, Math.min(e.maxG, s)) : 0;
       };
 
       const preCarbs = entries.filter(e => e.slotKey === 'pre' && e.role === 'carb');
@@ -7873,20 +8117,20 @@
         { group: preCarbs, share: hasBothCarbs ? alpha : (preCarbs.length && !postCarbs.length ? 1 : 0) },
         { group: postCarbs, share: hasBothCarbs ? (1 - alpha) : (postCarbs.length && !preCarbs.length ? 1 : 0) }
       ].forEach(({ group, share }) => {
-        if (!group.length || share <= 0 || tC <= 2) return;
-        const slotC = tC * share;
+        if (!group.length || share <= 0 || tC <= 3) return;
+        const effC = Math.min(tC, Math.max(0, remK / 4)) * share;
         const ordered = [...group].sort((a, b) => a.food.c - b.food.c);
-        let remSlotC = slotC;
+        let remSlotC = effC;
         ordered.forEach((e, idx) => {
           const c100 = Math.max(0.1, Number(e.food.c) || 0.1);
           if (idx < ordered.length - 1) {
             const defG = Number(e.food.defGrams) || 100;
-            const capG = (slotC * 0.45 / c100) * 100;
-            const gInit = slotC >= 35 ? snapGrams(Math.min(defG, capG), e) : 0;
+            const capG = (effC * 0.45 / c100) * 100;
+            const gInit = effC >= 35 ? snapGrams(Math.min(defG, capG), e) : 0;
             e.grams = gInit;
             remSlotC -= gInit * c100 / 100;
           } else {
-            e.grams = remSlotC > 3 ? snapGrams((Math.max(0, remSlotC) * 100) / c100, e) : 0;
+            e.grams = snapGrams((Math.max(0, remSlotC) * 100) / c100, e);
           }
         });
       });
@@ -7894,7 +8138,7 @@
       const initProtAfterCarbs = entries.reduce((s, e) => s + (e.grams * e.food.p) / 100, 0);
       const needP = Math.max(0, tP - initProtAfterCarbs);
       const protEntries = entries.filter(e => e.role === 'prot');
-      if (protEntries.length && needP > 2) {
+      if (protEntries.length && needP > 2.5) {
         const eachP = needP / protEntries.length;
         protEntries.forEach(e => {
           const p100 = Math.max(0.1, Number(e.food.p) || 0.1);
@@ -7905,23 +8149,19 @@
       const traceG = entries.reduce((s, e) => s + (e.grams * e.food.g) / 100, 0);
       const needG = tG - traceG;
       const fatEntries = entries.filter(e => e.role === 'fat');
-      let fatBlocked = false;
-      if (fatEntries.length) {
-        if (needG >= 2.5) {
-          const eachG = needG / fatEntries.length;
-          fatEntries.forEach(e => {
-            const g100 = Math.max(0.1, Number(e.food.g) || 0.1);
-            e.grams = snapGrams((eachG * 100) / g100, e);
-          });
-        } else {
-          fatBlocked = true;
-          fatEntries.forEach(e => { e.grams = 0; });
-        }
+      let fatBlocked = needG < 2.5;
+      if (fatEntries.length && !fatBlocked) {
+        const eachG = needG / fatEntries.length;
+        fatEntries.forEach(e => {
+          const g100 = Math.max(0.1, Number(e.food.g) || 0.1);
+          e.grams = snapGrams((eachG * 100) / g100, e);
+        });
       }
 
-      const pScale = Math.max(12, tP);
-      const cScale = Math.max(20, tC);
-      const gScale = Math.max(8, phaseG * 0.15);
+      const pScale = Math.max(15, phaseP * 0.15);
+      const cScale = Math.max(25, phaseC * 0.12);
+      const gScale = Math.max(6, phaseG * 0.12);
+      const kScale = Math.max(120, phaseK * 0.08);
 
       const calcLoss = () => {
         let totP = 0, totC = 0, totG = 0, preC = 0, addedFatG = 0;
@@ -7934,32 +8174,41 @@
           if (e.slotKey === 'pre') preC += e.food.c * f;
         });
 
-        const softFatOver = addedFatG > 0 ? Math.max(0, totG - tG) : 0;
-        const hardFatOver = Math.max(0, totG - traceFatAllowance);
-        const pOver = Math.max(0, totP - tP);
-        const cOver = Math.max(0, totC - tC);
-        const fatDistTerm = (addedFatG > 0 || totG < tG)
-          ? (Math.abs(totG - tG) / gScale) * 0.65
-          : ((totG - tG) / gScale) * 0.08;
+        const projP = fixedP + totP;
+        const projC = fixedC + totC;
+        const projG = fixedG + totG;
+        const projK = projP * 4 + projC * 4 + projG * 9 + fixedExtraK;
+
+        const underP = Math.max(0, phaseP - projP) / pScale;
+        const underC = Math.max(0, phaseC - projC) / cScale;
+        const underG = (addedFatG > 0 || (fatEntries.length && !fatBlocked)) ? (Math.max(0, phaseG - projG) / gScale) : 0;
+        const underK = Math.max(0, phaseK - projK) / kScale;
+
+        const over100P = Math.max(0, projP - Math.max(phaseP, fixedP)) / pScale;
+        const over100C = Math.max(0, projC - Math.max(phaseC, fixedC)) / cScale;
+        const over100G = Math.max(0, projG - Math.max(phaseG, fixedG)) / gScale;
+        const fat100W = addedFatG > 0 ? 12.0 : 0.35;
+        const over100K = Math.max(0, projK - Math.max(phaseK, fixedKcal)) / kScale;
+
+        const wallP = Math.max(0, projP - maxProjP) / pScale;
+        const wallC = Math.max(0, projC - maxProjC) / cScale;
+        const wallG = Math.max(0, projG - maxProjG) / gScale;
+        const wallK = Math.max(0, projK - maxProjK) / kScale;
 
         let val =
-          (Math.abs(totP - tP) / pScale) * 1.45 +
-          (Math.abs(totC - tC) / cScale) * 1.35 +
-          fatDistTerm +
-          (softFatOver / gScale) * 12.0 +
-          (hardFatOver / gScale) * 18.0 +
-          (pOver / pScale) * 0.6 +
-          (cOver / cScale) * 0.5;
+          underP * 1.35 + underC * 1.30 + underG * 0.70 + underK * 0.95 +
+          over100P * 2.20 + over100C * 2.20 + over100G * fat100W + over100K * 3.50 +
+          (wallP + wallC + wallG + wallK) * 50.0;
 
         if (hasBothCarbs && totC > 10) {
-          val += (Math.abs(preC - totC * alpha) / Math.max(15, totC)) * 0.45;
+          val += (Math.abs(preC - totC * alpha) / Math.max(15, totC)) * 0.40;
         }
         [preCarbs, postCarbs].forEach(grp => {
           if (grp.length >= 2) {
             const sec = grp.reduce((minE, curE) => curE.food.c < minE.food.c ? curE : minE, grp[0]);
             const defG = Number(sec.food.defGrams) || 100;
             if (sec.grams > 0) {
-              val += (Math.abs(sec.grams - defG) / Math.max(50, defG)) * 0.08;
+              val += (Math.abs(sec.grams - defG) / Math.max(50, defG)) * 0.07;
             }
           }
         });
@@ -7967,15 +8216,16 @@
       };
 
       let bestLoss = calcLoss();
-      for (let pass = 0; pass < 70; pass++) {
+      for (let pass = 0; pass < 90; pass++) {
         let improved = false;
         for (const e of entries) {
+          if (e.role === 'fat' && fatBlocked) continue;
           let orig = e.grams;
-          const deltas = [-e.step, e.step, -e.step * 2, e.step * 2];
-          for (const d of deltas) {
-            const cand = orig + d;
+          const candidates = [0, orig - e.step, orig + e.step, orig - e.step * 2, orig + e.step * 2];
+          for (const cand of candidates) {
             if (cand < 0 || cand > e.maxG) continue;
-            if (cand > 0 && cand < e.step) continue;
+            if (cand > 0 && cand < e.minNZ) continue;
+            if (cand === orig) continue;
             e.grams = cand;
             const nl = calcLoss();
             if (nl + 1e-6 < bestLoss) {
@@ -7990,13 +8240,40 @@
         if (!improved) break;
       }
 
+      for (let guard = 0; guard < 80; guard++) {
+        const totP = entries.reduce((s, e) => s + (e.grams * e.food.p) / 100, 0);
+        const totC = entries.reduce((s, e) => s + (e.grams * e.food.c) / 100, 0);
+        const totG = entries.reduce((s, e) => s + (e.grams * e.food.g) / 100, 0);
+        const projP = fixedP + totP;
+        const projC = fixedC + totC;
+        const projG = fixedG + totG;
+        const projK = projP * 4 + projC * 4 + projG * 9 + fixedExtraK;
+        const active = entries.filter(e => e.grams > 0);
+        if (!active.length) break;
+
+        let worst = null;
+        if (projG > maxProjG + 1e-6) {
+          worst = active.reduce((a, b) => b.food.g > a.food.g ? b : a, active[0]);
+        } else if (projP > maxProjP + 1e-6) {
+          worst = active.reduce((a, b) => b.food.p > a.food.p ? b : a, active[0]);
+        } else if (projC > maxProjC + 1e-6) {
+          worst = active.reduce((a, b) => b.food.c > a.food.c ? b : a, active[0]);
+        } else if (projK > maxProjK + 1e-6) {
+          worst = active.reduce((a, b) => b.food.kcal > a.food.kcal ? b : a, active[0]);
+        } else {
+          break;
+        }
+        const nxt = worst.grams - worst.step;
+        worst.grams = nxt < worst.minNZ ? 0 : nxt;
+      }
+
       if (fatEntries.length && fatEntries.every(e => e.grams === 0)) {
         fatBlocked = true;
       }
-      return { entries, fatBlocked };
+      return { entries, fatBlocked, alreadyComplete: false };
     }
 
-    function buildPeriDraftForScope(scope) {
+    function buildPeriDraftForScope(scope, replaceMode = null) {
       const rec = ensureDayRecord(state.currentDate);
       const phase = getPhaseById(rec.phaseId);
       const cfg = normalizePeriConfig(state.periConfig);
@@ -8009,34 +8286,34 @@
         ? ['post']
         : ['pre', 'post'];
 
-      let fixedP = 0, fixedC = 0, fixedG = 0, fixedExtraK = 0;
-      Object.entries(rec.meals || {}).forEach(([mKey, list]) => {
-        if (targetSlots.includes(mKey)) return;
-        (list || []).forEach(it => {
-          const m = calcItemMacros(it);
-          fixedP += m.p;
-          fixedC += m.c;
-          fixedG += m.g;
-          if (m.p === 0 && m.c === 0 && m.g === 0 && m.kcal > 0) fixedExtraK += m.kcal;
-        });
-      });
+      const hasExistingInTargets = targetSlots.some(sk => (rec.meals[sk] || []).length > 0);
+      const effectiveReplace = hasExistingInTargets ? (replaceMode === true) : false;
+
+      const fullTotals = calcDayTotals(rec);
+      const withoutTargetsTotals = calcDayTotalsExcludingSlots(rec, targetSlots);
+      const fixedTotals = effectiveReplace ? withoutTargetsTotals : fullTotals;
 
       const rem = {
-        p: round1(phase.p - fixedP),
-        c: round1(phase.c - fixedC),
-        g: round1(phase.g - fixedG),
-        kcal: round0(phase.kcal - round0(round1(fixedP) * 4 + round1(fixedC) * 4 + round1(fixedG) * 9 + fixedExtraK))
+        p: round1(phase.p - fixedTotals.p),
+        c: round1(phase.c - fixedTotals.c),
+        g: round1(phase.g - fixedTotals.g),
+        kcal: round0(phase.kcal - fixedTotals.kcal)
       };
 
-      const solved = solvePeriPlanEntries(targetSlots, rem, phase, fixedG, cfg.carbSplit);
+      const solved = solvePeriPlanEntries(targetSlots, fixedTotals, phase, cfg.carbSplit);
       window._periSolverState = {
         scope,
         targetSlots,
+        hasExistingInTargets,
+        replaceExisting: effectiveReplace,
+        fullTotals,
+        withoutTargetsTotals,
         carbSplit: cfg.carbSplit,
-        fixedTotals: { p: round1(fixedP), c: round1(fixedC), g: round1(fixedG), extraKcal: round0(fixedExtraK) },
+        fixedTotals,
         rem,
         entries: solved.entries,
         fatBlocked: solved.fatBlocked,
+        alreadyComplete: solved.alreadyComplete,
         manuallyEdited: false
       };
     }
@@ -8050,7 +8327,7 @@
           window.openPeriConfigModal(true);
           return;
         }
-        buildPeriDraftForScope('merienda');
+        buildPeriDraftForScope('merienda', false);
       } else {
         const hasPre = getConfiguredPeriFoods('pre').length > 0;
         const hasPost = getConfiguredPeriFoods('post').length > 0;
@@ -8062,7 +8339,7 @@
         if (hasPre && !hasPost) defaultScope = 'pre';
         else if (!hasPre && hasPost) defaultScope = 'post';
         else if ((rec.meals.pre || []).length > 0 && (rec.meals.post || []).length === 0) defaultScope = 'post';
-        buildPeriDraftForScope(defaultScope);
+        buildPeriDraftForScope(defaultScope, false);
       }
 
       const title = phase.isRest
@@ -8074,7 +8351,13 @@
     };
 
     window.setPeriSolverScope = function(scope) {
-      buildPeriDraftForScope(scope);
+      buildPeriDraftForScope(scope, false);
+      window.renderPeriSolverModalBody();
+    };
+
+    window.setPeriReplaceMode = function(replaceFlag) {
+      const curScope = window._periSolverState?.scope || 'both';
+      buildPeriDraftForScope(curScope, !!replaceFlag);
       window.renderPeriSolverModalBody();
     };
 
@@ -8082,14 +8365,14 @@
       const valid = [60, 50, 40].includes(Number(splitVal)) ? Number(splitVal) : 60;
       state.periConfig = { ...normalizePeriConfig(state.periConfig), carbSplit: valid };
       scheduleSave('config');
-      const curScope = window._periSolverState?.scope || 'both';
-      buildPeriDraftForScope(curScope);
+      const st = window._periSolverState;
+      buildPeriDraftForScope(st?.scope || 'both', st?.replaceExisting || false);
       window.renderPeriSolverModalBody();
     };
 
     window.recalculatePeriDraft = function() {
-      const curScope = window._periSolverState?.scope || 'both';
-      buildPeriDraftForScope(curScope);
+      const st = window._periSolverState;
+      buildPeriDraftForScope(st?.scope || 'both', st?.replaceExisting || false);
       window.renderPeriSolverModalBody();
     };
 
@@ -8099,6 +8382,7 @@
       if (!entry) return;
       entry.grams = Math.max(0, Math.min(999, round1(entry.grams + delta)));
       st.manuallyEdited = true;
+      st.alreadyComplete = false;
       window.renderPeriSolverModalBody();
     };
 
@@ -8109,6 +8393,7 @@
       const num = Math.max(0, Math.min(999, round1(Number(rawVal) || 0)));
       entry.grams = num;
       st.manuallyEdited = true;
+      if (num > 0) st.alreadyComplete = false;
       window.updatePeriSolverLiveSummaryOnly();
     };
 
@@ -8132,7 +8417,7 @@
 
         const rowMacEl = document.getElementById(`periRowMacros_${idx}`);
         if (rowMacEl) {
-          rowMacEl.innerHTML = `${ip}P · ${ic}C · ${ig}G · <span class="text-geaYellow font-semibold">${ik} kcal</span>`;
+          rowMacEl.innerHTML = `${ip}P·${ic}C·${ig}G · <span class="text-geaYellow font-semibold">${ik} kcal</span>`;
         }
       });
 
@@ -8149,6 +8434,11 @@
       if (summaryEl) {
         summaryEl.innerHTML = renderPeriProjectionInnerHtml(st, rec, phase);
       }
+
+      const applyBtn = document.getElementById('periApplySubmitBtn');
+      if (applyBtn) {
+        applyBtn.disabled = !st.entries.some(e => e.grams > 0);
+      }
     };
 
     function renderPeriProjectionInnerHtml(st, _rec, phase) {
@@ -8162,7 +8452,7 @@
       const projP = round1(st.fixedTotals.p + addP);
       const projC = round1(st.fixedTotals.c + addC);
       const projG = round1(st.fixedTotals.g + addG);
-      const projKcal = round0(projP * 4 + projC * 4 + projG * 9 + st.fixedTotals.extraKcal);
+      const projKcal = round0(projP * 4 + projC * 4 + projG * 9 + (st.fixedTotals.extraKcal || 0));
       const comb = getDayCombinedStatus({ p: projP, c: projC, g: projG, kcal: projKcal }, phase, false);
 
       return `
@@ -8173,19 +8463,19 @@
         <div class="grid grid-cols-4 gap-1.5 text-center font-mono text-xs">
           <div class="p-1.5 rounded-lg bg-white/[0.04]">
             <div class="text-[10px] text-slate-400">Prot</div>
-            <div class="font-bold text-white">${round0(projP)}<span class="text-[10px] text-slate-400 font-normal">/${round0(phase.p)}g</span></div>
+            <div class="font-bold text-white whitespace-nowrap">${round0(projP)}<span class="text-[10px] text-slate-400 font-normal">/${round0(phase.p)}g</span></div>
           </div>
           <div class="p-1.5 rounded-lg bg-white/[0.04]">
             <div class="text-[10px] text-slate-400">Carbos</div>
-            <div class="font-bold text-white">${round0(projC)}<span class="text-[10px] text-slate-400 font-normal">/${round0(phase.c)}g</span></div>
+            <div class="font-bold text-white whitespace-nowrap">${round0(projC)}<span class="text-[10px] text-slate-400 font-normal">/${round0(phase.c)}g</span></div>
           </div>
           <div class="p-1.5 rounded-lg bg-white/[0.04]">
             <div class="text-[10px] text-slate-400">Grasas</div>
-            <div class="font-bold ${comb.overFat ? 'text-geaRed' : 'text-white'}">${round0(projG)}<span class="text-[10px] text-slate-400 font-normal">/${round0(phase.g)}g</span></div>
+            <div class="font-bold ${comb.overFat ? 'text-geaRed' : 'text-white'} whitespace-nowrap">${round0(projG)}<span class="text-[10px] text-slate-400 font-normal">/${round0(phase.g)}g</span></div>
           </div>
           <div class="p-1.5 rounded-lg bg-white/[0.04]">
             <div class="text-[10px] text-slate-400">Kcal</div>
-            <div class="font-bold text-geaYellow">${projKcal}</div>
+            <div class="font-bold text-geaYellow whitespace-nowrap">${projKcal}</div>
           </div>
         </div>
       `;
@@ -8204,9 +8494,9 @@
 
       const preHasCarbs = st.entries.some(e => e.slotKey === 'pre' && e.role === 'carb');
       const postHasCarbs = st.entries.some(e => e.slotKey === 'post' && e.role === 'carb');
-      const showCarbSplit = st.scope === 'both' && preHasCarbs && postHasCarbs;
-
-      const overwritingExisting = st.targetSlots.some(sk => (rec.meals[sk] || []).length > 0);
+      const showCarbSplit = st.scope === 'both' && preHasCarbs && postHasCarbs && !st.alreadyComplete;
+      const hasNonZero = st.entries.some(e => e.grams > 0);
+      const slotsLabel = st.targetSlots.map(getMealSlotLabel).join(' y ');
 
       const renderSlotCard = (slotKey) => {
         const slotEntries = st.entries
@@ -8225,7 +8515,7 @@
           <div class="p-3 rounded-2xl bg-[#040B1A] border border-white/10 space-y-2">
             <div class="flex items-center justify-between gap-2">
               <h4 class="text-xs font-extrabold text-geaYellow">${escapeHtml(getMealSlotLabel(slotKey))}</h4>
-              <span id="periSlotSubtotal_${slotKey}" class="text-[11px] font-mono text-slate-300">${round1(sP)}P · ${round1(sC)}C · ${round1(sG)}G · <strong class="text-white">${sK} kcal</strong></span>
+              <span id="periSlotSubtotal_${slotKey}" class="text-[11px] font-mono text-slate-300 whitespace-nowrap">${round1(sP)}P · ${round1(sC)}C · ${round1(sG)}G · <strong class="text-white">${sK} kcal</strong></span>
             </div>
             <div class="divide-y divide-white/[0.06]">
               ${slotEntries.map(({ entry, idx }) => {
@@ -8236,28 +8526,28 @@
                 const ik = calcConsistentKcal(ip, ic, ig, entry.food.kcal * f);
                 const isZero = entry.grams <= 0;
                 return `
-                  <div class="py-2 flex items-center justify-between gap-2 ${isZero ? 'opacity-55' : ''}">
+                  <div class="py-2 flex items-center justify-between gap-1.5 ${isZero ? 'opacity-55' : ''}">
                     <div class="flex items-center gap-2 min-w-0 flex-1">
-                      ${renderFoodThumbHtml(entry.food, 'w-9 h-9')}
+                      ${renderFoodThumbHtml(entry.food, 'w-8 h-8')}
                       <div class="min-w-0 flex-1">
-                        <div class="flex items-center gap-1.5 min-w-0">
+                        <div class="flex items-center gap-1 min-w-0">
                           <span class="text-xs font-semibold text-white truncate">${escapeHtml(entry.food.name)}</span>
                           ${renderFoodRoleBadgeHtml(entry.role)}
                         </div>
-                        <div id="periRowMacros_${idx}" class="text-[10.5px] font-mono text-slate-400 truncate mt-0.5">
-                          ${isZero && entry.role === 'fat'
-                            ? '0g (bloqueado por techo de grasas)'
-                            : `${ip}P · ${ic}C · ${ig}G · <span class="text-geaYellow font-semibold">${ik} kcal</span>`}
+                        <div id="periRowMacros_${idx}" class="text-[10px] font-mono tracking-tight text-slate-400 whitespace-nowrap overflow-hidden text-ellipsis mt-0.5">
+                          ${isZero && entry.role === 'fat' && st.fatBlocked
+                            ? '0g (techo grasas cubierto)'
+                            : `${ip}P·${ic}C·${ig}G · <span class="text-geaYellow font-semibold">${ik} kcal</span>`}
                         </div>
                       </div>
                     </div>
                     <div class="flex items-center gap-1 shrink-0">
-                      <button type="button" onclick="window.nudgePeriDraftGrams(${idx}, -${entry.step})" class="w-7 h-8 rounded-lg bg-white/[0.08] hover:bg-white/15 text-slate-200 font-mono font-bold text-xs flex items-center justify-center active:scale-90" aria-label="Restar gramos">−</button>
-                      <label class="h-8 w-[3.8rem] px-1 rounded-lg bg-[#001842] border border-geaYellow/40 focus-within:border-geaYellow flex items-center justify-center gap-0.5 cursor-text">
+                      <button type="button" onclick="window.nudgePeriDraftGrams(${idx}, -${entry.step})" class="w-6 h-7 rounded-lg bg-white/[0.08] hover:bg-white/15 text-slate-200 font-mono font-bold text-xs flex items-center justify-center active:scale-90" aria-label="Restar gramos">−</button>
+                      <label class="h-7 w-[3.45rem] px-1 rounded-lg bg-[#001842] border border-geaYellow/40 focus-within:border-geaYellow flex items-center justify-center gap-0.5 cursor-text">
                         <input type="number" inputmode="decimal" min="0" max="999" value="${entry.grams}" oninput="window.updatePeriDraftGramsInput(${idx}, this.value)" class="w-full min-w-0 bg-transparent text-center font-mono text-xs font-bold text-geaYellow focus:outline-none" />
-                        <span class="text-[9.5px] font-mono text-slate-400 select-none">g</span>
+                        <span class="text-[9px] font-mono text-slate-400 select-none">g</span>
                       </label>
-                      <button type="button" onclick="window.nudgePeriDraftGrams(${idx}, ${entry.step})" class="w-7 h-8 rounded-lg bg-white/[0.08] hover:bg-white/15 text-slate-200 font-mono font-bold text-xs flex items-center justify-center active:scale-90" aria-label="Sumar gramos">+</button>
+                      <button type="button" onclick="window.nudgePeriDraftGrams(${idx}, ${entry.step})" class="w-6 h-7 rounded-lg bg-white/[0.08] hover:bg-white/15 text-slate-200 font-mono font-bold text-xs flex items-center justify-center active:scale-90" aria-label="Sumar gramos">+</button>
                     </div>
                   </div>
                 `;
@@ -8267,13 +8557,10 @@
         `;
       };
 
-      const applyLabel = st.scope === 'merienda'
-        ? 'Aplicar en Merienda'
-        : st.scope === 'pre'
-        ? 'Aplicar en Pre-entreno'
-        : st.scope === 'post'
-        ? 'Aplicar en Post-entreno'
-        : 'Aplicar en Pre y Post-entreno';
+      const actionPrefix = (st.hasExistingInTargets && st.replaceExisting) ? 'Sustituir' : 'Añadir en';
+      const applyLabel = `${actionPrefix} ${slotsLabel}`;
+      const addFreeK = Math.max(0, round0(phase.kcal - st.fullTotals.kcal));
+      const repFreeK = Math.max(0, round0(phase.kcal - st.withoutTargetsTotals.kcal));
 
       root.innerHTML = `
         <div class="flex items-center justify-between gap-2">
@@ -8295,12 +8582,11 @@
           </div>
         </div>
 
-        <div class="p-2.5 rounded-xl bg-geaYellow/10 border border-geaYellow/25 flex items-center justify-between gap-2">
-          <span class="text-[10px] uppercase tracking-wider font-bold text-slate-300 shrink-0">Margen libre</span>
-          <span class="font-mono text-xs font-extrabold text-geaYellow text-right">
-            ${formatRemainingDeltaShort(st.rem.p, 'P')} · ${formatRemainingDeltaShort(st.rem.c, 'C')} · ${formatRemainingDeltaShort(st.rem.g, 'G')} · ${formatRemainingDeltaShort(st.rem.kcal, 'kcal')}
-          </span>
-        </div>
+        ${renderRemainingBudgetBannerHtml(
+          st.fixedTotals,
+          phase,
+          st.replaceExisting ? `Margen al rehacer ${slotsLabel}` : 'Pendiente hoy'
+        )}
 
         ${showScopeSwitch ? `
           <div class="grid grid-cols-3 gap-1 p-1 rounded-xl bg-[#040B1A] border border-white/10">
@@ -8313,6 +8599,29 @@
                 st.scope === opt.key ? 'bg-geaYellow text-geaNavy font-extrabold shadow-sm' : 'text-slate-300 font-semibold hover:text-white'
               }">${opt.label}</button>
             `).join('')}
+          </div>
+        ` : ''}
+
+        ${st.hasExistingInTargets ? `
+          <div class="grid grid-cols-2 gap-1 p-1 rounded-xl bg-[#040B1A] border border-white/10">
+            <button type="button" onclick="window.setPeriReplaceMode(false)" class="py-1.5 px-2 rounded-lg text-[11px] transition truncate ${
+              !st.replaceExisting ? 'bg-geaYellow text-geaNavy font-extrabold shadow-sm' : 'text-slate-300 font-semibold hover:text-white'
+            }">Completar (${addFreeK} kcal)</button>
+            <button type="button" onclick="window.setPeriReplaceMode(true)" class="py-1.5 px-2 rounded-lg text-[11px] transition truncate ${
+              st.replaceExisting ? 'bg-geaYellow text-geaNavy font-extrabold shadow-sm' : 'text-slate-300 font-semibold hover:text-white'
+            }">Rehacer desde cero (${repFreeK} kcal)</button>
+          </div>
+        ` : ''}
+
+        ${st.alreadyComplete ? `
+          <div class="p-3.5 rounded-2xl bg-[#6CCFA0]/10 border border-[#6CCFA0]/35 text-center space-y-2">
+            <div class="font-extrabold text-xs text-white flex items-center justify-center gap-1.5">
+              <i class="fa-solid fa-circle-check text-[#6CCFA0]"></i>
+              <span>Tu día ya está en rango (${st.rem.kcal >= 0 ? `faltan solo ${st.rem.kcal} kcal` : `exceso de ${Math.abs(st.rem.kcal)} kcal`})</span>
+            </div>
+            <p class="text-[11px] text-slate-300 leading-relaxed">
+              Se dejan las cantidades a <strong>0g</strong> para no hacer que te pases. ${st.hasExistingInTargets && !st.replaceExisting ? 'Si quieres recalcular estas tomas sustituyendo lo que ya registraste, pulsa «Rehacer desde cero».' : ''}
+            </p>
           </div>
         ` : ''}
 
@@ -8329,10 +8638,10 @@
           </div>
         ` : ''}
 
-        ${st.fatBlocked ? `
+        ${st.fatBlocked && !st.alreadyComplete ? `
           <div class="px-3 py-2 rounded-xl bg-geaAmber/10 border border-geaAmber/30 text-[11px] text-amber-200 flex items-center gap-2">
             <i class="fa-solid fa-shield-halved text-geaAmber shrink-0"></i>
-            <span>Techo de grasas cubierto en otras comidas: la fuente de grasa queda en 0g para proteger el rango.</span>
+            <span>Techo de grasas cubierto en otras comidas: la fuente de grasa queda en 0g para no pasarte.</span>
           </div>
         ` : ''}
 
@@ -8344,12 +8653,8 @@
           ${renderPeriProjectionInnerHtml(st, rec, phase)}
         </div>
 
-        ${overwritingExisting ? `
-          <p class="text-[10.5px] text-amber-200/90 text-center">Al aplicar se actualizarán los alimentos de ${st.targetSlots.map(getMealSlotLabel).join(' y ')}.</p>
-        ` : ''}
-
-        <button type="button" onclick="window.applyAutocuadre()" class="w-full py-3 rounded-xl bg-geaYellow text-geaNavy font-extrabold text-xs sm:text-sm flex items-center justify-center gap-1.5 active:scale-[0.99] transition">
-          <i class="fa-solid fa-check"></i>
+        <button id="periApplySubmitBtn" type="button" onclick="window.applyAutocuadre()" ${!hasNonZero ? 'disabled' : ''} class="w-full py-3 rounded-xl bg-geaYellow text-geaNavy font-extrabold text-xs sm:text-sm flex items-center justify-center gap-1.5 active:scale-[0.99] transition disabled:opacity-45 disabled:cursor-not-allowed">
+          <i class="fa-solid ${st.replaceExisting ? 'fa-arrows-rotate' : 'fa-check'}"></i>
           <span>${applyLabel}</span>
         </button>
       `;
@@ -8360,7 +8665,7 @@
       if (!st) return;
       const nonZero = st.entries.filter(e => e.grams > 0);
       if (!nonZero.length) {
-        showToast('Asigna al menos una cantidad mayor a 0g antes de aplicar', 'error');
+        showToast('Tu día ya está cuadrado (0g por añadir)', 'error');
         return;
       }
 
@@ -8388,8 +8693,22 @@
             g100: e.food.g,
             kcal100: e.food.kcal
           }));
-        rec.meals[slotKey] = itemsForSlot;
-        state.collapsedMeals[slotKey] = false;
+
+        if (st.replaceExisting || !(rec.meals[slotKey] || []).length) {
+          rec.meals[slotKey] = itemsForSlot;
+        } else {
+          itemsForSlot.forEach(newIt => {
+            const existing = rec.meals[slotKey].find(cur => !cur.isQuick && cur.foodId === newIt.foodId);
+            if (existing) {
+              existing.grams = round1((Number(existing.grams) || 0) + newIt.grams);
+            } else {
+              rec.meals[slotKey].push(newIt);
+            }
+          });
+        }
+        if (rec.meals[slotKey].length > 0) {
+          state.collapsedMeals[slotKey] = false;
+        }
       });
 
       window.closeModal();
