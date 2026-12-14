@@ -814,13 +814,7 @@
                 <i class="fa-solid fa-arrows-left-right text-[9px] text-geaYellow/80"></i>
               </span>
             </span>
-            <div class="flex items-center gap-2 min-w-0">
-              <span id="activePhaseTargetLabel" class="text-[11.5px] font-mono font-semibold text-geaYellow truncate"></span>
-              <button type="button" onclick="window.jumpToPlanSection('fases')" class="text-[11px] font-bold text-geaYellow hover:underline inline-flex items-center gap-1 shrink-0 active:scale-95">
-                <i class="fa-solid fa-sliders text-[9.5px]"></i>
-                <span>Editar fases</span>
-              </button>
-            </div>
+            <span id="activePhaseTargetLabel" class="text-[11.5px] font-mono font-semibold text-geaYellow truncate"></span>
           </div>
           <div id="dayPhaseSelector" class="grid gap-1 p-1 rounded-xl bg-[#040B1A]/90 border border-white/[0.07]"></div>
         </div>
@@ -842,19 +836,13 @@
 
         <!-- CHECKLIST DESPLEGABLE DE SUPLEMENTACIÓN (FLUSH LIST) -->
         <div class="gea-card rounded-2xl overflow-hidden">
-          <div onclick="window.toggleSupplementsAccordion()" class="w-full p-3 flex items-center justify-between gap-2 text-left cursor-pointer select-none">
+          <button onclick="window.toggleSupplementsAccordion()" class="w-full p-3 flex items-center justify-between text-left">
             <div class="flex items-center gap-2.5 min-w-0">
               <div class="w-8 h-8 rounded-xl bg-geaYellow/15 border border-geaYellow/30 flex items-center justify-center text-geaYellow shrink-0">
                 <i class="fa-solid fa-capsules text-sm"></i>
               </div>
               <div class="min-w-0">
-                <div class="flex items-center gap-2 min-w-0">
-                  <h3 class="text-[13.5px] sm:text-sm font-bold text-white tracking-tight truncate">Suplementación</h3>
-                  <button type="button" onclick="event.stopPropagation(); window.jumpToPlanSection('suplementos')" class="text-[11px] font-bold text-geaYellow hover:underline inline-flex items-center gap-1 shrink-0 active:scale-95">
-                    <i class="fa-solid fa-sliders text-[9.5px]"></i>
-                    <span>Editar pauta</span>
-                  </button>
-                </div>
+                <h3 class="text-[13.5px] sm:text-sm font-bold text-white tracking-tight truncate">Suplementación</h3>
                 <p id="suppProgressSubtitle" class="text-[11.5px] text-slate-400 font-mono truncate">0/0 tomas completadas</p>
               </div>
             </div>
@@ -862,7 +850,7 @@
               <span id="suppBadgeCount" class="px-2 py-0.5 rounded-lg text-xs font-mono font-bold bg-white/10 text-geaYellow">0/0</span>
               <i id="suppChevron" class="fa-solid fa-chevron-down text-xs text-slate-400 transition-transform"></i>
             </div>
-          </div>
+          </button>
           <div id="supplementsBody" class="hidden border-t border-white/[0.08] bg-[#040B1A]/55 divide-y divide-white/[0.06]"></div>
         </div>
 
@@ -1103,7 +1091,7 @@
           <div class="flex items-center justify-between gap-2 px-1">
             <div class="min-w-0">
               <h3 class="text-sm font-extrabold text-white leading-tight">Escalones de Macros</h3>
-              <p class="text-[11px] text-slate-400 leading-tight mt-0.5">Fases visibles en Hoy.</p>
+              <p class="text-[11px] text-slate-400 leading-tight mt-0.5">Fases visibles en <button type="button" onclick="window.switchTab('hoy')" class="text-geaYellow font-semibold hover:underline">Hoy</button>.</p>
             </div>
             <div class="flex items-center gap-1.5 shrink-0">
               <button id="btnReorderPhases" type="button" onclick="window.toggleReorderMode('phases')" title="Ordenar fases" aria-label="Ordenar fases" class="h-8 px-2.5 rounded-xl bg-white/[0.07] hover:bg-white/15 border border-white/15 text-slate-300 font-bold text-xs flex items-center justify-center gap-1.5 active:scale-95 transition">
@@ -1124,7 +1112,7 @@
           <div class="flex items-center justify-between gap-2 px-1">
             <div class="min-w-0">
               <h3 class="text-sm font-extrabold text-white leading-tight">Pauta de Suplementos</h3>
-              <p class="text-[11px] text-slate-400 leading-tight mt-0.5">Tomas visibles en Hoy.</p>
+              <p class="text-[11px] text-slate-400 leading-tight mt-0.5">Tomas visibles en <button type="button" onclick="window.switchTab('hoy')" class="text-geaYellow font-semibold hover:underline">Hoy</button>.</p>
             </div>
             <div class="flex items-center gap-1.5 shrink-0">
               <button id="btnReorderSupplements" type="button" onclick="window.toggleReorderMode('supplements')" title="Ordenar suplementos" aria-label="Ordenar suplementos" class="h-8 px-2.5 rounded-xl bg-white/[0.07] hover:bg-white/15 border border-white/15 text-slate-300 font-bold text-xs flex items-center justify-center gap-1.5 active:scale-95 transition">
@@ -3692,7 +3680,16 @@
             `;
           }).join('');
 
-      suppBody.innerHTML = suppRowsHtml;
+      suppBody.innerHTML = `
+        ${suppRowsHtml}
+        <div class="px-3 py-2 bg-white/[0.03] flex items-center justify-between gap-2">
+          <span class="text-[11px] text-slate-400 truncate">Pauta diaria</span>
+          <button type="button" onclick="window.jumpToPlanSection('suplementos')" class="text-[11.5px] font-bold text-geaYellow hover:underline inline-flex items-center gap-1 shrink-0 active:scale-95">
+            <i class="fa-solid fa-sliders text-[10px]"></i>
+            <span>Editar pauta</span>
+          </button>
+        </div>
+      `;
 
       const visibleMealSlots = getMealSlotsForPhase(phase);
       const anyExpanded = visibleMealSlots.some(s => !state.collapsedMeals[s.key]);
