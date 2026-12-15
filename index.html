@@ -2095,6 +2095,15 @@
       return { html, semK, combined, dispKcal, targetKcal };
     }
 
+    function formatStatusPillLabelWithPct(comb) {
+      const pct = comb?.semK?.dispPct ?? 0;
+      const baseLabel = String(comb?.label || 'En curso');
+      if (baseLabel === 'En curso · Exceso Grasas') {
+        return `Exceso Grasas · ${pct}%`;
+      }
+      return `${baseLabel} · ${pct}%`;
+    }
+
     function renderDayProjectionInnerHtml(projTotals, phase, titleLabel = 'Así quedaría tu día') {
       const pVal = round1(projTotals?.p || 0);
       const cVal = round1(projTotals?.c || 0);
@@ -2105,6 +2114,7 @@
         : round0(pVal * 4 + cVal * 4 + gVal * 9 + extraK);
 
       const comb = getDayCombinedStatus({ p: pVal, c: cVal, g: gVal, kcal: kVal }, phase, false);
+      const pillText = formatStatusPillLabelWithPct(comb);
       const maxP = round0(phase?.p || 0);
       const maxC = round0(phase?.c || 0);
       const maxG = round0(phase?.g || 0);
@@ -2114,8 +2124,8 @@
 
       return `
         <div class="flex items-center justify-between gap-2 mb-1.5">
-          <span class="text-[10.5px] uppercase tracking-wider font-bold text-slate-300 truncate">${escapeHtml(titleLabel)}</span>
-          <span class="px-2 py-0.5 rounded-full text-[10px] font-bold shrink-0 whitespace-nowrap inline-flex items-center gap-1 ${comb.badgeClass}">${comb.hasDotInPill ? '<span class="w-1.5 h-1.5 rounded-full bg-[#E24F62] shrink-0"></span>' : ''}<span>${escapeHtml(comb.label)}</span></span>
+          <span class="text-[10px] sm:text-[10.5px] uppercase tracking-wide font-bold text-slate-300 truncate">${escapeHtml(titleLabel)}</span>
+          <span class="px-2 py-0.5 rounded-full text-[10px] font-bold shrink-0 whitespace-nowrap inline-flex items-center gap-1 ${comb.badgeClass}">${comb.hasDotInPill ? '<span class="w-1.5 h-1.5 rounded-full bg-[#E24F62] shrink-0"></span>' : ''}<span>${escapeHtml(pillText)}</span></span>
         </div>
         <div class="grid grid-cols-4 gap-1.5 text-center font-mono text-xs">
           <div class="p-1.5 rounded-lg bg-white/[0.04]">
@@ -7377,7 +7387,7 @@
       const comb = getDayCombinedStatus(baseTotals, phase, false);
       const statusPillHtml = valK === 0
         ? '<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-white/10 text-slate-300 shrink-0 whitespace-nowrap">0% · Sin registros</span>'
-        : `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold shrink-0 whitespace-nowrap inline-flex items-center gap-1 ${comb.badgeClass}">${comb.hasDotInPill ? '<span class="w-1.5 h-1.5 rounded-full bg-[#E24F62] shrink-0"></span>' : ''}<span>${escapeHtml(comb.label)} · ${comb.semK.dispPct}%</span></span>`;
+        : `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold shrink-0 whitespace-nowrap inline-flex items-center gap-1 ${comb.badgeClass}">${comb.hasDotInPill ? '<span class="w-1.5 h-1.5 rounded-full bg-[#E24F62] shrink-0"></span>' : ''}<span>${escapeHtml(formatStatusPillLabelWithPct(comb))}</span></span>`;
 
       const cells = [
         { label: 'Prot', val: valP, max: maxP, unit: 'g', isKcal: false },
