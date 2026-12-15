@@ -7467,10 +7467,10 @@
       const merCount = getConfiguredPeriFoods('merienda').length;
       const isPeriReady = isRest ? merCount > 0 : (preCount > 0 || postCount > 0);
 
-      const periLabel = isRest ? 'Merienda configurable' : 'Pre y Post configurable';
+      const periLabel = isRest ? 'Merienda' : 'Pre y Post entreno';
       const periDesc = isRest
-        ? 'Elige libremente de 1 a 3 alimentos habituales y calcula los gramos exactos sin pasarte de grasas.'
-        : 'Elige tus propios alimentos de Pre y Post-entreno y reparte gramos exactos según tu margen de hoy.';
+        ? 'Pauta base habitual, reserva inteligente para la cena o cierre exacto al 100% sin pasarte de grasas.'
+        : 'Pauta base fisiológica, reserva inteligente para la cena o cierre exacto al 100% con tus alimentos.';
       const periBadge = isPeriReady
         ? `<span class="text-[9.5px] font-mono font-bold px-1.5 py-0.5 rounded bg-geaGreen/15 text-geaGreen border border-geaGreen/30 shrink-0">${isRest ? `${merCount} alim.` : `${preCount + postCount} alim.`}</span>`
         : '<span class="text-[9.5px] font-mono font-bold px-1.5 py-0.5 rounded bg-geaAmber/15 text-amber-300 border border-geaAmber/30 shrink-0">Configurar</span>';
@@ -8166,7 +8166,7 @@
     };
 
     // ---------------------------------------------------------
-    // 7B. PRE Y POST / MERIENDA CONFIGURABLE (SIN EXCESOS)
+    // 7B. PRE Y POST ENTRENO / MERIENDA (SOLVER HÍBRIDO GEA)
     // ---------------------------------------------------------
 
     function getPeriFoodBounds(food, role) {
@@ -8174,25 +8174,150 @@
       if (role === 'fat') {
         const isOil = (Number(food?.g) || 0) >= 85;
         const step = isOil ? 1 : 5;
-        const minNZ = isOil ? 2 : 5;
+        const minNZ = isOil ? 3 : 10;
         const maxG = isOil
           ? Math.min(30, Math.max(20, defG * 2.2))
-          : Math.min(60, Math.max(35, defG * 2.2));
+          : Math.min(55, Math.max(35, defG * 2.0));
         return { minNZ, maxG: Math.round(maxG), step };
       }
       if (role === 'prot') {
-        const maxG = (Number(food?.p) || 0) >= 55
-          ? Math.min(80, Math.max(55, defG * 2.2))
-          : Math.min(450, Math.max(180, defG * 2.6));
-        return { minNZ: 5, maxG: Math.round(maxG), step: 5 };
+        const isPowder = (Number(food?.p) || 0) >= 55;
+        const minNZ = isPowder ? 15 : 40;
+        const maxG = isPowder
+          ? Math.min(75, Math.max(55, defG * 2.0))
+          : Math.min(420, Math.max(180, defG * 2.5));
+        return { minNZ, maxG: Math.round(maxG), step: 5 };
       }
-      const maxG = (Number(food?.c) || 0) >= 55
-        ? Math.min(180, Math.max(110, defG * 2.6))
-        : Math.min(400, Math.max(160, defG * 2.5));
-      return { minNZ: 5, maxG: Math.round(maxG), step: 5 };
+      const isDenseCarb = (Number(food?.c) || 0) >= 55;
+      const minNZ = isDenseCarb ? 20 : 40;
+      const maxG = isDenseCarb
+        ? Math.min(165, Math.max(110, defG * 2.4))
+        : Math.min(320, Math.max(160, defG * 2.2));
+      return { minNZ, maxG: Math.round(maxG), step: 5 };
     }
 
-    function solvePeriPlanEntries(targetSlots, fixedTotals, phase, carbSplit) {
+    function estimateHabitualMealReserve(slotKey, phase) {
+      const isCena = slotKey === 'cena';
+      const fbP = isCena
+        ? round0(Math.min(55, Math.max(38, (Number(phase?.p) || 170) * 0.27)))
+        : round0(Math.min(65, Math.max(45, (Number(phase?.p) || 170) * 0.32)));
+      const fbG = isCena
+        ? round0(Math.max(12, (Number(phase?.g) || 60) * 0.25))
+        : round0(Math.max(14, (Number(phase?.g) || 60) * 0.28));
+      const fbC = isCena
+        ? round0(Math.max(40, (Number(phase?.c) || 400) * (phase?.isRest ? 0.22 : 0.17)))
+        : round0(Math.max(55, (Number(phase?.c) || 400) * (phase?.isRest ? 0.28 : 0.24)));
+      const fallback = {
+        p: fbP,
+        c: fbC,
+        g: fbG,
+        kcal: round0(fbP * 4 + fbC * 4 + fbG * 9),
+        fromHistory: false,
+        sampleCount: 0
+      };
+
+      const sortedDays = Object.entries(state.days || {})
+        .filter(([d]) => d !== state.currentDate)
+        .sort((a, b) => b[0].localeCompare(a[0]));
+
+      const samples = [];
+      for (const [, dayObj] of sortedDays) {
+        const list = dayObj?.meals?.[slotKey];
+        if (!Array.isArray(list) || !list.length) continue;
+        let mp = 0, mc = 0, mg = 0, extraK = 0;
+        list.forEach(it => {
+          const m = calcItemMacros(it);
+          mp += m.p;
+          mc += m.c;
+          mg += m.g;
+          if (m.p === 0 && m.c === 0 && m.g === 0 && m.kcal > 0) extraK += m.kcal;
+        });
+        const mk = round0(mp * 4 + mc * 4 + mg * 9 + extraK);
+        if (mk >= 220 && mk <= 1650) {
+          samples.push({ p: mp, c: mc, g: mg, kcal: mk });
+          if (samples.length >= 14) break;
+        }
+      }
+
+      if (!samples.length) return fallback;
+      if (samples.length === 1) {
+        const p = round0(samples[0].p * 0.6 + fallback.p * 0.4);
+        const c = round0(samples[0].c * 0.6 + fallback.c * 0.4);
+        const g = round0(samples[0].g * 0.6 + fallback.g * 0.4);
+        return {
+          p,
+          c,
+          g,
+          kcal: round0(p * 4 + c * 4 + g * 9),
+          fromHistory: true,
+          sampleCount: 1
+        };
+      }
+
+      let pool = [...samples];
+      if (pool.length >= 5) {
+        pool.sort((a, b) => a.kcal - b.kcal);
+        pool = pool.slice(1, pool.length - 1);
+      }
+      const n = pool.length;
+      const p = Math.max(15, round0(pool.reduce((s, x) => s + x.p, 0) / n));
+      const c = Math.max(15, round0(pool.reduce((s, x) => s + x.c, 0) / n));
+      const g = Math.max(6, round0(pool.reduce((s, x) => s + x.g, 0) / n));
+      return {
+        p,
+        c,
+        g,
+        kcal: round0(p * 4 + c * 4 + g * 9),
+        fromHistory: true,
+        sampleCount: samples.length
+      };
+    }
+
+    function buildSocialDinnerOutReserve(phase) {
+      const g = round0(Math.min(42, Math.max(26, (Number(phase?.g) || 60) * 0.58)));
+      const p = round0(Math.min(60, Math.max(42, (Number(phase?.p) || 170) * 0.29)));
+      const rawTargetK = phase?.isRest
+        ? Math.max(750, round0(((Number(phase?.kcal) || 2425) * 0.33) / 25) * 25)
+        : Math.max(850, round0(((Number(phase?.kcal) || 2920) * 0.305) / 25) * 25);
+      const c = Math.max(45, round0((rawTargetK - p * 4 - g * 9) / 4));
+      return {
+        p,
+        c,
+        g,
+        kcal: round0(p * 4 + c * 4 + g * 9),
+        fromHistory: false,
+        sampleCount: 0
+      };
+    }
+
+    function scaleReserveToTargetKcal(baseReserve, targetKcal) {
+      if (!baseReserve || !baseReserve.kcal || !Number.isFinite(targetKcal) || targetKcal <= 0) {
+        return baseReserve;
+      }
+      const clampedK = Math.max(150, Math.min(2200, round0(targetKcal)));
+      const ratio = clampedK / baseReserve.kcal;
+      const p = Math.max(5, round0(baseReserve.p * ratio));
+      const g = Math.max(3, round0(baseReserve.g * ratio));
+      const c = Math.max(5, round0((clampedK - p * 4 - g * 9) / 4));
+      return {
+        ...baseReserve,
+        p,
+        c,
+        g,
+        kcal: round0(p * 4 + c * 4 + g * 9)
+      };
+    }
+
+    function pickPeriCalorieTrimTarget(activeEntries) {
+      const nonProt = activeEntries.filter(e => e.role !== 'prot');
+      const protSmall = activeEntries.filter(e => e.role === 'prot').every(e => e.grams <= 35);
+      const pool = (nonProt.length > 0 && protSmall) ? nonProt : activeEntries;
+      return pool.reduce((best, cur) => (
+        (cur.grams * cur.food.kcal) > (best.grams * best.food.kcal) ? cur : best
+      ), pool[0]);
+    }
+
+    function solvePeriBaseEntries(targetSlots, fixedTotals, phase, cenaEmpty) {
       const fixedP = Number(fixedTotals?.p) || 0;
       const fixedC = Number(fixedTotals?.c) || 0;
       const fixedG = Number(fixedTotals?.g) || 0;
@@ -8203,9 +8328,6 @@
       const phaseC = Math.max(1, Number(phase?.c) || 1);
       const phaseG = Math.max(1, Number(phase?.g) || 1);
       const phaseK = Math.max(1, Number(phase?.kcal) || 1);
-
-      const remP = phaseP - fixedP;
-      const remC = phaseC - fixedC;
       const remG = phaseG - fixedG;
       const remK = phaseK - fixedKcal;
 
@@ -8226,9 +8348,198 @@
         });
       });
 
-      if (!entries.length) return { entries: [], fatBlocked: false, alreadyComplete: false };
+      if (!entries.length) {
+        return { entries: [], fatBlocked: false, alreadyComplete: false, reserveExceedsRemaining: false };
+      }
       if ((Number(phase?.kcal) || 0) > 0 && remK < 30) {
-        return { entries, fatBlocked: false, alreadyComplete: true };
+        return { entries, fatBlocked: false, alreadyComplete: true, reserveExceedsRemaining: false };
+      }
+
+      const isPadelOrHighLoad = normalizeSearchText(phase?.name || '').includes('padel') || phaseC >= 460;
+      const isRest = !!phase?.isRest;
+      const onlyPost = targetSlots.length === 1 && targetSlots[0] === 'post';
+
+      const snapGrams = (val, e) => {
+        if (val < e.minNZ * 0.65) return 0;
+        const s = Math.round(val / e.step) * e.step;
+        return s >= e.minNZ ? Math.max(e.minNZ, Math.min(e.maxG, s)) : 0;
+      };
+
+      const preCarbs = entries.filter(e => e.slotKey === 'pre' && e.role === 'carb');
+      const merCarbs = entries.filter(e => e.slotKey === 'merienda' && e.role === 'carb');
+      const postCarbs = entries.filter(e => e.slotKey === 'post' && e.role === 'carb');
+
+      preCarbs.forEach(e => {
+        const defG = Number(e.food.defGrams) || 100;
+        if ((Number(e.food.c) || 0) >= 55) {
+          let baseTarget = (isPadelOrHighLoad || preCarbs.length === 1) ? 75 : 65;
+          if (defG >= 50 && defG <= 80) {
+            baseTarget = isPadelOrHighLoad ? Math.max(defG, 75) : defG;
+          }
+          e.grams = snapGrams(baseTarget, e);
+        } else {
+          e.grams = snapGrams(Math.min(140, Math.max(90, defG)), e);
+        }
+      });
+
+      merCarbs.forEach(e => {
+        const defG = Number(e.food.defGrams) || 100;
+        const baseTarget = (Number(e.food.c) || 0) >= 55
+          ? Math.min(70, Math.max(40, defG))
+          : Math.min(150, Math.max(90, defG));
+        e.grams = snapGrams(baseTarget, e);
+      });
+
+      const hasPostProt = entries.some(e => e.slotKey === 'post' && e.role === 'prot');
+      postCarbs.forEach(e => {
+        const defG = Number(e.food.defGrams) || 50;
+        if (isPadelOrHighLoad || onlyPost || !hasPostProt) {
+          const baseTarget = Math.max(defG, (Number(e.food.c) || 0) >= 45 ? 70 : 140);
+          e.grams = snapGrams(baseTarget, e);
+        } else {
+          e.grams = 0;
+        }
+      });
+
+      const protEntries = entries.filter(e => e.role === 'prot');
+      protEntries.forEach(e => {
+        const defG = Number(e.food.defGrams) || 35;
+        let baseTarget;
+        if ((Number(e.food.p) || 0) >= 55) {
+          baseTarget = (defG >= 30 && defG <= 50) ? defG : 35;
+        } else {
+          baseTarget = (defG >= 80 && defG <= 250)
+            ? defG
+            : (28 * 100) / Math.max(1, Number(e.food.p) || 1);
+        }
+        e.grams = snapGrams(baseTarget / Math.max(1, protEntries.length), e);
+      });
+
+      const traceG = entries
+        .filter(e => e.role !== 'fat')
+        .reduce((s, e) => s + (e.grams * e.food.g) / 100, 0);
+      const dinnerFatBuffer = cenaEmpty ? (isRest ? 16 : 14) : 0;
+      const availFatG = remG - traceG - dinnerFatBuffer;
+      const fatEntries = entries.filter(e => e.role === 'fat');
+      let fatBlocked = false;
+
+      if (fatEntries.length) {
+        if (availFatG >= 4) {
+          const eachFatG = availFatG / fatEntries.length;
+          fatEntries.forEach(e => {
+            const defG = Number(e.food.defGrams) || 20;
+            const idealG = (Number(e.food.g) || 0) >= 85
+              ? Math.min(15, Math.max(5, defG))
+              : Math.min(25, Math.max(15, defG));
+            const capByAvail = (eachFatG * 100) / Math.max(1, Number(e.food.g) || 1);
+            e.grams = snapGrams(Math.min(idealG, capByAvail), e);
+          });
+        } else {
+          fatBlocked = true;
+          fatEntries.forEach(e => { e.grams = 0; });
+        }
+      }
+
+      const maxProjK = Math.max(fixedKcal, Math.min(phaseK * 1.015, phaseK + 25));
+      const maxProjG = fixedG <= phaseG * 1.045 ? Math.max(fixedG + 0.3, phaseG * 1.045) : fixedG + 0.3;
+      const maxProjP = fixedP <= phaseP * 1.048 ? Math.max(fixedP + 0.8, phaseP * 1.048) : fixedP + 1.0;
+      const maxProjC = fixedC <= phaseC * 1.045 ? Math.max(fixedC + 1.0, phaseC * 1.045) : fixedC + 1.5;
+
+      for (let guard = 0; guard < 80; guard++) {
+        const totP = entries.reduce((s, e) => s + (e.grams * e.food.p) / 100, 0);
+        const totC = entries.reduce((s, e) => s + (e.grams * e.food.c) / 100, 0);
+        const totG = entries.reduce((s, e) => s + (e.grams * e.food.g) / 100, 0);
+        const projP = fixedP + totP;
+        const projC = fixedC + totC;
+        const projG = fixedG + totG;
+        const projK = projP * 4 + projC * 4 + projG * 9 + fixedExtraK;
+        const active = entries.filter(e => e.grams > 0);
+        if (!active.length) break;
+
+        let worst = null;
+        if (projG > maxProjG + 1e-6) {
+          const fatAct = active.filter(e => e.role === 'fat');
+          const pool = fatAct.length ? fatAct : active;
+          worst = pool.reduce((a, b) => b.food.g > a.food.g ? b : a, pool[0]);
+        } else if (projP > maxProjP + 1e-6) {
+          worst = active.reduce((a, b) => b.food.p > a.food.p ? b : a, active[0]);
+        } else if (projC > maxProjC + 1e-6) {
+          worst = active.reduce((a, b) => b.food.c > a.food.c ? b : a, active[0]);
+        } else if (projK > maxProjK + 1e-6) {
+          worst = pickPeriCalorieTrimTarget(active);
+        } else {
+          break;
+        }
+        const nxt = worst.grams - worst.step;
+        worst.grams = nxt < worst.minNZ ? 0 : nxt;
+      }
+
+      if (fatEntries.length && fatEntries.every(e => e.grams === 0)) {
+        fatBlocked = true;
+      }
+      return { entries, fatBlocked, alreadyComplete: false, reserveExceedsRemaining: false };
+    }
+
+    function solvePeriPlanEntries(targetSlots, fixedTotals, effPhase, realPhase, carbSplit) {
+      const fixedP = Number(fixedTotals?.p) || 0;
+      const fixedC = Number(fixedTotals?.c) || 0;
+      const fixedG = Number(fixedTotals?.g) || 0;
+      const fixedExtraK = Number(fixedTotals?.extraKcal) || 0;
+      const fixedKcal = round0(fixedP * 4 + fixedC * 4 + fixedG * 9 + fixedExtraK);
+
+      const realP = Math.max(1, Number(realPhase?.p) || 1);
+      const realC = Math.max(1, Number(realPhase?.c) || 1);
+      const realG = Math.max(1, Number(realPhase?.g) || 1);
+      const realK = Math.max(1, Number(realPhase?.kcal) || 1);
+
+      const tpGoal = Math.max(fixedP, Number(effPhase?.p) || 0);
+      const tcGoal = Math.max(fixedC, Number(effPhase?.c) || 0);
+      const tgGoal = Math.max(fixedG, Number(effPhase?.g) || 0);
+      const tkGoal = Math.max(fixedKcal, Number(effPhase?.kcal) || 0);
+
+      const remP = tpGoal - fixedP;
+      const remC = tcGoal - fixedC;
+      const remG = tgGoal - fixedG;
+      const remK = tkGoal - fixedKcal;
+      const realRemK = realK - fixedKcal;
+
+      const entries = [];
+      targetSlots.forEach(slotKey => {
+        getConfiguredPeriFoods(slotKey).forEach(food => {
+          const role = detectFoodMacroRole(food);
+          const bounds = getPeriFoodBounds(food, role);
+          entries.push({
+            slotKey,
+            food,
+            role,
+            grams: 0,
+            minNZ: bounds.minNZ,
+            maxG: bounds.maxG,
+            step: bounds.step
+          });
+        });
+      });
+
+      ['pre', 'post', 'merienda'].forEach(sk => {
+        const slotCarbs = entries.filter(e => e.slotKey === sk && e.role === 'carb');
+        if (slotCarbs.length >= 2 && slotCarbs.some(e => (Number(e.food.c) || 0) >= 50)) {
+          slotCarbs.forEach(e => {
+            if ((Number(e.food.c) || 0) < 35) {
+              const defG = Number(e.food.defGrams) || 110;
+              e.maxG = Math.min(e.maxG, Math.max(120, Math.round((defG * 1.25) / 5) * 5));
+            }
+          });
+        }
+      });
+
+      if (!entries.length) {
+        return { entries: [], fatBlocked: false, alreadyComplete: false, reserveExceedsRemaining: false };
+      }
+      if ((Number(realPhase?.kcal) || 0) > 0 && realRemK < 30) {
+        return { entries, fatBlocked: false, alreadyComplete: true, reserveExceedsRemaining: false };
+      }
+      if (remK < 30) {
+        return { entries, fatBlocked: remG < 3.5, alreadyComplete: false, reserveExceedsRemaining: true };
       }
 
       const tP = Math.max(0, remP);
@@ -8236,14 +8547,18 @@
       const tG = Math.max(0, remG);
       const alpha = (Number(carbSplit) || 60) / 100;
       const bothSlots = targetSlots.includes('pre') && targetSlots.includes('post');
+      const isReserved = tkGoal < realK - 15;
 
-      const maxProjK = Math.max(fixedKcal, Math.min(phaseK * 1.015, phaseK + 25));
-      const maxProjG = fixedG <= phaseG * 1.045 ? Math.max(fixedG + 0.3, phaseG * 1.045) : fixedG + 0.3;
-      const maxProjP = fixedP <= phaseP * 1.048 ? Math.max(fixedP + 0.8, phaseP * 1.048) : fixedP + 1.0;
-      const maxProjC = fixedC <= phaseC * 1.045 ? Math.max(fixedC + 1.0, phaseC * 1.045) : fixedC + 1.5;
+      const maxProjK = Math.max(fixedKcal, Math.min(tkGoal + (isReserved ? 20 : 25), realK * 1.015));
+      const maxTraceProjG = Math.min(
+        fixedG <= realG * 1.045 ? Math.max(fixedG + 0.3, realG * 1.045) : fixedG + 0.3,
+        Math.max(tgGoal + 2.8, fixedG + 2.8)
+      );
+      const maxProjP = fixedP <= realP * 1.048 ? Math.max(fixedP + 0.8, realP * 1.048) : fixedP + 1.0;
+      const maxProjC = fixedC <= realC * 1.045 ? Math.max(fixedC + 1.0, realC * 1.045) : fixedC + 1.5;
 
       const snapGrams = (val, e) => {
-        if (val < e.minNZ * 0.6) return 0;
+        if (val < e.minNZ * 0.65) return 0;
         const s = Math.round(val / e.step) * e.step;
         return s >= e.minNZ ? Math.max(e.minNZ, Math.min(e.maxG, s)) : 0;
       };
@@ -8277,7 +8592,7 @@
       const initProtAfterCarbs = entries.reduce((s, e) => s + (e.grams * e.food.p) / 100, 0);
       const needP = Math.max(0, tP - initProtAfterCarbs);
       const protEntries = entries.filter(e => e.role === 'prot');
-      if (protEntries.length && needP > 2.5) {
+      if (protEntries.length && needP > 3.5) {
         const eachP = needP / protEntries.length;
         protEntries.forEach(e => {
           const p100 = Math.max(0.1, Number(e.food.p) || 0.1);
@@ -8288,7 +8603,7 @@
       const traceG = entries.reduce((s, e) => s + (e.grams * e.food.g) / 100, 0);
       const needG = tG - traceG;
       const fatEntries = entries.filter(e => e.role === 'fat');
-      let fatBlocked = needG < 2.5;
+      let fatBlocked = needG < 4;
       if (fatEntries.length && !fatBlocked) {
         const eachG = needG / fatEntries.length;
         fatEntries.forEach(e => {
@@ -8297,10 +8612,10 @@
         });
       }
 
-      const pScale = Math.max(15, phaseP * 0.15);
-      const cScale = Math.max(25, phaseC * 0.12);
-      const gScale = Math.max(6, phaseG * 0.12);
-      const kScale = Math.max(120, phaseK * 0.08);
+      const pScale = Math.max(15, realP * 0.15);
+      const cScale = Math.max(25, realC * 0.12);
+      const gScale = Math.max(6, realG * 0.12);
+      const kScale = Math.max(120, realK * 0.08);
 
       const calcLoss = () => {
         let totP = 0, totC = 0, totG = 0, preC = 0, addedFatG = 0;
@@ -8318,36 +8633,38 @@
         const projG = fixedG + totG;
         const projK = projP * 4 + projC * 4 + projG * 9 + fixedExtraK;
 
-        const underP = Math.max(0, phaseP - projP) / pScale;
-        const underC = Math.max(0, phaseC - projC) / cScale;
-        const underG = (addedFatG > 0 || (fatEntries.length && !fatBlocked)) ? (Math.max(0, phaseG - projG) / gScale) : 0;
-        const underK = Math.max(0, phaseK - projK) / kScale;
+        const underP = Math.max(0, tpGoal - projP) / pScale;
+        const underC = Math.max(0, tcGoal - projC) / cScale;
+        const underG = (addedFatG > 0 || (fatEntries.length && !fatBlocked)) ? (Math.max(0, tgGoal - projG) / gScale) : 0;
+        const underK = Math.max(0, tkGoal - projK) / kScale;
 
-        const over100P = Math.max(0, projP - Math.max(phaseP, fixedP)) / pScale;
-        const over100C = Math.max(0, projC - Math.max(phaseC, fixedC)) / cScale;
-        const over100G = Math.max(0, projG - Math.max(phaseG, fixedG)) / gScale;
-        const fat100W = addedFatG > 0 ? 12.0 : 0.35;
-        const over100K = Math.max(0, projK - Math.max(phaseK, fixedKcal)) / kScale;
+        const overP = Math.max(0, projP - tpGoal) / pScale;
+        const overC = Math.max(0, projC - tcGoal) / cScale;
+        const overG = Math.max(0, projG - tgGoal) / gScale;
+        const fatW = addedFatG > 0 ? 14.0 : 0.25;
+        const overPW = isReserved ? 1.25 : 2.20;
+        const overK = Math.max(0, projK - tkGoal) / kScale;
 
         const wallP = Math.max(0, projP - maxProjP) / pScale;
         const wallC = Math.max(0, projC - maxProjC) / cScale;
-        const wallG = Math.max(0, projG - maxProjG) / gScale;
+        const effGWall = addedFatG > 0 ? (tgGoal + 0.5) : maxTraceProjG;
+        const wallG = Math.max(0, projG - effGWall) / gScale;
         const wallK = Math.max(0, projK - maxProjK) / kScale;
 
         let val =
-          underP * 1.35 + underC * 1.30 + underG * 0.70 + underK * 0.95 +
-          over100P * 2.20 + over100C * 2.20 + over100G * fat100W + over100K * 3.50 +
+          underP * 1.35 + underC * 1.30 + underG * 0.70 + underK * 1.15 +
+          overP * overPW + overC * 2.10 + overG * fatW + overK * 3.60 +
           (wallP + wallC + wallG + wallK) * 50.0;
 
         if (hasBothCarbs && totC > 10) {
-          val += (Math.abs(preC - totC * alpha) / Math.max(15, totC)) * 0.40;
+          val += (Math.abs(preC - totC * alpha) / Math.max(15, totC)) * 0.65;
         }
         [preCarbs, postCarbs].forEach(grp => {
           if (grp.length >= 2) {
             const sec = grp.reduce((minE, curE) => curE.food.c < minE.food.c ? curE : minE, grp[0]);
             const defG = Number(sec.food.defGrams) || 100;
             if (sec.grams > 0) {
-              val += (Math.abs(sec.grams - defG) / Math.max(50, defG)) * 0.07;
+              val += (Math.abs(sec.grams - defG) / Math.max(35, defG)) * 0.25;
             }
           }
         });
@@ -8360,7 +8677,8 @@
         for (const e of entries) {
           if (e.role === 'fat' && fatBlocked) continue;
           let orig = e.grams;
-          const candidates = [0, orig - e.step, orig + e.step, orig - e.step * 2, orig + e.step * 2];
+          const candidates = [orig - e.step, orig + e.step, orig - e.step * 2, orig + e.step * 2];
+          if (orig <= e.minNZ) candidates.push(0);
           for (const cand of candidates) {
             if (cand < 0 || cand > e.maxG) continue;
             if (cand > 0 && cand < e.minNZ) continue;
@@ -8383,6 +8701,9 @@
         const totP = entries.reduce((s, e) => s + (e.grams * e.food.p) / 100, 0);
         const totC = entries.reduce((s, e) => s + (e.grams * e.food.c) / 100, 0);
         const totG = entries.reduce((s, e) => s + (e.grams * e.food.g) / 100, 0);
+        const addedFatG = entries
+          .filter(e => e.role === 'fat')
+          .reduce((s, e) => s + (e.grams * e.food.g) / 100, 0);
         const projP = fixedP + totP;
         const projC = fixedC + totC;
         const projG = fixedG + totG;
@@ -8390,15 +8711,18 @@
         const active = entries.filter(e => e.grams > 0);
         if (!active.length) break;
 
+        const effGWall = addedFatG > 0 ? (tgGoal + 0.5) : maxTraceProjG;
         let worst = null;
-        if (projG > maxProjG + 1e-6) {
-          worst = active.reduce((a, b) => b.food.g > a.food.g ? b : a, active[0]);
+        if (projG > effGWall + 1e-6) {
+          const fatAct = active.filter(e => e.role === 'fat');
+          const pool = fatAct.length ? fatAct : active;
+          worst = pool.reduce((a, b) => b.food.g > a.food.g ? b : a, pool[0]);
         } else if (projP > maxProjP + 1e-6) {
           worst = active.reduce((a, b) => b.food.p > a.food.p ? b : a, active[0]);
         } else if (projC > maxProjC + 1e-6) {
           worst = active.reduce((a, b) => b.food.c > a.food.c ? b : a, active[0]);
         } else if (projK > maxProjK + 1e-6) {
-          worst = active.reduce((a, b) => b.food.kcal > a.food.kcal ? b : a, active[0]);
+          worst = pickPeriCalorieTrimTarget(active);
         } else {
           break;
         }
@@ -8409,13 +8733,14 @@
       if (fatEntries.length && fatEntries.every(e => e.grams === 0)) {
         fatBlocked = true;
       }
-      return { entries, fatBlocked, alreadyComplete: false };
+      return { entries, fatBlocked, alreadyComplete: false, reserveExceedsRemaining: false };
     }
 
-    function buildPeriDraftForScope(scope, replaceMode = null) {
+    function buildPeriDraftForScope(scope, replaceMode = null, opts = {}) {
       const rec = ensureDayRecord(state.currentDate);
       const phase = getPhaseById(rec.phaseId);
       const cfg = normalizePeriConfig(state.periConfig);
+      const prevSt = window._periSolverState;
 
       const targetSlots = scope === 'merienda'
         ? ['merienda']
@@ -8432,6 +8757,45 @@
       const withoutTargetsTotals = calcDayTotalsExcludingSlots(rec, targetSlots);
       const fixedTotals = effectiveReplace ? withoutTargetsTotals : fullTotals;
 
+      const cenaEmpty = (rec.meals.cena || []).length === 0;
+      const comidaEmpty = (rec.meals.comida || []).length === 0;
+
+      const habDinnerBase = estimateHabitualMealReserve('cena', phase);
+      const outDinnerBase = buildSocialDinnerOutReserve(phase);
+      const habComidaBase = estimateHabitualMealReserve('comida', phase);
+
+      const defaultGoalMode = cenaEmpty ? 'base' : 'full';
+      const validModes = ['base', 'dinner_hab', 'dinner_out', 'full'];
+      const goalMode = validModes.includes(opts.goalMode)
+        ? opts.goalMode
+        : (opts.preserveMode && validModes.includes(prevSt?.goalMode) ? prevSt.goalMode : defaultGoalMode);
+
+      const alsoReserveComida = comidaEmpty
+        ? (typeof opts.alsoReserveComida === 'boolean'
+            ? opts.alsoReserveComida
+            : (opts.preserveMode && typeof prevSt?.alsoReserveComida === 'boolean' ? prevSt.alsoReserveComida : true))
+        : false;
+
+      let customDinnerKcal = typeof opts.customDinnerKcal === 'number'
+        ? opts.customDinnerKcal
+        : (opts.preserveMode && prevSt?.goalMode === goalMode ? (prevSt?.customDinnerKcal || null) : null);
+
+      const activeDinnerBase = goalMode === 'dinner_out' ? outDinnerBase : habDinnerBase;
+      const activeDinnerReserve = (goalMode === 'dinner_hab' || goalMode === 'dinner_out')
+        ? (customDinnerKcal ? scaleReserveToTargetKcal(activeDinnerBase, customDinnerKcal) : activeDinnerBase)
+        : { p: 0, c: 0, g: 0, kcal: 0, fromHistory: false, sampleCount: 0 };
+
+      const activeComidaReserve = ((goalMode === 'dinner_hab' || goalMode === 'dinner_out') && alsoReserveComida)
+        ? habComidaBase
+        : { p: 0, c: 0, g: 0, kcal: 0, fromHistory: false, sampleCount: 0 };
+
+      const totalReserve = {
+        p: activeDinnerReserve.p + activeComidaReserve.p,
+        c: activeDinnerReserve.c + activeComidaReserve.c,
+        g: activeDinnerReserve.g + activeComidaReserve.g,
+        kcal: activeDinnerReserve.kcal + activeComidaReserve.kcal
+      };
+
       const rem = {
         p: round1(phase.p - fixedTotals.p),
         c: round1(phase.c - fixedTotals.c),
@@ -8439,12 +8803,36 @@
         kcal: round0(phase.kcal - fixedTotals.kcal)
       };
 
-      const solved = solvePeriPlanEntries(targetSlots, fixedTotals, phase, cfg.carbSplit);
+      let solved;
+      if (goalMode === 'base') {
+        solved = solvePeriBaseEntries(targetSlots, fixedTotals, phase, cenaEmpty);
+      } else {
+        const effPhase = {
+          ...phase,
+          p: Math.max(0, phase.p - totalReserve.p),
+          c: Math.max(0, phase.c - totalReserve.c),
+          g: Math.max(0, phase.g - totalReserve.g),
+          kcal: Math.max(0, phase.kcal - totalReserve.kcal)
+        };
+        solved = solvePeriPlanEntries(targetSlots, fixedTotals, effPhase, phase, cfg.carbSplit);
+      }
+
       window._periSolverState = {
         scope,
         targetSlots,
         hasExistingInTargets,
         replaceExisting: effectiveReplace,
+        cenaEmpty,
+        comidaEmpty,
+        goalMode,
+        alsoReserveComida,
+        customDinnerKcal: (goalMode === 'dinner_hab' || goalMode === 'dinner_out') ? activeDinnerReserve.kcal : null,
+        habDinnerBase,
+        outDinnerBase,
+        habComidaBase,
+        activeDinnerReserve,
+        activeComidaReserve,
+        totalReserve,
         fullTotals,
         withoutTargetsTotals,
         carbSplit: cfg.carbSplit,
@@ -8453,6 +8841,7 @@
         entries: solved.entries,
         fatBlocked: solved.fatBlocked,
         alreadyComplete: solved.alreadyComplete,
+        reserveExceedsRemaining: !!solved.reserveExceedsRemaining,
         manuallyEdited: false
       };
     }
@@ -8483,20 +8872,57 @@
 
       const title = phase.isRest
         ? '<i class="fa-solid fa-apple-whole text-geaYellow mr-1.5"></i> Cuadre de Merienda'
-        : '<i class="fa-solid fa-dumbbell text-geaYellow mr-1.5"></i> Cuadre Pre y Post-entreno';
+        : '<i class="fa-solid fa-dumbbell text-geaYellow mr-1.5"></i> Pre y Post entreno';
 
       window.openModal(title, '<div id="periSolverRoot" class="space-y-3"></div>');
       window.renderPeriSolverModalBody();
     };
 
     window.setPeriSolverScope = function(scope) {
-      buildPeriDraftForScope(scope, false);
+      buildPeriDraftForScope(scope, false, { preserveMode: true });
       window.renderPeriSolverModalBody();
     };
 
     window.setPeriReplaceMode = function(replaceFlag) {
       const curScope = window._periSolverState?.scope || 'both';
-      buildPeriDraftForScope(curScope, !!replaceFlag);
+      buildPeriDraftForScope(curScope, !!replaceFlag, { preserveMode: true });
+      window.renderPeriSolverModalBody();
+    };
+
+    window.setPeriGoalMode = function(mode) {
+      const st = window._periSolverState;
+      if (!st) return;
+      buildPeriDraftForScope(st.scope || 'both', st.replaceExisting || false, {
+        goalMode: mode,
+        alsoReserveComida: st.alsoReserveComida
+      });
+      window.renderPeriSolverModalBody();
+    };
+
+    window.nudgePeriReserveKcal = function(deltaKcal) {
+      const st = window._periSolverState;
+      if (!st || (st.goalMode !== 'dinner_hab' && st.goalMode !== 'dinner_out')) return;
+      const rec = ensureDayRecord(state.currentDate);
+      const phase = getPhaseById(rec.phaseId);
+      const curK = st.activeDinnerReserve?.kcal || 600;
+      const maxK = Math.max(950, round0((Number(phase?.kcal) || 2900) * 0.65));
+      const nextK = Math.max(200, Math.min(maxK, round0((curK + deltaKcal) / 25) * 25));
+      buildPeriDraftForScope(st.scope || 'both', st.replaceExisting || false, {
+        goalMode: st.goalMode,
+        customDinnerKcal: nextK,
+        alsoReserveComida: st.alsoReserveComida
+      });
+      window.renderPeriSolverModalBody();
+    };
+
+    window.togglePeriAlsoReserveComida = function() {
+      const st = window._periSolverState;
+      if (!st) return;
+      buildPeriDraftForScope(st.scope || 'both', st.replaceExisting || false, {
+        goalMode: st.goalMode,
+        customDinnerKcal: st.customDinnerKcal,
+        alsoReserveComida: !st.alsoReserveComida
+      });
       window.renderPeriSolverModalBody();
     };
 
@@ -8505,13 +8931,13 @@
       state.periConfig = { ...normalizePeriConfig(state.periConfig), carbSplit: valid };
       scheduleSave('config');
       const st = window._periSolverState;
-      buildPeriDraftForScope(st?.scope || 'both', st?.replaceExisting || false);
+      buildPeriDraftForScope(st?.scope || 'both', st?.replaceExisting || false, { preserveMode: true });
       window.renderPeriSolverModalBody();
     };
 
     window.recalculatePeriDraft = function() {
       const st = window._periSolverState;
-      buildPeriDraftForScope(st?.scope || 'both', st?.replaceExisting || false);
+      buildPeriDraftForScope(st?.scope || 'both', st?.replaceExisting || false, { preserveMode: true });
       window.renderPeriSolverModalBody();
     };
 
@@ -8522,6 +8948,7 @@
       entry.grams = Math.max(0, Math.min(999, round1(entry.grams + delta)));
       st.manuallyEdited = true;
       st.alreadyComplete = false;
+      st.reserveExceedsRemaining = false;
       window.renderPeriSolverModalBody();
     };
 
@@ -8532,7 +8959,10 @@
       const num = Math.max(0, Math.min(999, round1(Number(rawVal) || 0)));
       entry.grams = num;
       st.manuallyEdited = true;
-      if (num > 0) st.alreadyComplete = false;
+      if (num > 0) {
+        st.alreadyComplete = false;
+        st.reserveExceedsRemaining = false;
+      }
       window.updatePeriSolverLiveSummaryOnly();
     };
 
@@ -8597,11 +9027,36 @@
       const projC = round1(st.fixedTotals.c + addC);
       const projG = round1(st.fixedTotals.g + addG);
       const projKcal = round0(projP * 4 + projC * 4 + projG * 9 + (st.fixedTotals.extraKcal || 0));
-      return renderDayProjectionInnerHtml(
+
+      const baseHtml = renderDayProjectionInnerHtml(
         { p: projP, c: projC, g: projG, kcal: projKcal },
         phase,
         'Así quedaría tu día'
       );
+
+      const leftP = round0((Number(phase?.p) || 0) - projP);
+      const leftC = round0((Number(phase?.c) || 0) - projC);
+      const leftG = round0((Number(phase?.g) || 0) - projG);
+      const leftK = round0((Number(phase?.kcal) || 0) - projKcal);
+
+      if (leftK <= 35 && !st.cenaEmpty) {
+        return baseHtml;
+      }
+
+      const destLabel = st.cenaEmpty
+        ? (st.comidaEmpty ? 'Libre Comida + Cena' : 'Libre para Cena')
+        : 'Margen restante';
+      const fmtLeft = (v, u) => v >= 0 ? `${v}${u}` : `<span class="text-[#ED8BA2]">+${Math.abs(v)}${u} exc.</span>`;
+
+      return `
+        ${baseHtml}
+        <div class="mt-2 pt-2 border-t border-white/[0.08] flex items-center justify-between gap-2 text-[10.5px] font-mono">
+          <span class="text-slate-400 font-sans font-semibold truncate">${destLabel}</span>
+          <span class="text-slate-200 whitespace-nowrap shrink-0">
+            ${fmtLeft(leftP, 'P')} · ${fmtLeft(leftC, 'C')} · ${fmtLeft(leftG, 'G')} · <strong class="${leftK < 0 ? 'text-[#ED8BA2]' : 'text-[#6CCFA0]'}">${leftK >= 0 ? `${leftK} kcal` : `+${Math.abs(leftK)} kcal`}</strong>
+          </span>
+        </div>
+      `;
     }
 
     window.renderPeriSolverModalBody = function() {
@@ -8617,7 +9072,7 @@
 
       const preHasCarbs = st.entries.some(e => e.slotKey === 'pre' && e.role === 'carb');
       const postHasCarbs = st.entries.some(e => e.slotKey === 'post' && e.role === 'carb');
-      const showCarbSplit = st.scope === 'both' && preHasCarbs && postHasCarbs && !st.alreadyComplete;
+      const showCarbSplit = st.scope === 'both' && preHasCarbs && postHasCarbs && !st.alreadyComplete && !st.reserveExceedsRemaining && st.goalMode !== 'base';
       const hasNonZero = st.entries.some(e => e.grams > 0);
       const slotsLabel = st.targetSlots.map(getMealSlotLabel).join(' y ');
 
@@ -8648,6 +9103,14 @@
                 const ig = round1(entry.food.g * f);
                 const ik = calcConsistentKcal(ip, ic, ig, entry.food.kcal * f);
                 const isZero = entry.grams <= 0;
+                let zeroSubLabel = '';
+                if (isZero && entry.role === 'fat' && st.fatBlocked) {
+                  zeroSubLabel = st.goalMode === 'dinner_out'
+                    ? '<span class="text-slate-400">0g · grasa reservada cena</span>'
+                    : '<span class="text-slate-400">0g · techo grasas protegido</span>';
+                } else if (isZero && st.goalMode === 'base' && entry.slotKey === 'post' && entry.role === 'carb') {
+                  zeroSubLabel = '<span class="text-slate-400">0g en pauta Fuerza · opcional</span>';
+                }
                 return `
                   <div class="py-2.5 space-y-1.5 ${isZero ? 'opacity-55' : ''}">
                     <div class="flex items-center justify-between gap-2">
@@ -8659,9 +9122,7 @@
                     </div>
                     <div class="flex items-center justify-between gap-2">
                       <div id="periRowMacros_${idx}" class="text-[10.5px] font-mono tracking-tight text-slate-300 whitespace-nowrap">
-                        ${isZero && entry.role === 'fat' && st.fatBlocked
-                          ? '<span class="text-slate-400">0g · techo grasas cubierto</span>'
-                          : `${fmtPeriRowMacroVal(ip)}P·${fmtPeriRowMacroVal(ic)}C·${fmtPeriRowMacroVal(ig)}G · <span class="text-geaYellow font-semibold">${ik} kcal</span>`}
+                        ${zeroSubLabel || `${fmtPeriRowMacroVal(ip)}P·${fmtPeriRowMacroVal(ic)}C·${fmtPeriRowMacroVal(ig)}G · <span class="text-geaYellow font-semibold">${ik} kcal</span>`}
                       </div>
                       <div class="flex items-center gap-1 shrink-0">
                         <button type="button" onclick="window.nudgePeriDraftGrams(${idx}, -${entry.step})" class="w-7 h-7 rounded-lg bg-white/[0.08] hover:bg-white/15 text-slate-200 font-mono font-bold text-xs flex items-center justify-center active:scale-90" aria-label="Restar gramos">−</button>
@@ -8684,6 +9145,69 @@
       const applyLabel = `${actionPrefix} ${slotsLabel}`;
       const addFreeK = Math.max(0, round0(phase.kcal - st.fullTotals.kcal));
       const repFreeK = Math.max(0, round0(phase.kcal - st.withoutTargetsTotals.kcal));
+
+      const habKcalChip = st.habDinnerBase?.kcal || 610;
+      const outKcalChip = st.outDinnerBase?.kcal || 880;
+      const isReserveMode = st.goalMode === 'dinner_hab' || st.goalMode === 'dinner_out';
+      const dinRes = st.activeDinnerReserve || { p: 0, c: 0, g: 0, kcal: 0 };
+
+      const hybridChipsHtml = !st.alreadyComplete ? `
+        <div class="space-y-1.5">
+          <div class="grid grid-cols-4 gap-1 p-1 rounded-xl bg-[#040B1A] border border-white/10">
+            ${[
+              { key: 'base', title: 'Pauta Base', sub: 'Habitual' },
+              { key: 'dinner_hab', title: 'Dejar Cena', sub: `~${habKcalChip} kcal` },
+              { key: 'dinner_out', title: 'Cena fuera', sub: `~${outKcalChip} kcal` },
+              { key: 'full', title: 'Cerrar 100%', sub: 'Todo hoy' }
+            ].map(ch => {
+              const active = st.goalMode === ch.key;
+              return `
+                <button type="button" onclick="window.setPeriGoalMode('${ch.key}')" class="py-1.5 px-1 rounded-lg text-center transition active:scale-95 min-w-0 ${
+                  active ? 'bg-geaYellow text-geaNavy shadow-sm' : 'text-slate-300 hover:text-white hover:bg-white/[0.04]'
+                }">
+                  <div class="text-[10.5px] leading-tight whitespace-nowrap ${active ? 'font-extrabold' : 'font-bold'}">${ch.title}</div>
+                  <div class="text-[9.5px] font-mono leading-tight mt-0.5 whitespace-nowrap ${active ? 'text-geaNavy/80 font-bold' : 'text-slate-400'}">${ch.sub}</div>
+                </button>
+              `;
+            }).join('')}
+          </div>
+
+          ${isReserveMode ? `
+            <div class="px-2.5 py-2 rounded-xl bg-[#040B1A]/90 border border-geaYellow/25 space-y-1.5">
+              <div class="flex items-center justify-between gap-2">
+                <div class="min-w-0">
+                  <div class="flex items-center gap-1.5">
+                    <span class="text-[10.5px] font-bold text-white whitespace-nowrap">${st.goalMode === 'dinner_out' ? 'Colchón Cena fuera' : 'Reserva para Cena'}</span>
+                    <span class="text-[9px] font-mono px-1.5 py-0.5 rounded bg-white/[0.07] text-slate-300 whitespace-nowrap">${
+                      st.goalMode === 'dinner_out'
+                        ? '+Grasa'
+                        : (st.habDinnerBase?.fromHistory ? 'Tu media' : 'Estimada')
+                    }</span>
+                  </div>
+                  <div class="text-[10px] font-mono text-slate-400 whitespace-nowrap mt-0.5">${dinRes.p}P · ${dinRes.c}C · ${dinRes.g}G protegidos</div>
+                </div>
+                <div class="flex items-center gap-1 shrink-0">
+                  <button type="button" onclick="window.nudgePeriReserveKcal(-50)" class="w-7 h-7 rounded-lg bg-white/[0.08] hover:bg-white/15 text-slate-200 font-mono font-bold text-xs flex items-center justify-center active:scale-90" aria-label="Reducir reserva cena">−</button>
+                  <span class="px-2 h-7 rounded-lg bg-[#001842] border border-geaYellow/35 font-mono text-[11px] font-bold text-geaYellow flex items-center justify-center whitespace-nowrap">${dinRes.kcal} kcal</span>
+                  <button type="button" onclick="window.nudgePeriReserveKcal(50)" class="w-7 h-7 rounded-lg bg-white/[0.08] hover:bg-white/15 text-slate-200 font-mono font-bold text-xs flex items-center justify-center active:scale-90" aria-label="Aumentar reserva cena">+</button>
+                </div>
+              </div>
+              ${st.comidaEmpty ? `
+                <div class="pt-1.5 border-t border-white/[0.07] flex items-center justify-between gap-2">
+                  <span class="text-[10px] text-slate-300">Comida de mediodía aún vacía</span>
+                  <button type="button" onclick="window.togglePeriAlsoReserveComida()" class="px-2 py-1 rounded-lg text-[10px] font-mono font-bold transition active:scale-95 whitespace-nowrap ${
+                    st.alsoReserveComida
+                      ? 'bg-[#6CCFA0]/15 text-[#6CCFA0] border border-[#6CCFA0]/35'
+                      : 'bg-white/[0.06] text-slate-400 border border-white/10'
+                  }">
+                    <i class="fa-solid ${st.alsoReserveComida ? 'fa-check' : 'fa-plus'} text-[9px] mr-1"></i>Comida (~${st.habComidaBase.kcal} kcal)
+                  </button>
+                </div>
+              ` : ''}
+            </div>
+          ` : ''}
+        </div>
+      ` : '';
 
       root.innerHTML = `
         <div class="flex items-center justify-between gap-2">
@@ -8736,6 +9260,8 @@
           </div>
         ` : ''}
 
+        ${hybridChipsHtml}
+
         ${st.alreadyComplete ? `
           <div class="p-3.5 rounded-2xl bg-[#6CCFA0]/10 border border-[#6CCFA0]/35 text-center space-y-2">
             <div class="font-extrabold text-xs text-white flex items-center justify-center gap-1.5">
@@ -8745,6 +9271,13 @@
             <p class="text-[11px] text-slate-300 leading-relaxed">
               Se dejan las cantidades a <strong>0g</strong> para no hacer que te pases. ${st.hasExistingInTargets && !st.replaceExisting ? 'Si quieres recalcular estas tomas sustituyendo lo que ya registraste, pulsa «Rehacer».' : ''}
             </p>
+          </div>
+        ` : ''}
+
+        ${st.reserveExceedsRemaining && !st.alreadyComplete ? `
+          <div class="px-3 py-2 rounded-xl bg-geaAmber/10 border border-geaAmber/30 text-[11px] text-amber-200 flex items-center gap-2">
+            <i class="fa-solid fa-utensils text-geaAmber shrink-0"></i>
+            <span>Tu margen libre (${st.rem.kcal} kcal) ya es igual o menor que la reserva (${st.totalReserve.kcal} kcal). Reduce la reserva con <strong>−</strong> o cambia a <strong>Pauta Base</strong>.</span>
           </div>
         ` : ''}
 
@@ -8761,10 +9294,16 @@
           </div>
         ` : ''}
 
-        ${st.fatBlocked && !st.alreadyComplete ? `
+        ${st.fatBlocked && !st.alreadyComplete && !st.reserveExceedsRemaining ? `
           <div class="px-3 py-2 rounded-xl bg-geaAmber/10 border border-geaAmber/30 text-[11px] text-amber-200 flex items-center gap-2">
             <i class="fa-solid fa-shield-halved text-geaAmber shrink-0"></i>
-            <span>Techo de grasas cubierto en otras comidas: la fuente de grasa queda en 0g para no pasarte.</span>
+            <span>${
+              st.goalMode === 'dinner_out'
+                ? 'Grasas reservadas para tu Cena fuera: la fuente de grasa queda en 0g para blindar tu techo lipídico.'
+                : (st.cenaEmpty
+                    ? 'Fuente de grasa en 0g para proteger el margen de grasas de tu Cena.'
+                    : 'Techo de grasas cubierto en otras comidas: la fuente de grasa queda en 0g para no pasarte.')
+            }</span>
           </div>
         ` : ''}
 
