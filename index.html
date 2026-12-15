@@ -2095,6 +2095,49 @@
       return { html, semK, combined, dispKcal, targetKcal };
     }
 
+    function renderDayProjectionInnerHtml(projTotals, phase, titleLabel = 'Así quedaría tu día') {
+      const pVal = round1(projTotals?.p || 0);
+      const cVal = round1(projTotals?.c || 0);
+      const gVal = round1(projTotals?.g || 0);
+      const extraK = round0(projTotals?.extraKcal || 0);
+      const kVal = projTotals?.kcal !== undefined
+        ? round0(projTotals.kcal)
+        : round0(pVal * 4 + cVal * 4 + gVal * 9 + extraK);
+
+      const comb = getDayCombinedStatus({ p: pVal, c: cVal, g: gVal, kcal: kVal }, phase, false);
+      const maxP = round0(phase?.p || 0);
+      const maxC = round0(phase?.c || 0);
+      const maxG = round0(phase?.g || 0);
+      const overP = maxP > 0 && round0(pVal) > maxP * 1.05;
+      const overC = maxC > 0 && round0(cVal) > maxC * 1.05;
+      const overK = comb.semK.pct > 105;
+
+      return `
+        <div class="flex items-center justify-between gap-2 mb-1.5">
+          <span class="text-[10.5px] uppercase tracking-wider font-bold text-slate-300 truncate">${escapeHtml(titleLabel)}</span>
+          <span class="px-2 py-0.5 rounded-full text-[10px] font-bold shrink-0 whitespace-nowrap inline-flex items-center gap-1 ${comb.badgeClass}">${comb.hasDotInPill ? '<span class="w-1.5 h-1.5 rounded-full bg-[#E24F62] shrink-0"></span>' : ''}<span>${escapeHtml(comb.label)}</span></span>
+        </div>
+        <div class="grid grid-cols-4 gap-1.5 text-center font-mono text-xs">
+          <div class="p-1.5 rounded-lg bg-white/[0.04]">
+            <div class="text-[10px] text-slate-400">Prot</div>
+            <div class="font-bold ${overP ? 'text-geaRed' : 'text-white'} whitespace-nowrap">${round0(pVal)}<span class="text-[10px] text-slate-400 font-normal">/${maxP}g</span></div>
+          </div>
+          <div class="p-1.5 rounded-lg bg-white/[0.04]">
+            <div class="text-[10px] text-slate-400">Carbos</div>
+            <div class="font-bold ${overC ? 'text-geaRed' : 'text-white'} whitespace-nowrap">${round0(cVal)}<span class="text-[10px] text-slate-400 font-normal">/${maxC}g</span></div>
+          </div>
+          <div class="p-1.5 rounded-lg bg-white/[0.04]">
+            <div class="text-[10px] text-slate-400">Grasas</div>
+            <div class="font-bold ${comb.overFat ? 'text-geaRed' : 'text-white'} whitespace-nowrap">${round0(gVal)}<span class="text-[10px] text-slate-400 font-normal">/${maxG}g</span></div>
+          </div>
+          <div class="p-1.5 rounded-lg bg-white/[0.04]">
+            <div class="text-[10px] text-slate-400">Kcal</div>
+            <div class="font-bold ${overK ? 'text-geaRed' : 'text-geaYellow'} whitespace-nowrap">${kVal}</div>
+          </div>
+        </div>
+      `;
+    }
+
     function sanitizeUserMessage(rawText, fallback = 'No se pudo completar la operación.') {
       const txt = String(rawText || '').trim();
       if (!txt) return fallback;
@@ -4361,9 +4404,9 @@
           ` : `
             <div class="p-3 rounded-2xl bg-[#040B1A]/90 border border-white/10 space-y-2">
               <div class="flex items-center justify-between gap-2">
-                <span class="text-[11px] font-bold text-slate-200 flex items-center gap-1.5">
-                  <i class="fa-solid fa-microphone-lines text-geaYellow"></i>
-                  <span>Multientrada por Voz o Pegar Texto IA</span>
+                <span class="text-[11px] font-bold text-slate-200 flex items-center gap-1.5 min-w-0">
+                  <i class="fa-solid fa-microphone-lines text-geaYellow shrink-0"></i>
+                  <span class="truncate">Voz o pegar texto IA</span>
                 </span>
                 <div class="flex items-center gap-1.5">
                   <button id="qmVoiceBtn" type="button" onclick="window.toggleVoiceMultiDictation()" class="px-2.5 py-1 rounded-lg bg-geaGreen/15 border border-geaGreen/35 text-[11px] font-bold text-geaGreen flex items-center gap-1 active:scale-95">
@@ -4434,7 +4477,7 @@
             </div>
           </div>
 
-          <div id="qmLiveBalanceBox" class="p-2.5 rounded-xl bg-[#040B1A]/85 border border-white/[0.08] text-[11px] font-mono text-slate-300"></div>
+          <div id="qmLiveBalanceBox" class="p-3 rounded-2xl bg-[#040B1A]/90 border border-white/10"></div>
 
           <div class="space-y-2 pt-0.5">
             <button type="button" onclick="window.confirmQuickMacroEntry('${mealKey}', '${source}', false)" class="w-full py-3 rounded-xl bg-geaYellow text-geaNavy font-extrabold text-xs sm:text-sm flex items-center justify-center gap-1.5 active:scale-[0.99] transition">
@@ -5549,36 +5592,29 @@
       const p = Math.max(0, Number(document.getElementById('qmP')?.value || 0));
       const c = Math.max(0, Number(document.getElementById('qmC')?.value || 0));
       const g = Math.max(0, Number(document.getElementById('qmG')?.value || 0));
-      const kcalInput = document.getElementById('qmKcal');
-      const k = Math.max(0, Number(kcalInput?.value || calcConsistentKcal(p, c, g)));
+      const kcalRaw = document.getElementById('qmKcal')?.value;
+      const hasCustomK = !!(window._qmState?.customKcal && kcalRaw !== '' && kcalRaw !== undefined);
+      const k = hasCustomK
+        ? round0(Math.max(0, Number(kcalRaw)))
+        : calcConsistentKcal(p, c, g, kcalRaw);
 
       const rec = ensureDayRecord(state.currentDate);
       const phase = getPhaseById(rec.phaseId);
       const totals = calcDayTotals(rec);
-      const remP = round1(phase.p - (totals.p + p));
-      const remC = round1(phase.c - (totals.c + c));
-      const remG = round1(phase.g - (totals.g + g));
-      const remK = round0(phase.kcal - (totals.kcal + k));
-      const overLipid = (totals.g + g) > phase.g * 1.05;
 
-      const fmtLiveRem = (remVal, unit, isOverLimit = false) => {
-        if (remVal === 0) return `<span class="text-geaGreen">0${unit}</span>`;
-        if (remVal > 0) return `<span class="${isOverLimit ? 'text-geaRed' : 'text-slate-200'}">${remVal}${unit}</span>`;
-        return `<span class="text-geaRed">+${round1(Math.abs(remVal))}${unit} exc.</span>`;
-      };
+      const projP = round1(totals.p + p);
+      const projC = round1(totals.c + c);
+      const projG = round1(totals.g + g);
+      const extraFromEntry = (hasCustomK || (p === 0 && c === 0 && g === 0 && k > 0))
+        ? (k - (p * 4 + c * 4 + g * 9))
+        : 0;
+      const projKcal = Math.max(0, round0(projP * 4 + projC * 4 + projG * 9 + (totals.extraKcal || 0) + extraFromEntry));
 
-      box.innerHTML = `
-        <div class="flex items-center justify-between text-[10.5px] text-slate-400 mb-1">
-          <span>Faltaría hoy tras añadir:</span>
-          ${overLipid ? '<span class="text-geaRed font-bold">¡Excede techo grasas!</span>' : ''}
-        </div>
-        <div class="grid grid-cols-4 text-center font-bold">
-          ${fmtLiveRem(remP, 'P')}
-          ${fmtLiveRem(remC, 'C')}
-          ${fmtLiveRem(remG, 'G', overLipid)}
-          ${fmtLiveRem(remK, ' kcal')}
-        </div>
-      `;
+      box.innerHTML = renderDayProjectionInnerHtml(
+        { p: projP, c: projC, g: projG, kcal: projKcal },
+        phase,
+        'Así quedaría tu día'
+      );
     };
 
     window.confirmQuickMacroEntry = function(mealKey, source = 'manual', alsoSaveToPantry = false) {
@@ -6898,25 +6934,35 @@
         });
 
         if (resEl) {
-          resEl.innerHTML = window._menuAiOptions.map((opt, i) => `
-            <div class="p-3 rounded-2xl bg-[#040B1A] border border-geaYellow/35 space-y-2">
-              <div class="flex items-start justify-between gap-2">
-                <div class="min-w-0">
-                  <span class="text-[10px] uppercase tracking-wider font-extrabold text-geaGreen">Top ${i + 1} recomendado</span>
-                  <h4 class="font-extrabold text-xs sm:text-sm text-white leading-snug mt-0.5">${escapeHtml(opt.name)}</h4>
+          resEl.innerHTML = window._menuAiOptions.map((opt, i) => {
+            const projP = round1(totals.p + opt.p);
+            const projC = round1(totals.c + opt.c);
+            const projG = round1(totals.g + opt.g);
+            const projKcal = round0(projP * 4 + projC * 4 + projG * 9 + (totals.extraKcal || 0));
+            return `
+              <div class="p-3 rounded-2xl bg-[#040B1A] border border-geaYellow/35 space-y-2.5">
+                <div class="flex items-start justify-between gap-2">
+                  <div class="min-w-0">
+                    <span class="text-[10px] uppercase tracking-wider font-extrabold text-geaGreen">Top ${i + 1} recomendado</span>
+                    <h4 class="font-extrabold text-xs sm:text-sm text-white leading-snug mt-0.5">${escapeHtml(opt.name)}</h4>
+                  </div>
+                  <span class="font-mono text-xs font-extrabold text-geaYellow shrink-0 whitespace-nowrap">+${opt.kcal} kcal</span>
                 </div>
-                <span class="font-mono text-xs font-extrabold text-geaYellow shrink-0">${opt.kcal} kcal</span>
+                <div class="flex items-center justify-between gap-2 text-[11px] font-mono bg-white/[0.04] px-2.5 py-1.5 rounded-lg">
+                  <span class="text-slate-400">Plato (~${opt.estimatedGrams}g)</span>
+                  <span class="text-slate-200 whitespace-nowrap">${opt.p}P · ${opt.c}C · <span class="${opt.g > remG ? 'text-geaRed font-bold' : 'text-white'}">${opt.g}G</span></span>
+                </div>
+                ${opt.tip ? `<p class="text-[11px] text-slate-300 leading-snug">${escapeHtml(opt.tip)}</p>` : ''}
+                <div class="p-2.5 rounded-xl bg-white/[0.03] border border-white/[0.08]">
+                  ${renderDayProjectionInnerHtml({ p: projP, c: projC, g: projG, kcal: projKcal }, phase, 'Así quedaría tu día')}
+                </div>
+                <button type="button" onclick="window.selectMenuRecommendation(${i})" class="w-full py-2 rounded-xl bg-geaYellow text-geaNavy font-extrabold text-xs flex items-center justify-center gap-1.5 active:scale-95">
+                  <i class="fa-solid fa-check text-[11px]"></i>
+                  <span>Elegir y revisar plato</span>
+                </button>
               </div>
-              <div class="font-mono text-[11px] text-slate-200 bg-white/[0.04] px-2.5 py-1.5 rounded-lg">
-                ${opt.p}g P · ${opt.c}g C · <span class="${opt.g > remG ? 'text-geaRed font-bold' : 'text-geaYellow'}">${opt.g}g G</span> <span class="text-slate-400">(~${opt.estimatedGrams}g)</span>
-              </div>
-              ${opt.tip ? `<p class="text-[11px] text-slate-300 leading-snug">${escapeHtml(opt.tip)}</p>` : ''}
-              <button type="button" onclick="window.selectMenuRecommendation(${i})" class="w-full py-2 rounded-xl bg-geaYellow text-geaNavy font-extrabold text-xs flex items-center justify-center gap-1.5 active:scale-95">
-                <i class="fa-solid fa-check text-[11px]"></i>
-                <span>Elegir y revisar plato</span>
-              </button>
-            </div>
-          `).join('');
+            `;
+          }).join('');
         }
       } catch (err) {
         if (errEl) {
@@ -6945,10 +6991,90 @@
     // EDICIÓN DE ÍTEMS EN COMIDA (ALIMENTO EN GRAMOS O ENTRADA RÁPIDA/IA)
     // ---------------------------------------------------------
 
+    function calcDayTotalsWithoutSingleItem(dayRec, targetMealKey, targetIdx) {
+      let p = 0, c = 0, g = 0, extraKcal = 0;
+      Object.entries(dayRec?.meals || {}).forEach(([mKey, list]) => {
+        (list || []).forEach((it, i) => {
+          if (mKey === targetMealKey && i === targetIdx) return;
+          const m = calcItemMacros(it);
+          p += m.p;
+          c += m.c;
+          g += m.g;
+          if (m.p === 0 && m.c === 0 && m.g === 0 && m.kcal > 0) extraKcal += m.kcal;
+        });
+      });
+      const p1 = round1(p);
+      const c1 = round1(c);
+      const g1 = round1(g);
+      return {
+        p: p1,
+        c: c1,
+        g: g1,
+        kcal: round0(p1 * 4 + c1 * 4 + g1 * 9 + extraKcal),
+        extraKcal: round0(extraKcal)
+      };
+    }
+
+    window.renderEditMealItemLiveProjection = function() {
+      const box = document.getElementById('editMealItemProjectionBox');
+      const ctx = window._editItemProjectionCtx;
+      if (!box || !ctx) return;
+
+      const rec = ensureDayRecord(state.currentDate);
+      const phase = getPhaseById(rec.phaseId);
+      const base = ctx.baseTotals;
+
+      let addP = 0, addC = 0, addG = 0, extraFromItem = 0;
+      if (ctx.isQuick) {
+        addP = Math.max(0, Number(document.getElementById('editQuickP')?.value || 0));
+        addC = Math.max(0, Number(document.getElementById('editQuickC')?.value || 0));
+        addG = Math.max(0, Number(document.getElementById('editQuickG')?.value || 0));
+        const rawK = document.getElementById('editQuickKcal')?.value;
+        const hasCustomK = !!(window._editQuickState?.customKcal && rawK !== '' && rawK !== undefined);
+        const k = hasCustomK
+          ? round0(Math.max(0, Number(rawK)))
+          : calcConsistentKcal(addP, addC, addG, rawK);
+        if (hasCustomK || (addP === 0 && addC === 0 && addG === 0 && k > 0)) {
+          extraFromItem = k - (addP * 4 + addC * 4 + addG * 9);
+        }
+      } else {
+        const grams = Math.max(0, Number(document.getElementById('editItemGramsInput')?.value || 0));
+        const m = calcItemMacros({ ...ctx.itemSnapshot, grams });
+        addP = m.p;
+        addC = m.c;
+        addG = m.g;
+        if (m.p === 0 && m.c === 0 && m.g === 0 && m.kcal > 0) extraFromItem = m.kcal;
+      }
+
+      const projP = round1(base.p + addP);
+      const projC = round1(base.c + addC);
+      const projG = round1(base.g + addG);
+      const projKcal = Math.max(0, round0(projP * 4 + projC * 4 + projG * 9 + (base.extraKcal || 0) + extraFromItem));
+
+      box.innerHTML = renderDayProjectionInnerHtml(
+        { p: projP, c: projC, g: projG, kcal: projKcal },
+        phase,
+        'Así quedaría tu día'
+      );
+    };
+
+    window.setEditItemPresetGrams = function(gramsVal) {
+      const inp = document.getElementById('editItemGramsInput');
+      if (!inp) return;
+      inp.value = gramsVal;
+      window.renderEditMealItemLiveProjection();
+    };
+
     window.openEditMealItemModal = function(mealKey, idx) {
       const rec = ensureDayRecord(state.currentDate);
       const item = rec.meals[mealKey][idx];
       if (!item) return;
+
+      window._editItemProjectionCtx = {
+        isQuick: !!item.isQuick,
+        baseTotals: calcDayTotalsWithoutSingleItem(rec, mealKey, idx),
+        itemSnapshot: { p100: item.p100, c100: item.c100, g100: item.g100, kcal100: item.kcal100 }
+      };
 
       if (item.isQuick) {
         const m = calcItemMacros(item);
@@ -7017,6 +7143,7 @@
                 <input id="editQuickKcal" oninput="window.autoCalcEditQuickKcal(true)" type="number" step="1" value="${consistentKcal}" class="w-full h-10 px-2 rounded-xl bg-[#040B1A] border border-geaYellow/45 text-center font-mono text-xs font-bold text-geaYellow" />
               </div>
             </div>
+            <div id="editMealItemProjectionBox" class="p-3 rounded-2xl bg-[#040B1A]/90 border border-white/10"></div>
             <div class="flex gap-2">
               <button type="button" onclick="window.saveEditedQuickMealItem('${mealKey}', ${idx})" class="flex-1 py-2.5 rounded-xl bg-geaYellow text-geaNavy font-extrabold text-xs flex items-center justify-center gap-1.5"><i class="fa-solid fa-floppy-disk"></i><span>Guardar cambios</span></button>
               <button type="button" onclick="window.removeMealItem('${mealKey}', ${idx}, true)" class="px-4 py-2.5 rounded-xl bg-geaRed/20 text-geaRed font-bold text-xs flex items-center justify-center gap-1.5"><i class="fa-solid fa-trash-can text-[11px]"></i><span>Eliminar</span></button>
@@ -7024,13 +7151,14 @@
           </div>
           `
         );
+        window.renderEditMealItemLiveProjection();
         return;
       }
 
       const quickPresets = item.name.toLowerCase().includes('claras')
         ? `<div class="flex gap-2 mt-2">
-             <button type="button" onclick="document.getElementById('editItemGramsInput').value=65" class="px-2.5 py-1 rounded-lg bg-white/10 text-xs font-mono text-geaYellow inline-flex items-center gap-1.5"><i class="fa-solid fa-egg text-[10px]"></i><span>65g (2 claras)</span></button>
-             <button type="button" onclick="document.getElementById('editItemGramsInput').value=130" class="px-2.5 py-1 rounded-lg bg-white/10 text-xs font-mono text-geaYellow inline-flex items-center gap-1.5"><i class="fa-solid fa-egg text-[10px]"></i><span>130g (4 claras)</span></button>
+             <button type="button" onclick="window.setEditItemPresetGrams(65)" class="px-2.5 py-1 rounded-lg bg-white/10 text-xs font-mono text-geaYellow inline-flex items-center gap-1.5"><i class="fa-solid fa-egg text-[10px]"></i><span>65g (2 claras)</span></button>
+             <button type="button" onclick="window.setEditItemPresetGrams(130)" class="px-2.5 py-1 rounded-lg bg-white/10 text-xs font-mono text-geaYellow inline-flex items-center gap-1.5"><i class="fa-solid fa-egg text-[10px]"></i><span>130g (4 claras)</span></button>
            </div>`
         : '';
 
@@ -7040,9 +7168,10 @@
         <div class="space-y-3">
           <div>
             <label class="text-xs text-slate-300 block mb-1">Cantidad exacta en gramos (g)</label>
-            <input id="editItemGramsInput" type="number" step="1" value="${item.grams}" class="w-full px-3.5 py-2.5 rounded-xl bg-[#040B1A] border border-geaYellow text-base font-mono text-white" />
+            <input id="editItemGramsInput" oninput="window.renderEditMealItemLiveProjection()" type="number" step="1" value="${item.grams}" class="w-full px-3.5 py-2.5 rounded-xl bg-[#040B1A] border border-geaYellow text-base font-mono text-white" />
             ${quickPresets}
           </div>
+          <div id="editMealItemProjectionBox" class="p-3 rounded-2xl bg-[#040B1A]/90 border border-white/10"></div>
           <div class="flex gap-2">
             <button onclick="window.saveMealItemGrams('${mealKey}', ${idx})" class="flex-1 py-2.5 rounded-xl bg-geaYellow text-geaNavy font-extrabold text-xs flex items-center justify-center gap-1.5"><i class="fa-solid fa-floppy-disk"></i><span>Guardar gramos</span></button>
             <button onclick="window.removeMealItem('${mealKey}', ${idx}, true)" class="px-4 py-2.5 rounded-xl bg-geaRed/20 text-geaRed font-bold text-xs flex items-center justify-center gap-1.5"><i class="fa-solid fa-trash-can text-[11px]"></i><span>Eliminar</span></button>
@@ -7050,6 +7179,7 @@
         </div>
         `
       );
+      window.renderEditMealItemLiveProjection();
     };
 
     window.scaleEditQuickGrams = function(mult) {
@@ -7073,6 +7203,7 @@
       document.getElementById('editQuickC').value = nextC;
       document.getElementById('editQuickG').value = nextG;
       document.getElementById('editQuickKcal').value = nextK;
+      window.renderEditMealItemLiveProjection();
     };
 
     window.autoCalcEditQuickKcal = function(keepCustomKcal = false) {
@@ -7094,6 +7225,7 @@
           window._editQuickState.kcal100 = (k * 100) / grams;
         }
       }
+      window.renderEditMealItemLiveProjection();
     };
 
     window.saveEditedQuickMealItem = function(mealKey, idx) {
@@ -7683,7 +7815,7 @@
       window._historyRescueState = {
         mealKey: defaultMeal,
         scope: 'slot',
-        scaleEnabled: true,
+        scaleEnabled: false,
         replaceExisting: false,
         candidates: []
       };
@@ -7718,12 +7850,12 @@
 
           <div id="historyReplaceModeBox" class="hidden shrink-0"></div>
 
-          <button id="historyScaleToggleBtn" type="button" onclick="window.toggleHistoryRescueScale()" class="w-full px-3 py-2 rounded-xl bg-[#040B1A]/90 border border-white/10 flex items-center justify-between gap-2 text-left shrink-0 active:scale-[0.99] transition">
-            <div class="flex items-center gap-2 min-w-0">
+          <button id="historyScaleToggleBtn" type="button" onclick="window.toggleHistoryRescueScale()" class="w-full px-3 py-2.5 rounded-xl bg-[#040B1A]/90 border border-white/10 flex items-center justify-between gap-2.5 text-left shrink-0 active:scale-[0.99] transition">
+            <div class="flex items-center gap-2.5 min-w-0">
               <i class="fa-solid fa-up-right-and-down-left-from-center text-geaYellow text-xs shrink-0"></i>
               <div class="min-w-0">
-                <div class="text-xs font-bold text-white leading-tight truncate">Escalar gramos a lo que falta</div>
-                <div id="historyScaleSubtitle" class="text-[10.5px] text-slate-400 truncate">Ajusta raciones (0.15× a 2.5×) sin pasarte del objetivo</div>
+                <div class="text-xs font-bold text-white leading-snug">Escalar gramos a lo que falta</div>
+                <div id="historyScaleSubtitle" class="text-[10.5px] text-slate-400 leading-snug mt-0.5">Desactivado · raciones originales (1×)</div>
               </div>
             </div>
             <span id="historyScalePill" class="w-10 h-5 rounded-full p-0.5 flex items-center transition shrink-0"></span>
@@ -7795,12 +7927,12 @@
           replaceBox.classList.remove('hidden');
           replaceBox.innerHTML = `
             <div class="grid grid-cols-2 gap-1 p-1 rounded-xl bg-[#040B1A] border border-white/10">
-              <button type="button" onclick="window.setHistoryRescueReplaceMode(false)" class="py-1.5 px-2 rounded-lg text-[11px] transition truncate ${
+              <button type="button" onclick="window.setHistoryRescueReplaceMode(false)" class="py-1.5 px-2 rounded-lg text-[11px] transition whitespace-nowrap ${
                 !st.replaceExisting ? 'bg-geaYellow text-geaNavy font-extrabold shadow-sm' : 'text-slate-300 font-semibold hover:text-white'
-              }">Sumar (${addFreeK} kcal libres)</button>
-              <button type="button" onclick="window.setHistoryRescueReplaceMode(true)" class="py-1.5 px-2 rounded-lg text-[11px] transition truncate ${
+              }">Sumar (+${addFreeK} kcal)</button>
+              <button type="button" onclick="window.setHistoryRescueReplaceMode(true)" class="py-1.5 px-2 rounded-lg text-[11px] transition whitespace-nowrap ${
                 st.replaceExisting ? 'bg-geaYellow text-geaNavy font-extrabold shadow-sm' : 'text-slate-300 font-semibold hover:text-white'
-              }">Sustituir ${escapeHtml(slotLabel)} (${repFreeK} kcal)</button>
+              }">Sustituir (${repFreeK} kcal)</button>
             </div>
           `;
         } else {
@@ -7834,8 +7966,8 @@
       const scaleSub = document.getElementById('historyScaleSubtitle');
       if (scaleSub) {
         scaleSub.textContent = st.scaleEnabled
-          ? 'Activado · ajusta raciones (0.15× a 2.5×) sin pasarte'
-          : 'Desactivado · muestra solo raciones 1× que no te pasen';
+          ? 'Activado · ajusta gramos sin pasarte'
+          : 'Desactivado · raciones originales (1×)';
       }
 
       const remKcal = round0(phase.kcal - baseTotals.kcal);
@@ -7920,10 +8052,10 @@
         const itemsRowsHtml = cand.items.map(it => {
           const changed = it.grams !== it.baseGrams;
           return `
-            <div class="py-1 flex items-center justify-between gap-2 text-xs">
+            <div class="py-1.5 flex items-center justify-between gap-2 text-xs">
               <div class="flex items-center gap-2 min-w-0 flex-1">
                 ${renderFoodThumbHtml(it.thumbFood, 'w-7 h-7')}
-                <span class="text-slate-200 font-medium truncate">${escapeHtml(it.name)}</span>
+                <span class="text-slate-200 font-medium leading-snug gea-clamp-2">${escapeHtml(it.name)}</span>
               </div>
               <div class="font-mono text-xs shrink-0 whitespace-nowrap">
                 ${changed ? `<span class="text-[10.5px] text-slate-500 line-through mr-1">${it.baseGrams}g</span>` : ''}
@@ -7933,10 +8065,8 @@
           `;
         }).join('');
 
-        const projPct = phase.kcal > 0 ? formatSemaphoreDisplayPct((cand.projTotals.kcal / phase.kcal) * 100) : 0;
-
         return `
-          <div class="p-3 rounded-2xl bg-[#040B1A] border border-white/10 space-y-2">
+          <div class="p-3 rounded-2xl bg-[#040B1A] border border-white/10 space-y-2.5">
             <div class="flex items-center justify-between gap-2 flex-wrap">
               <div class="flex items-center gap-1.5 flex-wrap min-w-0">
                 <span class="text-[10px] font-mono font-extrabold px-2 py-0.5 rounded-md ${fitBadgeCls}">Encaje ${cand.fitPct}%</span>
@@ -7945,27 +8075,26 @@
                   : (st.scaleEnabled ? '<span class="text-[10px] font-mono px-1.5 py-0.5 rounded-md bg-white/10 text-slate-300">1× óptimo</span>' : '')}
                 ${metaBadge}
               </div>
-              <span class="font-mono text-[11px] font-bold text-geaYellow shrink-0 whitespace-nowrap">+${m.kcal} kcal</span>
+              <span class="font-mono text-xs font-extrabold text-geaYellow shrink-0 whitespace-nowrap">+${m.kcal} kcal</span>
             </div>
 
-            <div class="divide-y divide-white/[0.05] border-y border-white/[0.06] py-0.5">
+            <div class="divide-y divide-white/[0.05] border-y border-white/[0.06]">
               ${itemsRowsHtml}
             </div>
 
-            <div class="flex items-center justify-between gap-2 pt-0.5">
-              <div class="min-w-0">
-                <div class="font-mono text-[11px] text-slate-300 truncate">
-                  <span class="text-white font-semibold">${m.p}P</span> · <span class="text-white font-semibold">${m.c}C</span> · <span class="text-white font-semibold">${m.g}G</span>
-                </div>
-                <div class="font-mono text-[10px] text-[#6CCFA0] truncate mt-0.5">
-                  Día quedaría: ${cand.projTotals.kcal} kcal (${projPct}%)
-                </div>
-              </div>
-              <button type="button" onclick="window.applyHistoryRescueCandidate(${idx})" class="px-3 py-1.5 rounded-xl bg-geaYellow text-geaNavy font-extrabold text-xs flex items-center gap-1.5 shrink-0 active:scale-95 transition">
-                <i class="fa-solid ${st.replaceExisting ? 'fa-arrows-rotate' : 'fa-plus'} text-[10px]"></i>
-                <span>${actionVerb} ${escapeHtml(slotLabel)}</span>
-              </button>
+            <div class="flex items-center justify-between gap-2 text-[11px] font-mono px-0.5">
+              <span class="text-slate-400">Aporte de la toma</span>
+              <span class="text-slate-300 whitespace-nowrap"><span class="text-white font-semibold">${m.p}P</span> · <span class="text-white font-semibold">${m.c}C</span> · <span class="text-white font-semibold">${m.g}G</span></span>
             </div>
+
+            <div class="p-2.5 rounded-xl bg-white/[0.03] border border-white/[0.08]">
+              ${renderDayProjectionInnerHtml(cand.projTotals, phase, 'Así quedaría tu día')}
+            </div>
+
+            <button type="button" onclick="window.applyHistoryRescueCandidate(${idx})" class="w-full py-2.5 rounded-xl bg-geaYellow text-geaNavy font-extrabold text-xs flex items-center justify-center gap-1.5 active:scale-[0.99] transition">
+              <i class="fa-solid ${st.replaceExisting ? 'fa-arrows-rotate' : 'fa-plus'} text-[10px]"></i>
+              <span>${actionVerb} ${escapeHtml(slotLabel)}</span>
+            </button>
           </div>
         `;
       }).join('');
@@ -8397,6 +8526,11 @@
       window.updatePeriSolverLiveSummaryOnly();
     };
 
+    function fmtPeriRowMacroVal(v) {
+      const n = Number(v) || 0;
+      return n >= 10 ? round0(n) : round1(n);
+    }
+
     window.updatePeriSolverLiveSummaryOnly = function() {
       const st = window._periSolverState;
       if (!st) return;
@@ -8417,7 +8551,7 @@
 
         const rowMacEl = document.getElementById(`periRowMacros_${idx}`);
         if (rowMacEl) {
-          rowMacEl.innerHTML = `${ip}P·${ic}C·${ig}G · <span class="text-geaYellow font-semibold">${ik} kcal</span>`;
+          rowMacEl.innerHTML = `${fmtPeriRowMacroVal(ip)}P·${fmtPeriRowMacroVal(ic)}C·${fmtPeriRowMacroVal(ig)}G · <span class="text-geaYellow font-semibold">${ik} kcal</span>`;
         }
       });
 
@@ -8426,7 +8560,7 @@
         if (subEl) {
           const sub = slotSubtotals[sk] || { p: 0, c: 0, g: 0 };
           const skcal = calcConsistentKcal(round1(sub.p), round1(sub.c), round1(sub.g));
-          subEl.innerHTML = `${round1(sub.p)}P · ${round1(sub.c)}C · ${round1(sub.g)}G · <strong class="text-white">${skcal} kcal</strong>`;
+          subEl.innerHTML = `${fmtPeriRowMacroVal(sub.p)}P · ${fmtPeriRowMacroVal(sub.c)}C · ${fmtPeriRowMacroVal(sub.g)}G · <strong class="text-white">${skcal} kcal</strong>`;
         }
       });
 
@@ -8453,32 +8587,11 @@
       const projC = round1(st.fixedTotals.c + addC);
       const projG = round1(st.fixedTotals.g + addG);
       const projKcal = round0(projP * 4 + projC * 4 + projG * 9 + (st.fixedTotals.extraKcal || 0));
-      const comb = getDayCombinedStatus({ p: projP, c: projC, g: projG, kcal: projKcal }, phase, false);
-
-      return `
-        <div class="flex items-center justify-between gap-2 mb-1.5">
-          <span class="text-[10.5px] uppercase tracking-wider font-bold text-slate-300">Así quedaría tu día</span>
-          <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${comb.badgeClass}">${escapeHtml(comb.label)}</span>
-        </div>
-        <div class="grid grid-cols-4 gap-1.5 text-center font-mono text-xs">
-          <div class="p-1.5 rounded-lg bg-white/[0.04]">
-            <div class="text-[10px] text-slate-400">Prot</div>
-            <div class="font-bold text-white whitespace-nowrap">${round0(projP)}<span class="text-[10px] text-slate-400 font-normal">/${round0(phase.p)}g</span></div>
-          </div>
-          <div class="p-1.5 rounded-lg bg-white/[0.04]">
-            <div class="text-[10px] text-slate-400">Carbos</div>
-            <div class="font-bold text-white whitespace-nowrap">${round0(projC)}<span class="text-[10px] text-slate-400 font-normal">/${round0(phase.c)}g</span></div>
-          </div>
-          <div class="p-1.5 rounded-lg bg-white/[0.04]">
-            <div class="text-[10px] text-slate-400">Grasas</div>
-            <div class="font-bold ${comb.overFat ? 'text-geaRed' : 'text-white'} whitespace-nowrap">${round0(projG)}<span class="text-[10px] text-slate-400 font-normal">/${round0(phase.g)}g</span></div>
-          </div>
-          <div class="p-1.5 rounded-lg bg-white/[0.04]">
-            <div class="text-[10px] text-slate-400">Kcal</div>
-            <div class="font-bold text-geaYellow whitespace-nowrap">${projKcal}</div>
-          </div>
-        </div>
-      `;
+      return renderDayProjectionInnerHtml(
+        { p: projP, c: projC, g: projG, kcal: projKcal },
+        phase,
+        'Así quedaría tu día'
+      );
     }
 
     window.renderPeriSolverModalBody = function() {
@@ -8514,8 +8627,8 @@
         return `
           <div class="p-3 rounded-2xl bg-[#040B1A] border border-white/10 space-y-2">
             <div class="flex items-center justify-between gap-2">
-              <h4 class="text-xs font-extrabold text-geaYellow">${escapeHtml(getMealSlotLabel(slotKey))}</h4>
-              <span id="periSlotSubtotal_${slotKey}" class="text-[11px] font-mono text-slate-300 whitespace-nowrap">${round1(sP)}P · ${round1(sC)}C · ${round1(sG)}G · <strong class="text-white">${sK} kcal</strong></span>
+              <h4 class="text-xs font-extrabold text-geaYellow shrink-0">${escapeHtml(getMealSlotLabel(slotKey))}</h4>
+              <span id="periSlotSubtotal_${slotKey}" class="text-[10.5px] font-mono text-slate-300 whitespace-nowrap">${fmtPeriRowMacroVal(sP)}P · ${fmtPeriRowMacroVal(sC)}C · ${fmtPeriRowMacroVal(sG)}G · <strong class="text-white">${sK} kcal</strong></span>
             </div>
             <div class="divide-y divide-white/[0.06]">
               ${slotEntries.map(({ entry, idx }) => {
@@ -8526,28 +8639,28 @@
                 const ik = calcConsistentKcal(ip, ic, ig, entry.food.kcal * f);
                 const isZero = entry.grams <= 0;
                 return `
-                  <div class="py-2 flex items-center justify-between gap-1.5 ${isZero ? 'opacity-55' : ''}">
-                    <div class="flex items-center gap-2 min-w-0 flex-1">
-                      ${renderFoodThumbHtml(entry.food, 'w-8 h-8')}
-                      <div class="min-w-0 flex-1">
-                        <div class="flex items-center gap-1 min-w-0">
-                          <span class="text-xs font-semibold text-white truncate">${escapeHtml(entry.food.name)}</span>
-                          ${renderFoodRoleBadgeHtml(entry.role)}
-                        </div>
-                        <div id="periRowMacros_${idx}" class="text-[10px] font-mono tracking-tight text-slate-400 whitespace-nowrap overflow-hidden text-ellipsis mt-0.5">
-                          ${isZero && entry.role === 'fat' && st.fatBlocked
-                            ? '0g (techo grasas cubierto)'
-                            : `${ip}P·${ic}C·${ig}G · <span class="text-geaYellow font-semibold">${ik} kcal</span>`}
-                        </div>
+                  <div class="py-2.5 space-y-1.5 ${isZero ? 'opacity-55' : ''}">
+                    <div class="flex items-center justify-between gap-2">
+                      <div class="flex items-center gap-2 min-w-0 flex-1">
+                        ${renderFoodThumbHtml(entry.food, 'w-8 h-8')}
+                        <span class="text-xs font-semibold text-white leading-snug gea-clamp-2">${escapeHtml(entry.food.name)}</span>
                       </div>
+                      ${renderFoodRoleBadgeHtml(entry.role)}
                     </div>
-                    <div class="flex items-center gap-1 shrink-0">
-                      <button type="button" onclick="window.nudgePeriDraftGrams(${idx}, -${entry.step})" class="w-6 h-7 rounded-lg bg-white/[0.08] hover:bg-white/15 text-slate-200 font-mono font-bold text-xs flex items-center justify-center active:scale-90" aria-label="Restar gramos">−</button>
-                      <label class="h-7 w-[3.45rem] px-1 rounded-lg bg-[#001842] border border-geaYellow/40 focus-within:border-geaYellow flex items-center justify-center gap-0.5 cursor-text">
-                        <input type="number" inputmode="decimal" min="0" max="999" value="${entry.grams}" oninput="window.updatePeriDraftGramsInput(${idx}, this.value)" class="w-full min-w-0 bg-transparent text-center font-mono text-xs font-bold text-geaYellow focus:outline-none" />
-                        <span class="text-[9px] font-mono text-slate-400 select-none">g</span>
-                      </label>
-                      <button type="button" onclick="window.nudgePeriDraftGrams(${idx}, ${entry.step})" class="w-6 h-7 rounded-lg bg-white/[0.08] hover:bg-white/15 text-slate-200 font-mono font-bold text-xs flex items-center justify-center active:scale-90" aria-label="Sumar gramos">+</button>
+                    <div class="flex items-center justify-between gap-2">
+                      <div id="periRowMacros_${idx}" class="text-[10.5px] font-mono tracking-tight text-slate-300 whitespace-nowrap">
+                        ${isZero && entry.role === 'fat' && st.fatBlocked
+                          ? '<span class="text-slate-400">0g · techo grasas cubierto</span>'
+                          : `${fmtPeriRowMacroVal(ip)}P·${fmtPeriRowMacroVal(ic)}C·${fmtPeriRowMacroVal(ig)}G · <span class="text-geaYellow font-semibold">${ik} kcal</span>`}
+                      </div>
+                      <div class="flex items-center gap-1 shrink-0">
+                        <button type="button" onclick="window.nudgePeriDraftGrams(${idx}, -${entry.step})" class="w-7 h-7 rounded-lg bg-white/[0.08] hover:bg-white/15 text-slate-200 font-mono font-bold text-xs flex items-center justify-center active:scale-90" aria-label="Restar gramos">−</button>
+                        <label class="h-7 w-[3.6rem] px-1 rounded-lg bg-[#001842] border border-geaYellow/40 focus-within:border-geaYellow flex items-center justify-center gap-0.5 cursor-text">
+                          <input type="number" inputmode="decimal" min="0" max="999" value="${entry.grams}" oninput="window.updatePeriDraftGramsInput(${idx}, this.value)" class="w-full min-w-0 bg-transparent text-center font-mono text-xs font-bold text-geaYellow focus:outline-none" />
+                          <span class="text-[9.5px] font-mono text-slate-400 select-none">g</span>
+                        </label>
+                        <button type="button" onclick="window.nudgePeriDraftGrams(${idx}, ${entry.step})" class="w-7 h-7 rounded-lg bg-white/[0.08] hover:bg-white/15 text-slate-200 font-mono font-bold text-xs flex items-center justify-center active:scale-90" aria-label="Sumar gramos">+</button>
+                      </div>
                     </div>
                   </div>
                 `;
@@ -8604,12 +8717,12 @@
 
         ${st.hasExistingInTargets ? `
           <div class="grid grid-cols-2 gap-1 p-1 rounded-xl bg-[#040B1A] border border-white/10">
-            <button type="button" onclick="window.setPeriReplaceMode(false)" class="py-1.5 px-2 rounded-lg text-[11px] transition truncate ${
+            <button type="button" onclick="window.setPeriReplaceMode(false)" class="py-1.5 px-2 rounded-lg text-[11px] transition whitespace-nowrap ${
               !st.replaceExisting ? 'bg-geaYellow text-geaNavy font-extrabold shadow-sm' : 'text-slate-300 font-semibold hover:text-white'
             }">Completar (${addFreeK} kcal)</button>
-            <button type="button" onclick="window.setPeriReplaceMode(true)" class="py-1.5 px-2 rounded-lg text-[11px] transition truncate ${
+            <button type="button" onclick="window.setPeriReplaceMode(true)" class="py-1.5 px-2 rounded-lg text-[11px] transition whitespace-nowrap ${
               st.replaceExisting ? 'bg-geaYellow text-geaNavy font-extrabold shadow-sm' : 'text-slate-300 font-semibold hover:text-white'
-            }">Rehacer desde cero (${repFreeK} kcal)</button>
+            }">Rehacer (${repFreeK} kcal)</button>
           </div>
         ` : ''}
 
@@ -8620,7 +8733,7 @@
               <span>Tu día ya está en rango (${st.rem.kcal >= 0 ? `faltan solo ${st.rem.kcal} kcal` : `exceso de ${Math.abs(st.rem.kcal)} kcal`})</span>
             </div>
             <p class="text-[11px] text-slate-300 leading-relaxed">
-              Se dejan las cantidades a <strong>0g</strong> para no hacer que te pases. ${st.hasExistingInTargets && !st.replaceExisting ? 'Si quieres recalcular estas tomas sustituyendo lo que ya registraste, pulsa «Rehacer desde cero».' : ''}
+              Se dejan las cantidades a <strong>0g</strong> para no hacer que te pases. ${st.hasExistingInTargets && !st.replaceExisting ? 'Si quieres recalcular estas tomas sustituyendo lo que ya registraste, pulsa «Rehacer».' : ''}
             </p>
           </div>
         ` : ''}
