@@ -488,6 +488,74 @@
       max-height: none;
     }
 
+    /* Vista Entreno: viewport fijo en subvista Inventario y avatares anatómicos */
+    .entreno-viewport:not(.hidden) {
+      display: flex;
+      flex-direction: column;
+      height: calc(100dvh - var(--safe-top) - var(--safe-bottom) - 100px);
+      overflow: hidden;
+    }
+    .entreno-subview:not(.hidden) {
+      display: flex;
+      flex-direction: column;
+      flex: 1;
+      min-height: 0;
+    }
+    .entreno-scroll-list {
+      flex: 1;
+      min-height: 0;
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      overscroll-behavior-y: contain;
+      padding-bottom: 0.75rem;
+    }
+    .muscle-svg-avatar .muscle-base-stroke {
+      stroke: #94A3B8;
+      opacity: 0.55;
+    }
+    .muscle-svg-avatar .muscle-target {
+      fill: #FFD100;
+    }
+    html[data-theme="light"] .muscle-svg-avatar .muscle-base-stroke {
+      stroke: #64748B;
+      opacity: 0.62;
+    }
+    html[data-theme="light"] .muscle-svg-avatar .muscle-target {
+      fill: #0A2E6E;
+    }
+    .muscle-svg-pill .muscle-base-stroke {
+      stroke: currentColor;
+      opacity: 0.42;
+    }
+    .muscle-svg-pill .muscle-target {
+      fill: currentColor;
+    }
+    #modalContent.modal-routine-editor {
+      height: calc(var(--visual-viewport-height, 100dvh) - var(--safe-top) - 16px);
+    }
+    #modalContent.modal-routine-editor #modalBody,
+    #modalContent.modal-routine-editor #modalBody > div {
+      display: flex;
+      min-height: 0;
+      flex-direction: column;
+      flex: 1;
+    }
+    #modalContent.modal-routine-editor #routineDraftBox {
+      display: flex;
+      flex-direction: column;
+      flex: 1;
+      min-height: 0;
+    }
+    #modalContent.modal-routine-editor #routineDraftItemsList {
+      flex: 1;
+      min-height: 0;
+      max-height: none;
+    }
+    #subModalContent.submodal-search #routineCatalogSearchResults {
+      flex: 1;
+      max-height: none;
+    }
+
     /* ==========================================================================
        [CSS MODULE 4/4] css/theme-light.css — Capa Semántica para Modo Claro
        ========================================================================== */
@@ -929,25 +997,63 @@
         </div>
       </section>
 
-      <!-- ========================================== -->
-      <!-- PESTAÑA 3: ENTRENO (BLOQUES Y MARCAS)      -->
-      <!-- ========================================== -->
+      <!-- ================================================== -->
+      <!-- PESTAÑA 3: ENTRENO (RUTINAS E INVENTARIO MAESTRO)  -->
+      <!-- ================================================== -->
       <section id="tab-entreno" class="hidden space-y-2.5 animate-view">
-        <div class="flex items-center justify-between gap-2">
-          <div id="exerciseBlockPills" class="flex gap-1.5 overflow-x-auto no-scrollbar pb-0.5 min-w-0 flex-1"></div>
-          <div class="flex items-center gap-1.5 shrink-0">
-            <button id="btnReorderExercises" type="button" onclick="window.toggleReorderMode('exercises')" title="Ordenar ejercicios" aria-label="Ordenar ejercicios" class="h-8 px-2.5 rounded-xl bg-white/[0.07] hover:bg-white/15 border border-white/15 text-slate-300 font-bold text-xs flex items-center justify-center gap-1.5 active:scale-95 transition">
-              <i class="fa-solid fa-up-down text-[10.5px] text-geaYellow"></i>
-              <span class="hidden sm:inline">Ordenar</span>
-            </button>
-            <button type="button" onclick="window.openExerciseEditorModal()" class="h-8 px-3 rounded-xl bg-geaYellow text-geaNavy font-extrabold text-xs flex items-center gap-1.5 shrink-0 active:scale-95 transition">
-              <i class="fa-solid fa-plus text-[10px]"></i>
-              <span>Ejercicio</span>
-            </button>
-          </div>
+        <div class="gea-card rounded-2xl p-1 grid grid-cols-2 gap-1 shrink-0">
+          <button id="subtabBtnEntrenoRoutines" type="button" onclick="window.switchEntrenoSubtab('routines')" class="py-2 rounded-xl font-bold text-xs transition bg-geaYellow text-geaNavy shadow-sm flex items-center justify-center gap-1.5">
+            <i class="fa-solid fa-dumbbell"></i>
+            <span>Rutinas</span>
+          </button>
+          <button id="subtabBtnEntrenoCatalog" type="button" onclick="window.switchEntrenoSubtab('catalog')" class="py-2 rounded-xl font-semibold text-xs transition text-slate-300 hover:text-white hover:bg-white/[0.06] flex items-center justify-center gap-1.5">
+            <i class="fa-solid fa-layer-group"></i>
+            <span>Inventario (<span id="catalogExercisesCountLabel">0</span>)</span>
+          </button>
         </div>
 
-        <div id="exercisesListContainer" class="space-y-2"></div>
+        <!-- SUBVISTA 1: RUTINAS Y MARCAS -->
+        <div id="entrenoRoutinesView" class="space-y-2.5">
+          <div class="gea-card rounded-2xl p-2 space-y-2">
+            <div class="flex items-center gap-1.5">
+              <div id="routineSelectorPills" class="flex gap-1.5 overflow-x-auto no-scrollbar phase-scroll-track min-w-0 flex-1 py-0.5"></div>
+              <button type="button" onclick="window.openRoutineEditorModal()" title="Nueva rutina" aria-label="Nueva rutina" class="h-8 px-2.5 rounded-xl bg-geaYellow text-geaNavy font-extrabold text-xs flex items-center gap-1 shrink-0 active:scale-95 transition">
+                <i class="fa-solid fa-plus text-[10px]"></i>
+                <span>Rutina</span>
+              </button>
+            </div>
+
+            <div class="flex items-center justify-between gap-2 pt-1.5 border-t border-white/[0.07]">
+              <div id="routineSummaryMetrics" class="text-[11px] font-mono text-slate-300 truncate min-w-0"></div>
+              <div id="routineActionButtons" class="flex items-center gap-1.5 shrink-0"></div>
+            </div>
+          </div>
+
+          <div id="exercisesListContainer" class="space-y-2"></div>
+        </div>
+
+        <!-- SUBVISTA 2: INVENTARIO MAESTRO DE EJERCICIOS -->
+        <div id="entrenoCatalogView" class="hidden entreno-subview gap-2.5">
+          <div class="flex gap-2 shrink-0">
+            <div class="relative flex-1 min-w-0">
+              <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-xs"></i>
+              <input id="catalogSearchInput" oninput="window.renderExerciseCatalog()" type="text" placeholder="Buscar ejercicio o material..." class="w-full pl-9 pr-11 py-2.5 rounded-xl bg-[#001842] border border-white/15 text-xs sm:text-sm text-white placeholder-slate-400 focus:outline-none focus:border-geaYellow" />
+              <button type="button" onclick="window.clearSearch('catalogSearchInput', window.renderExerciseCatalog)" aria-label="Limpiar búsqueda" class="absolute right-1.5 top-1/2 -translate-y-1/2 w-8 h-8 rounded-xl bg-white/[0.08] hover:bg-white/15 text-slate-300 hover:text-white active:scale-90 transition flex items-center justify-center search-clear-btn hidden">
+                <i class="fa-solid fa-xmark text-[15px]"></i>
+              </button>
+            </div>
+            <button type="button" onclick="window.openCatalogExerciseEditorModal()" class="px-3.5 py-2.5 rounded-xl bg-geaYellow text-geaNavy font-extrabold text-xs flex items-center gap-1.5 shrink-0 active:scale-95 transition">
+              <i class="fa-solid fa-plus"></i>
+              <span>Nuevo</span>
+            </button>
+          </div>
+
+          <div id="catalogMusclePills" class="flex gap-1.5 overflow-x-auto no-scrollbar pb-0.5 shrink-0"></div>
+
+          <div data-scroll-area="entreno-catalog" class="entreno-scroll-list no-scrollbar">
+            <div id="catalogExerciseResults" class="space-y-2"></div>
+          </div>
+        </div>
       </section>
 
       <!-- ============================================== -->
@@ -1612,12 +1718,257 @@
         .replace(/'/g, '&#39;');
     }
 
+    const MUSCLE_GROUPS = [
+      'Pecho',
+      'Espalda',
+      'Hombro',
+      'Cuádriceps',
+      'Femoral y Glúteo',
+      'Bíceps',
+      'Tríceps',
+      'Core',
+      'Gemelo'
+    ];
+
+    const EXERCISE_EQUIPMENTS = [
+      'Barra',
+      'Mancuernas',
+      'Polea',
+      'Máquina',
+      'Multipower',
+      'Peso corporal',
+      'Kettlebell / Otro'
+    ];
+
+    const EXERCISE_MEDIA_BUCKET = 'exercise-media';
+
+    function normalizeMuscleGroup(rawGroup, exerciseName = '') {
+      const ng = normalizeSearchText(rawGroup || '');
+      const exact = MUSCLE_GROUPS.find(m => normalizeSearchText(m) === ng);
+      if (exact) return exact;
+      if (ng.includes('pech') || ng.includes('pector')) return 'Pecho';
+      if (ng.includes('espald') || ng.includes('dorsal') || ng.includes('lumbar')) return 'Espalda';
+      if (ng.includes('hombr') || ng.includes('deltoid') || ng.includes('trapec')) return 'Hombro';
+      if (ng.includes('cuadricep')) return 'Cuádriceps';
+      if (ng.includes('femoral') || ng.includes('isquio') || ng.includes('glute')) return 'Femoral y Glúteo';
+      if (ng.includes('bicep')) return 'Bíceps';
+      if (ng.includes('tricep')) return 'Tríceps';
+      if (ng.includes('core') || ng.includes('abdom')) return 'Core';
+      if (ng.includes('gemel') || ng.includes('soleo') || ng.includes('tibial')) return 'Gemelo';
+
+      const nn = normalizeSearchText(exerciseName || '');
+      if (/(sentadilla|goblet|prensa|zancada|bulgara|cuadriceps|hack|step|sissy)/.test(nn)) return 'Cuádriceps';
+      if (/(peso muerto|rumano|hip thrust|glute|femoral|isquio|puente|abduccion|nordico|buenos dias|pull-through)/.test(nn)) return 'Femoral y Glúteo';
+      if (/(dominada|jalon|remo|pullover|espalda|dorsal|lumbar|rack|seal row|hiperextension)/.test(nn)) return 'Espalda';
+      if (/(militar|hombro|deltoid|lateral|pajaro|face pull|arnold|trapecio|menton|encogimiento)/.test(nn)) return 'Hombro';
+      if (/(biceps|martillo|predicador|scott|concentrado|bayesian|spider|curl)/.test(nn)) return 'Bíceps';
+      if (/(triceps|frances|katana|fondos|cerrado|jm press)/.test(nn)) return 'Tríceps';
+      if (/(plancha|abdom|crunch|pallof|rueda|core|dead bug|granjero|woodchopper)/.test(nn)) return 'Core';
+      if (/(gemelo|talon|soleo|tibial)/.test(nn)) return 'Gemelo';
+      return 'Pecho';
+    }
+
+    function getMuscleGroupSvgInner(muscleGroup) {
+      const mg = normalizeMuscleGroup(muscleGroup);
+      const shapes = {
+        'Pecho': `
+          <path class="muscle-base-stroke" d="M14.5 5.5C15.5 7 20.5 7 21.5 5.5M9 9.5C11.5 7.8 14 7 18 7C22 7 24.5 7.8 27 9.5C29.5 11.2 31 14.5 30.5 19.5L28 20C27.5 16.8 26.8 15 25.8 14L24.5 29.5H11.5L10.2 14C9.2 15 8.5 16.8 8 20L5.5 19.5C5 14.5 6.5 11.2 9 9.5Z" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+          <path class="muscle-target" d="M17.2 10.2C14.4 10.2 11.4 11.1 10.3 13.1C9.8 14.2 10.2 16.5 11.3 17.6C12.5 18.7 15.3 18.8 17.2 17.8V10.2Z"/>
+          <path class="muscle-target" d="M18.8 10.2C21.6 10.2 24.6 11.1 25.7 13.1C26.2 14.2 25.8 16.5 24.7 17.6C23.5 18.7 20.7 18.8 18.8 17.8V10.2Z"/>
+        `,
+        'Espalda': `
+          <path class="muscle-base-stroke" d="M15 5.5H21M8.5 10C11.2 7.8 14.2 7 18 7C21.8 7 24.8 7.8 27.5 10C30 12 30.8 15.5 30.2 19.5L27.6 19.8C27.2 16.8 26.5 15 25.6 14.2L23.2 29.5H12.8L10.4 14.2C9.5 15 8.8 16.8 8.4 19.8L5.8 19.5C5.2 15.5 6 12 8.5 10Z" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+          <path class="muscle-target" d="M18 8.2L13.5 11.2L18 16.8L22.5 11.2L18 8.2Z" opacity="0.85"/>
+          <path class="muscle-target" d="M10.8 13.8L16.8 17.8L14.2 25.8L11.8 21.5L10.8 13.8Z"/>
+          <path class="muscle-target" d="M25.2 13.8L19.2 17.8L21.8 25.8L24.2 21.5L25.2 13.8Z"/>
+        `,
+        'Hombro': `
+          <path class="muscle-base-stroke" d="M14.5 6C15.8 7.4 20.2 7.4 21.5 6M12 9.2C14 8.2 16 7.8 18 7.8C20 7.8 22 8.2 24 9.2M11.2 16.5L12 29H24L24.8 16.5M12.5 17.5C14.5 18.4 16.5 18.4 17.5 17.6M23.5 17.5C21.5 18.4 19.5 18.4 18.5 17.6M6.5 19.5L6 26.5M29.5 19.5L30 26.5" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+          <path class="muscle-target" d="M11.8 8.8C8.4 9.6 5.8 12.6 5.5 16.6C5.4 18.1 6.4 19.2 7.8 19C9.8 18.6 11.4 16.5 12.2 13.8C12.7 12.1 12.6 10 11.8 8.8Z"/>
+          <path class="muscle-target" d="M24.2 8.8C27.6 9.6 30.2 12.6 30.5 16.6C30.6 18.1 29.6 19.2 28.2 19C26.2 18.6 24.6 16.5 23.8 13.8C23.3 12.1 23.4 10 24.2 8.8Z"/>
+        `,
+        'Cuádriceps': `
+          <path class="muscle-base-stroke" d="M10.5 6.5H25.5L26.8 11.5L25.2 26.5L24.5 31.5H20.8L20.2 26.5L18 14.5L15.8 26.5L15.2 31.5H11.5L10.8 26.5L9.2 11.5L10.5 6.5Z" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+          <path class="muscle-target" d="M10.6 11.2C10.1 15.5 10.6 20.8 11.8 24.2C12.5 25.4 14.7 25.3 15.4 23.8C16.5 20.6 16.8 15.6 16.4 11.5C14.8 10.4 12.1 10.4 10.6 11.2Z"/>
+          <path class="muscle-target" d="M25.4 11.2C25.9 15.5 25.4 20.8 24.2 24.2C23.5 25.4 21.3 25.3 20.6 23.8C19.5 20.6 19.2 15.6 19.6 11.5C21.2 10.4 23.9 10.4 25.4 11.2Z"/>
+        `,
+        'Femoral y Glúteo': `
+          <path class="muscle-base-stroke" d="M11 6H25L26.8 12.5L25 27L24.4 31.5H20.8L20.2 27L18 16.5L15.8 27L15.2 31.5H11.6L11 27L9.2 12.5L11 6Z" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+          <path class="muscle-target" d="M10.4 10.2C9.6 12.8 10.6 15.8 13.4 16.4C15.8 16.8 17.3 15.3 17.5 12.8C17.6 10.6 16 9.2 13.5 9.2C11.9 9.2 10.8 9.6 10.4 10.2Z"/>
+          <path class="muscle-target" d="M25.6 10.2C26.4 12.8 25.4 15.8 22.6 16.4C20.2 16.8 18.7 15.3 18.5 12.8C18.4 10.6 20 9.2 22.5 9.2C24.1 9.2 25.2 9.6 25.6 10.2Z"/>
+          <path class="muscle-target" d="M11.2 17.6C11.1 20.8 11.7 23.8 12.6 25.5C13.4 26.2 14.6 26 15.1 24.9C15.9 22.8 16.3 20.1 16.2 17.6C14.6 18.1 12.7 18.1 11.2 17.6Z" opacity="0.88"/>
+          <path class="muscle-target" d="M24.8 17.6C24.9 20.8 24.3 23.8 23.4 25.5C22.6 26.2 21.4 26 20.9 24.9C20.1 22.8 19.7 20.1 19.8 17.6C21.4 18.1 23.3 18.1 24.8 17.6Z" opacity="0.88"/>
+        `,
+        'Bíceps': `
+          <path class="muscle-base-stroke" d="M8.5 29V20.5C6.8 19.2 6.5 16.2 8.2 14.2C9.8 12.4 12.5 12.4 14.5 14M23.5 18.8L26.8 10.5C27.3 9.2 26.6 7.8 25.2 7.4L23.2 6.9C21.9 6.6 20.7 7.4 20.4 8.7L19.8 11.5L22.2 16.2M8.5 24.5C12.5 26.8 19.8 26.8 24.5 23.8C26.5 22.5 27.6 20.6 26.8 18.5" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"/>
+          <path class="muscle-target" d="M13.2 19.4C13.8 15.8 16.5 13.6 19.4 14.1C21.8 14.5 23.4 16.6 23.4 19.2C21.2 21.2 16.2 21.4 13.2 19.4Z"/>
+        `,
+        'Tríceps': `
+          <path class="muscle-base-stroke" d="M10.5 7.5C13.5 6.8 16.8 8 18.2 10.6L26.8 25.5C27.5 26.8 27 28.3 25.7 28.9C24.4 29.5 22.9 28.9 22.2 27.6L16.5 18.2L11.5 15.5M9.5 12.5V28.5" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"/>
+          <path class="muscle-target" d="M17.6 10.8C19.8 11.5 22.2 14.5 23.2 18.2C23.5 19.4 22.6 20.3 21.4 19.9C19.2 19.1 17.1 16.7 16.1 14.2C15.6 12.8 16.3 10.5 17.6 10.8Z"/>
+        `,
+        'Core': `
+          <path class="muscle-base-stroke" d="M8.5 7.5C11 10.2 14.2 11.2 18 11.2C21.8 11.2 25 10.2 27.5 7.5L26 19.5L25.2 29.5H10.8L10 19.5L8.5 7.5Z" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+          <rect class="muscle-target" x="13.2" y="12.8" width="4.1" height="3.6" rx="1.2"/>
+          <rect class="muscle-target" x="18.7" y="12.8" width="4.1" height="3.6" rx="1.2"/>
+          <rect class="muscle-target" x="13.4" y="17.4" width="3.9" height="3.6" rx="1.2"/>
+          <rect class="muscle-target" x="18.7" y="17.4" width="3.9" height="3.6" rx="1.2"/>
+          <path class="muscle-target" d="M13.8 22H17.3V26.2C15.3 26.2 14 25 13.8 23.2V22Z"/>
+          <path class="muscle-target" d="M18.7 22H22.2V23.2C22 25 20.7 26.2 18.7 26.2V22Z"/>
+        `,
+        'Gemelo': `
+          <path class="muscle-base-stroke" d="M10.5 6.5L11.2 11.5C9.5 15 9.8 19.5 11.5 23.8L12 28.5L10.2 30.5H15.8L15.4 23.8C16.8 19.5 16.9 15 15.8 11.5L16.2 6.5M19.8 6.5L20.2 11.5C19.1 15 19.2 19.5 20.6 23.8L20.2 30.5H25.8L24 28.5L24.5 23.8C26.2 19.5 26.5 15 24.8 11.5L25.5 6.5" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round"/>
+          <path class="muscle-target" d="M11.3 12.2C9.9 15 10.1 18.6 11.8 20.8C12.7 21.6 14.3 21.6 15.1 20.6C16.5 18.5 16.6 15 15.5 12.2C14.2 11.5 12.5 11.5 11.3 12.2Z"/>
+          <path class="muscle-target" d="M20.5 12.2C19.4 15 19.5 18.5 20.9 20.6C21.7 21.6 23.3 21.6 24.2 20.8C25.9 18.6 26.1 15 24.7 12.2C23.5 11.5 21.8 11.5 20.5 12.2Z"/>
+        `
+      };
+      return shapes[mg] || shapes['Pecho'];
+    }
+
+    function renderMuscleAvatarHtml(muscleGroup, sizeClass = 'w-11 h-11', svgSizeClass = 'w-8 h-8') {
+      const mg = normalizeMuscleGroup(muscleGroup);
+      const isLarge = /w-11|w-12|w-14/.test(sizeClass);
+      const radiusClass = isLarge ? 'rounded-2xl' : 'rounded-xl';
+      return `
+        <div title="${escapeHtml(mg)}" class="${sizeClass} ${radiusClass} bg-[#040B1A]/95 border border-white/12 shrink-0 flex items-center justify-center overflow-hidden">
+          <svg viewBox="0 0 36 36" fill="none" class="${svgSizeClass} muscle-svg-avatar" aria-hidden="true">
+            ${getMuscleGroupSvgInner(mg)}
+          </svg>
+        </div>
+      `;
+    }
+
+    function renderMusclePillSvgHtml(muscleGroup, sizeClass = 'w-4 h-4') {
+      const mg = normalizeMuscleGroup(muscleGroup);
+      return `
+        <svg viewBox="0 0 36 36" fill="none" class="${sizeClass} muscle-svg-pill shrink-0" aria-hidden="true">
+          ${getMuscleGroupSvgInner(mg)}
+        </svg>
+      `;
+    }
+
+    function formatNormalizedDecimal(numVal) {
+      if (numVal === null || numVal === undefined || !Number.isFinite(Number(numVal))) return '';
+      const rounded = Math.round(Number(numVal) * 100) / 100;
+      if (Math.abs(rounded - Math.round(rounded)) < 1e-6) return String(Math.round(rounded));
+      if (Math.abs(rounded * 10 - Math.round(rounded * 10)) < 1e-6) return rounded.toFixed(1);
+      return rounded.toFixed(2);
+    }
+
+    function formatNormalizedLoad(weightKg, loadMode = 'single', fallbackText = '—') {
+      const mode = ['single', 'each_hand', 'bodyweight'].includes(loadMode) ? loadMode : 'single';
+      const hasNum = weightKg !== null && weightKg !== undefined && weightKg !== '' && Number.isFinite(Number(weightKg));
+      if (!hasNum) {
+        if (mode === 'bodyweight') return 'PC';
+        const fb = String(fallbackText || '').trim();
+        return fb || '—';
+      }
+      const w = Math.max(0, Number(weightKg));
+      const numStr = formatNormalizedDecimal(w);
+      if (mode === 'each_hand') return `2 × ${numStr} kg`;
+      if (mode === 'bodyweight') return w > 0 ? `PC + ${numStr} kg` : 'PC';
+      return `${numStr} kg`;
+    }
+
+    function parseWeightInputToNormalized(rawText, defaultMode = 'single') {
+      const fallbackMode = ['single', 'each_hand', 'bodyweight'].includes(defaultMode) ? defaultMode : 'single';
+      const txt = String(rawText ?? '').trim();
+      if (!txt || txt === '-' || txt === '—') {
+        return { weightKg: null, loadMode: fallbackMode };
+      }
+      const norm = txt.replace(',', '.');
+      const low = norm.toLowerCase();
+
+      if (/(?:pc|peso\s*corporal|corporal|bw|bodyweight|libre)/.test(low) || /^lastre/.test(low)) {
+        const mNum = low.match(/([+-]?\d+(?:\.\d+)?)/);
+        const w = mNum ? Math.abs(parseFloat(mNum[1])) : 0;
+        return { weightKg: Math.round(w * 100) / 100, loadMode: 'bodyweight' };
+      }
+
+      const mPair = low.match(/2\s*[x×*]\s*(\d+(?:\.\d+)?)/);
+      if (mPair) {
+        return { weightKg: Math.round(parseFloat(mPair[1]) * 100) / 100, loadMode: 'each_hand' };
+      }
+
+      if (/(?:c\.?\s*m\.?|c\s*\/\s*[um]|cada\s+uno|cada\s+mano|por\s+mano|por\s+lado)/.test(low)) {
+        const mNum = low.match(/(\d+(?:\.\d+)?)/);
+        if (mNum) {
+          return { weightKg: Math.round(parseFloat(mNum[1]) * 100) / 100, loadMode: 'each_hand' };
+        }
+      }
+
+      const mNum = low.match(/(\d+(?:\.\d+)?)/);
+      if (mNum) {
+        return { weightKg: Math.round(parseFloat(mNum[1]) * 100) / 100, loadMode: fallbackMode };
+      }
+
+      return { weightKg: null, loadMode: fallbackMode };
+    }
+
+    function parseRestToSeconds(rawRest, fallbackSec = 90) {
+      if (typeof rawRest === 'number' && Number.isFinite(rawRest)) {
+        return Math.max(0, Math.round(rawRest));
+      }
+      const txt = String(rawRest ?? '').trim();
+      if (!txt || txt === '-' || txt === '—') return fallbackSec;
+
+      const minSecMatch = txt.match(/^(\d+)\s*(?:m|min|mins|')\s*(\d+)\s*(?:s|seg|segs|")?$/i);
+      if (minSecMatch) {
+        return Number(minSecMatch[1]) * 60 + Number(minSecMatch[2]);
+      }
+
+      const rangeSec = txt.match(/^(\d+)\s*[-–]\s*(\d+)\s*(?:s|seg|segs|sec|secs|")$/i);
+      if (rangeSec) {
+        return Math.round((Number(rangeSec[1]) + Number(rangeSec[2])) / 2);
+      }
+
+      const secMatch = txt.match(/^(\d+)\s*(s|seg|segs|sec|secs|"|'')?$/i);
+      if (secMatch) {
+        const val = Number(secMatch[1]);
+        const hasUnit = !!secMatch[2];
+        if (!Number.isFinite(val)) return fallbackSec;
+        if (!hasUnit && val > 0 && val <= 10) return val * 60;
+        return val;
+      }
+
+      const minMatch = txt.match(/^(\d+(?:[.,]\d+)?)\s*('|m|min|mins|minutos?)$/i);
+      if (minMatch) {
+        const num = Number(minMatch[1].replace(',', '.'));
+        if (Number.isFinite(num)) return Math.round(num * 60);
+      }
+
+      return fallbackSec;
+    }
+
+    function formatRestSecondsDisplay(restSec) {
+      const sec = Math.max(0, Math.round(Number(restSec) || 0));
+      if (sec <= 0) return '';
+      if (sec < 60) return `${sec}s`;
+      const mins = Math.floor(sec / 60);
+      const rem = sec % 60;
+      return rem === 0 ? `${mins} min` : `${mins} min ${rem}s`;
+    }
+
+    function isExerciseMarkStale(isoDate) {
+      if (!isoDate || typeof isoDate !== 'string') return false;
+      const parts = isoDate.slice(0, 10).split('-').map(Number);
+      if (parts.length !== 3 || parts.some(Number.isNaN)) return false;
+      const targetDt = new Date(parts[0], parts[1] - 1, parts[2]);
+      const [ty, tm, td] = getLocalISODate().split('-').map(Number);
+      const todayDt = new Date(ty, tm - 1, td);
+      const diffDays = Math.round((todayDt.getTime() - targetDt.getTime()) / 86400000);
+      return diffDays >= 45;
+    }
+
     const state = {
       activeTab: 'hoy',
       pantrySubtab: 'foods',
+      entrenoSubtab: 'routines',
       progressSubtab: 'nutricion',
       profileSection: 'fases',
       reorderMode: { exercises: false, phases: false, supplements: false },
+      activeRoutineId: '',
+      catalogMuscleFilter: 'Todos',
       exerciseBlockFilter: 'empuje',
       expandedExerciseLogs: {},
       selectedCategory: 'Todos',
@@ -1658,6 +2009,9 @@
       weightRange: 'stage',
       weightInspectedId: null,
       supplements: [],
+      exerciseCatalog: [],
+      routines: [],
+      routineItems: [],
       exercises: [],
       exerciseLogs: [],
       days: {}
@@ -1676,6 +2030,12 @@
       state.weightRange = 'stage';
       state.weightInspectedId = null;
       state.supplements = [];
+      state.exerciseCatalog = [];
+      state.routines = [];
+      state.routineItems = [];
+      state.activeRoutineId = '';
+      state.catalogMuscleFilter = 'Todos';
+      state.entrenoSubtab = 'routines';
       state.exercises = [];
       state.exerciseLogs = [];
       state.profileName = '';
@@ -2528,10 +2888,21 @@
           state.isAdmin = false;
         }
 
-        const [suppRes, exRes, exLogsRes, roadmapRes, basicFoodsRes, appSettingsRes] = await Promise.all([
+        const [
+          suppRes,
+          catRes,
+          routinesRes,
+          routineItemsRes,
+          exLogsRes,
+          roadmapRes,
+          basicFoodsRes,
+          appSettingsRes
+        ] = await Promise.all([
           supabase.from('gea_supplements').select('id,position,name,timing').eq('user_id', currentUser.id),
-          supabase.from('gea_exercises').select('id,block_code,block_name,position,exercise_order,name,current_weight,sets,reps,rest,notes,last_up_date').eq('user_id', currentUser.id),
-          supabase.from('gea_exercise_logs').select('id,exercise_id,log_date,weight_text,note').eq('user_id', currentUser.id),
+          supabase.from('gea_exercise_catalog').select('id,user_id,name,muscle_group,equipment,load_mode,default_sets,default_reps,default_rest_sec,technical_notes,media_url,media_type,is_archived'),
+          supabase.from('gea_routines').select('id,name,position,is_active').eq('user_id', currentUser.id),
+          supabase.from('gea_routine_items').select('id,routine_id,catalog_exercise_id,position,order_label,sets,reps_range,rest_sec,notes').eq('user_id', currentUser.id),
+          supabase.from('gea_exercise_logs').select('*').eq('user_id', currentUser.id),
           supabase.from('gea_roadmap').select('id,phase_type,title,start_date,end_date,start_weight,target_weight,monthly_rate,description').eq('user_id', currentUser.id),
           supabase.from('gea_basic_foods').select('id,name,category,p,c,g,kcal,default_grams,image_url'),
           supabase.from('gea_app_settings').select('key,value').eq('key', 'groq_vision_model').maybeSingle()
@@ -2551,7 +2922,7 @@
         }
         try { localStorage.removeItem('gea_groq_vision_model'); } catch (_) {}
 
-        const v2Results = [suppRes, exRes, exLogsRes];
+        const v2Results = [suppRes, catRes, routinesRes, routineItemsRes, exLogsRes];
         const missingV2 = v2Results.some(r => isMissingTableError(r.error));
         const fatalV2 = v2Results.find(r => r.error && !isMissingTableError(r.error));
         if (fatalV2) throwCloudError(fatalV2, 'No se pudo leer entrenamiento');
@@ -2559,6 +2930,9 @@
         if (missingV2) {
           hasNewTables = false;
           state.supplements = [];
+          state.exerciseCatalog = [];
+          state.routines = [];
+          state.routineItems = [];
           state.exercises = [];
           state.exerciseLogs = [];
         } else {
@@ -2598,36 +2972,79 @@
             })
             .sort((a, b) => a.position - b.position);
 
-          state.exercises = (exRes.data || [])
-            .sort((a, b) => (a.position || 0) - (b.position || 0))
+          state.exerciseCatalog = sortByNameES((catRes.data || [])
+            .filter(r => !r.is_archived)
             .map(r => {
-              const displayBlock = normalizeExerciseBlockDisplay(r.block_name, r.block_code);
-              const codeBlock = r.block_code || toExerciseBlockCode(displayBlock);
+              const mg = normalizeMuscleGroup(r.muscle_group, r.name);
+              const lm = ['single', 'each_hand', 'bodyweight'].includes(r.load_mode) ? r.load_mode : 'single';
               return {
                 id: r.id,
-                blockCode: codeBlock,
-                blockName: displayBlock,
-                position: Number(r.position || 0),
-                order: r.exercise_order || '',
+                userId: r.user_id || null,
+                isPublic: !r.user_id,
                 name: r.name,
-                currentWeight: r.current_weight || '',
-                sets: Number(r.sets || 3),
-                reps: r.reps || '',
-                rest: r.rest || '',
-                notes: r.notes || '',
-                lastUpDate: r.last_up_date || ''
+                muscleGroup: mg,
+                equipment: r.equipment || 'Mancuernas',
+                loadMode: lm,
+                defaultSets: Number(r.default_sets || 3),
+                defaultReps: r.default_reps || '8-12',
+                defaultRestSec: Number(r.default_rest_sec ?? 90),
+                technicalNotes: r.technical_notes || '',
+                mediaUrl: r.media_url || '',
+                mediaType: r.media_type || ''
               };
-            });
+            }));
+
+          const catalogById = new Map(state.exerciseCatalog.map(c => [c.id, c]));
+
+          state.routines = (routinesRes.data || [])
+            .filter(r => r.is_active !== false)
+            .sort((a, b) => (Number(a.position) || 0) - (Number(b.position) || 0))
+            .map((r, idx) => ({
+              id: r.id,
+              name: r.name,
+              position: Number(r.position ?? idx),
+              isActive: r.is_active !== false
+            }));
+
+          state.routineItems = (routineItemsRes.data || [])
+            .sort((a, b) => (Number(a.position) || 0) - (Number(b.position) || 0))
+            .map((r, idx) => ({
+              id: r.id,
+              routineId: r.routine_id,
+              catalogExerciseId: r.catalog_exercise_id,
+              position: Number(r.position ?? idx),
+              orderLabel: r.order_label || '',
+              sets: Number(r.sets || 3),
+              repsRange: r.reps_range || '',
+              restSec: Number(r.rest_sec ?? 90),
+              notes: r.notes || ''
+            }));
 
           state.exerciseLogs = (exLogsRes.data || [])
             .sort((a, b) => b.log_date.localeCompare(a.log_date))
-            .map(r => ({
-              id: r.id,
-              exerciseId: r.exercise_id,
-              date: r.log_date,
-              weightText: r.weight_text,
-              note: cleanExerciseLogNote(r.note)
-            }));
+            .map(r => {
+              const cat = r.catalog_exercise_id ? catalogById.get(r.catalog_exercise_id) : null;
+              const fallbackMode = cat?.loadMode || 'single';
+              const parsed = (r.weight_kg !== null && r.weight_kg !== undefined && r.weight_kg !== '')
+                ? {
+                    weightKg: Number(r.weight_kg),
+                    loadMode: ['single', 'each_hand', 'bodyweight'].includes(r.load_mode) ? r.load_mode : fallbackMode
+                  }
+                : parseWeightInputToNormalized(r.weight_text, fallbackMode);
+              return {
+                id: r.id,
+                exerciseId: r.exercise_id || null,
+                catalogExerciseId: r.catalog_exercise_id || null,
+                date: r.log_date,
+                weightKg: parsed.weightKg,
+                loadMode: parsed.loadMode,
+                weightText: formatNormalizedLoad(parsed.weightKg, parsed.loadMode, r.weight_text),
+                repsDone: (r.reps_done !== null && r.reps_done !== undefined && r.reps_done !== '') ? Number(r.reps_done) : null,
+                note: cleanExerciseLogNote(r.note)
+              };
+            });
+
+          state.exercises = [];
         }
 
         // Cargar Hoja de Ruta desde public.gea_roadmap
@@ -3146,50 +3563,168 @@
       }
     }
 
+    async function uploadExerciseMediaToStorage(catalogId, fileObj, isPublicCatalog = false) {
+      if (!currentUser || !catalogId || !fileObj) return { url: '', mediaType: '' };
+      const mime = String(fileObj.type || '').toLowerCase();
+      const isVideo = mime.startsWith('video/') || /\.(mp4|webm|mov)$/i.test(fileObj.name || '');
+      const ext = mime.includes('webm')
+        ? 'webm'
+        : mime.includes('quicktime')
+        ? 'mov'
+        : mime.includes('gif')
+        ? 'gif'
+        : mime.includes('webp')
+        ? 'webp'
+        : mime.includes('png')
+        ? 'png'
+        : mime.includes('jpeg') || mime.includes('jpg')
+        ? 'jpg'
+        : 'mp4';
+      const contentType = mime || (isVideo ? 'video/mp4' : 'image/gif');
+      const folder = (isPublicCatalog && state.isAdmin) ? 'public' : currentUser.id;
+      const storagePath = `${folder}/${catalogId}.${ext}`;
+
+      const { error: upErr } = await supabase.storage
+        .from(EXERCISE_MEDIA_BUCKET)
+        .upload(storagePath, fileObj, {
+          contentType,
+          cacheControl: '3600',
+          upsert: true
+        });
+      if (upErr) throw upErr;
+
+      const { data } = supabase.storage.from(EXERCISE_MEDIA_BUCKET).getPublicUrl(storagePath);
+      const baseUrl = data?.publicUrl || '';
+      return {
+        url: baseUrl ? `${baseUrl}?v=${Date.now()}` : '',
+        mediaType: isVideo ? 'video' : 'gif'
+      };
+    }
+
+    async function removeExerciseMediaFromStorage(catalogId, mediaUrl = '', isPublicCatalog = false) {
+      if (!currentUser || !catalogId) return;
+      const urlStr = String(mediaUrl || '');
+      if (!urlStr.includes(`/${EXERCISE_MEDIA_BUCKET}/`)) return;
+      try {
+        const cleanUrl = urlStr.split('?')[0];
+        const marker = `/${EXERCISE_MEDIA_BUCKET}/`;
+        const idx = cleanUrl.indexOf(marker);
+        if (idx < 0) return;
+        const relPath = decodeURIComponent(cleanUrl.slice(idx + marker.length));
+        if (!relPath) return;
+        if (relPath.startsWith('public/') && !(isPublicCatalog && state.isAdmin)) return;
+        await supabase.storage.from(EXERCISE_MEDIA_BUCKET).remove([relPath]);
+      } catch (_) {}
+    }
+
     async function persistTrainingCloud() {
       if (!currentUser || !hasNewTables) return;
       const userId = currentUser.id;
       const nowIso = new Date().toISOString();
 
-      const [existingEx, existingLogs] = await Promise.all([
-        selectAll('gea_exercises', 'id'),
+      const [existingPrivateCat, existingRoutines, existingItems, existingLogs] = await Promise.all([
+        selectAll('gea_exercise_catalog', 'id'),
+        selectAll('gea_routines', 'id'),
+        selectAll('gea_routine_items', 'id'),
         selectAll('gea_exercise_logs', 'id')
       ]);
 
-      const exRows = state.exercises.map((ex, idx) => ({
+      const privateCatRows = state.exerciseCatalog
+        .filter(c => !c.isPublic && c.userId === userId)
+        .map(c => ({
+          id: c.id,
+          user_id: userId,
+          name: c.name,
+          muscle_group: normalizeMuscleGroup(c.muscleGroup, c.name),
+          equipment: c.equipment || 'Mancuernas',
+          load_mode: ['single', 'each_hand', 'bodyweight'].includes(c.loadMode) ? c.loadMode : 'single',
+          default_sets: Number(c.defaultSets || 3),
+          default_reps: c.defaultReps || '8-12',
+          default_rest_sec: Number(c.defaultRestSec ?? 90),
+          technical_notes: c.technicalNotes || '',
+          media_url: c.mediaUrl || null,
+          media_type: c.mediaType || null,
+          is_archived: false,
+          updated_at: nowIso
+        }));
+
+      const routineRows = state.routines.map((rt, idx) => ({
         user_id: userId,
-        id: ex.id,
-        block_code: ex.blockCode,
-        block_name: ex.blockName,
-        position: idx + 1,
-        exercise_order: ex.order || '',
-        name: ex.name,
-        current_weight: ex.currentWeight || '',
-        sets: ex.sets || 3,
-        reps: ex.reps || '',
-        rest: ex.rest || '',
-        notes: ex.notes || '',
-        last_up_date: ex.lastUpDate || null,
+        id: rt.id,
+        name: rt.name,
+        position: idx,
+        is_active: rt.isActive !== false,
         updated_at: nowIso
       }));
 
-      const logRows = state.exerciseLogs.map(lg => ({
-        user_id: userId,
-        id: lg.id,
-        exercise_id: lg.exerciseId,
-        log_date: lg.date,
-        weight_text: lg.weightText,
-        note: cleanExerciseLogNote(lg.note),
-        updated_at: nowIso
-      }));
+      const validRoutineIds = new Set(state.routines.map(r => r.id));
+      const validCatalogIds = new Set(state.exerciseCatalog.map(c => c.id));
 
-      if (exRows.length) throwCloudError(await supabase.from('gea_exercises').upsert(exRows), 'Error guardando ejercicios');
-      if (logRows.length) throwCloudError(await supabase.from('gea_exercise_logs').upsert(logRows), 'Error guardando subidas');
+      const itemRows = state.routineItems
+        .filter(it => validRoutineIds.has(it.routineId) && validCatalogIds.has(it.catalogExerciseId))
+        .map((it, idx) => ({
+          user_id: userId,
+          id: it.id,
+          routine_id: it.routineId,
+          catalog_exercise_id: it.catalogExerciseId,
+          position: Number(it.position ?? idx),
+          order_label: it.orderLabel || '',
+          sets: Number(it.sets || 3),
+          reps_range: it.repsRange || '',
+          rest_sec: Number(it.restSec ?? 90),
+          notes: it.notes || '',
+          updated_at: nowIso
+        }));
 
-      const curExIds = new Set(state.exercises.map(x => x.id));
-      const staleEx = existingEx.map(x => x.id).filter(id => !curExIds.has(id));
-      if (staleEx.length) {
-        throwCloudError(await supabase.from('gea_exercises').delete().eq('user_id', userId).in('id', staleEx), 'Error borrando ejercicio');
+      const logRows = state.exerciseLogs.map(lg => {
+        const mode = ['single', 'each_hand', 'bodyweight'].includes(lg.loadMode) ? lg.loadMode : 'single';
+        const wNum = (lg.weightKg !== null && lg.weightKg !== undefined && lg.weightKg !== '')
+          ? Number(lg.weightKg)
+          : null;
+        return {
+          user_id: userId,
+          id: lg.id,
+          exercise_id: lg.exerciseId || null,
+          catalog_exercise_id: lg.catalogExerciseId || null,
+          log_date: lg.date,
+          weight_kg: wNum,
+          load_mode: mode,
+          weight_text: formatNormalizedLoad(wNum, mode, lg.weightText),
+          reps_done: (lg.repsDone !== null && lg.repsDone !== undefined && lg.repsDone !== '') ? Number(lg.repsDone) : null,
+          note: cleanExerciseLogNote(lg.note),
+          updated_at: nowIso
+        };
+      });
+
+      if (privateCatRows.length) {
+        throwCloudError(await supabase.from('gea_exercise_catalog').upsert(privateCatRows), 'Error guardando inventario personal');
+      }
+      if (routineRows.length) {
+        throwCloudError(await supabase.from('gea_routines').upsert(routineRows), 'Error guardando rutinas');
+      }
+      if (itemRows.length) {
+        throwCloudError(await supabase.from('gea_routine_items').upsert(itemRows), 'Error guardando ejercicios de rutina');
+      }
+      if (logRows.length) {
+        throwCloudError(await supabase.from('gea_exercise_logs').upsert(logRows), 'Error guardando marcas');
+      }
+
+      const curItemIds = new Set(itemRows.map(x => x.id));
+      const staleItems = existingItems.map(x => x.id).filter(id => !curItemIds.has(id));
+      if (staleItems.length) {
+        throwCloudError(await supabase.from('gea_routine_items').delete().eq('user_id', userId).in('id', staleItems), 'Error limpiando ejercicios de rutina');
+      }
+
+      const curRoutineIds = new Set(routineRows.map(x => x.id));
+      const staleRoutines = existingRoutines.map(x => x.id).filter(id => !curRoutineIds.has(id));
+      if (staleRoutines.length) {
+        throwCloudError(await supabase.from('gea_routines').delete().eq('user_id', userId).in('id', staleRoutines), 'Error eliminando rutina');
+      }
+
+      const curPrivateCatIds = new Set(privateCatRows.map(x => x.id));
+      const stalePrivateCat = existingPrivateCat.map(x => x.id).filter(id => !curPrivateCatIds.has(id));
+      if (stalePrivateCat.length) {
+        throwCloudError(await supabase.from('gea_exercise_catalog').delete().eq('user_id', userId).in('id', stalePrivateCat), 'Error eliminando ejercicio personal');
       }
 
       const curLogIds = new Set(state.exerciseLogs.map(x => x.id));
@@ -3449,6 +3984,13 @@
         try { window._activeSpeechRec.abort(); } catch (_) {}
         window._activeSpeechRec = null;
       }
+      document.querySelectorAll('#modalBody video, #subModalBody video').forEach(vid => {
+        try {
+          vid.pause();
+          vid.removeAttribute('src');
+          vid.load();
+        } catch (_) {}
+      });
       window._isDictating = false;
     }
 
@@ -3457,7 +3999,11 @@
       document.getElementById('subModalBody').innerHTML = htmlContent;
       document.getElementById('subModalContent')?.classList.toggle(
         'submodal-search',
-        !!(document.getElementById('packFoodSearchResults') || document.getElementById('periFoodSearchResults'))
+        !!(
+          document.getElementById('packFoodSearchResults') ||
+          document.getElementById('periFoodSearchResults') ||
+          document.getElementById('routineCatalogSearchResults')
+        )
       );
       document.getElementById('subModalOverlay').classList.remove('hidden');
       document.body.classList.add('modal-open');
@@ -3495,6 +4041,13 @@
       return serializePackDraftSnapshot(window._draftPack, liveName) !== (window._initialDraftPackSnapshot || '');
     }
 
+    function hasUnsavedRoutineDraftChanges() {
+      const modalOpen = !document.getElementById('modalOverlay')?.classList.contains('hidden');
+      if (!modalOpen || !window._draftRoutine || !document.getElementById('routineDraftItemsList')) return false;
+      const liveName = document.getElementById('routineDraftName')?.value ?? window._draftRoutine.name ?? '';
+      return serializeRoutineDraftSnapshot(window._draftRoutine, liveName) !== (window._initialDraftRoutineSnapshot || '');
+    }
+
     window.openModal = function(title, htmlContent) {
       stopActiveMediaResources();
       document.getElementById('subModalOverlay')?.classList.add('hidden');
@@ -3503,11 +4056,19 @@
       const modalContentEl = document.getElementById('modalContent');
       modalContentEl.classList.toggle(
         'modal-search',
-        !!(document.getElementById('modalFoodResults') || document.getElementById('modalPackResults') || document.getElementById('historyRescueResults'))
+        !!(
+          document.getElementById('modalFoodResults') ||
+          document.getElementById('modalPackResults') ||
+          document.getElementById('historyRescueResults')
+        )
       );
       modalContentEl.classList.toggle(
         'modal-pack-editor',
         !!document.getElementById('packDraftItemsList')
+      );
+      modalContentEl.classList.toggle(
+        'modal-routine-editor',
+        !!document.getElementById('routineDraftItemsList')
       );
       document.getElementById('modalOverlay').classList.remove('hidden');
       document.body.classList.add('modal-open');
@@ -3530,6 +4091,20 @@
         );
         return;
       }
+      if (hasUnsavedRoutineDraftChanges()) {
+        window.askConfirm(
+          'Cambios sin guardar',
+          'Tienes cambios sin guardar en esta rutina. ¿Seguro que quieres cerrar y descartarlos?',
+          () => {
+            window._draftRoutine = null;
+            window._initialDraftRoutineSnapshot = '';
+            window.closeModal();
+          },
+          'Salir sin guardar',
+          'fa-right-from-bracket'
+        );
+        return;
+      }
       window.closeModal();
     };
 
@@ -3537,7 +4112,9 @@
       stopActiveMediaResources();
       window._draftPack = null;
       window._initialDraftPackSnapshot = '';
-      document.getElementById('modalContent')?.classList.remove('modal-pack-editor');
+      window._draftRoutine = null;
+      window._initialDraftRoutineSnapshot = '';
+      document.getElementById('modalContent')?.classList.remove('modal-pack-editor', 'modal-routine-editor');
       document.getElementById('subModalOverlay')?.classList.add('hidden');
       document.getElementById('modalOverlay').classList.add('hidden');
       document.body.classList.remove('modal-open');
@@ -13178,16 +13755,98 @@
     };
 
     // =========================================================
-    // [JS MODULE 12/12] js/tab-entreno.js & js/main.js — Vista Entreno, Fases/Suplementos y Arranque
+    // [JS MODULE 12/12] js/tab-entreno.js & js/main.js — Vista Entreno, Inventario, Rutinas, Fases/Suplementos y Arranque
     // =========================================================
 
-    window.setExerciseBlockFilter = function(block) {
-      state.exerciseBlockFilter = block;
+    function findCatalogExerciseById(catalogId) {
+      if (!catalogId) return null;
+      return state.exerciseCatalog.find(c => c.id === catalogId) || null;
+    }
+
+    function getCatalogLogsSorted(catalogId) {
+      if (!catalogId) return [];
+      return state.exerciseLogs
+        .filter(l => l.catalogExerciseId === catalogId)
+        .sort((a, b) => {
+          const cmp = String(b.date || '').localeCompare(String(a.date || ''));
+          if (cmp !== 0) return cmp;
+          return String(b.id || '').localeCompare(String(a.id || ''));
+        });
+    }
+
+    function computeExerciseLogDelta(curLog, prevLog) {
+      if (!curLog || !prevLog) return null;
+      const curW = curLog.weightKg !== null && curLog.weightKg !== undefined ? Number(curLog.weightKg) : null;
+      const prevW = prevLog.weightKg !== null && prevLog.weightKg !== undefined ? Number(prevLog.weightKg) : null;
+      if (curW !== null && prevW !== null && Math.abs(curW - prevW) >= 0.01) {
+        const diff = Math.round((curW - prevW) * 100) / 100;
+        const sign = diff > 0 ? '+' : '';
+        return {
+          text: `${sign}${formatNormalizedDecimal(diff)} kg`,
+          isPositive: diff > 0,
+          isNegative: diff < 0
+        };
+      }
+      if (
+        curLog.repsDone !== null && curLog.repsDone !== undefined &&
+        prevLog.repsDone !== null && prevLog.repsDone !== undefined &&
+        curLog.repsDone !== prevLog.repsDone
+      ) {
+        const rDiff = curLog.repsDone - prevLog.repsDone;
+        const sign = rDiff > 0 ? '+' : '';
+        return {
+          text: `${sign}${rDiff} ${Math.abs(rDiff) === 1 ? 'rep' : 'reps'}`,
+          isPositive: rDiff > 0,
+          isNegative: rDiff < 0
+        };
+      }
+      return null;
+    }
+
+    function getLoadModeHintText(loadMode) {
+      if (loadMode === 'each_hand') return 'Peso por cada mancuerna (se mostrará como 2 × X kg)';
+      if (loadMode === 'bodyweight') return 'Lastre añadido sobre peso corporal (0 kg = solo PC)';
+      return 'Peso total movido en la barra, máquina o polea';
+    }
+
+    window.switchEntrenoSubtab = function(sub) {
+      const target = sub === 'catalog' ? 'catalog' : 'routines';
+      state.entrenoSubtab = target;
+      const tabSec = document.getElementById('tab-entreno');
+      if (tabSec && !tabSec.classList.contains('hidden')) {
+        tabSec.classList.toggle('entreno-viewport', target === 'catalog');
+      }
+      document.getElementById('entrenoRoutinesView')?.classList.toggle('hidden', target !== 'routines');
+      document.getElementById('entrenoCatalogView')?.classList.toggle('hidden', target !== 'catalog');
+
+      const btnR = document.getElementById('subtabBtnEntrenoRoutines');
+      const btnC = document.getElementById('subtabBtnEntrenoCatalog');
+      if (btnR) {
+        btnR.className = target === 'routines'
+          ? 'py-2 rounded-xl font-bold text-xs transition bg-geaYellow text-geaNavy shadow-sm flex items-center justify-center gap-1.5'
+          : 'py-2 rounded-xl font-semibold text-xs transition text-slate-300 hover:text-white hover:bg-white/[0.06] flex items-center justify-center gap-1.5';
+      }
+      if (btnC) {
+        btnC.className = target === 'catalog'
+          ? 'py-2 rounded-xl font-bold text-xs transition bg-geaYellow text-geaNavy shadow-sm flex items-center justify-center gap-1.5'
+          : 'py-2 rounded-xl font-semibold text-xs transition text-slate-300 hover:text-white hover:bg-white/[0.06] flex items-center justify-center gap-1.5';
+      }
+
+      if (target === 'catalog') {
+        window.renderExerciseCatalog();
+      } else {
+        renderExercisesList();
+      }
+    };
+
+    window.selectActiveRoutine = function(routineId) {
+      state.activeRoutineId = routineId;
+      if (state.reorderMode) state.reorderMode.exercises = false;
       renderExercisesList();
     };
 
-    window.toggleExerciseHistory = function(exId) {
-      state.expandedExerciseLogs[exId] = !state.expandedExerciseLogs[exId];
+    window.toggleExerciseHistory = function(itemOrCatId) {
+      state.expandedExerciseLogs[itemOrCatId] = !state.expandedExerciseLogs[itemOrCatId];
       renderExercisesList();
     };
 
@@ -13205,154 +13864,291 @@
     }
 
     function renderExercisesList() {
+      const countLbl = document.getElementById('catalogExercisesCountLabel');
+      if (countLbl) countLbl.textContent = state.exerciseCatalog.length;
+
+      const tabSec = document.getElementById('tab-entreno');
+      if (tabSec && !tabSec.classList.contains('hidden')) {
+        tabSec.classList.toggle('entreno-viewport', state.entrenoSubtab === 'catalog');
+      }
+
+      if (state.entrenoSubtab === 'catalog') {
+        window.renderExerciseCatalog();
+        return;
+      }
+
       const container = document.getElementById('exercisesListContainer');
-      const pillsContainer = document.getElementById('exerciseBlockPills');
+      const pillsContainer = document.getElementById('routineSelectorPills');
+      const summaryEl = document.getElementById('routineSummaryMetrics');
+      const actionsEl = document.getElementById('routineActionButtons');
       if (!container) return;
 
-      const distinctBlocks = getDistinctExerciseBlocks();
-      if (
-        state.exerciseBlockFilter !== 'todos' &&
-        distinctBlocks.length > 0 &&
-        !distinctBlocks.some(b => b.code === state.exerciseBlockFilter)
-      ) {
-        state.exerciseBlockFilter = distinctBlocks[0].code;
-      } else if (distinctBlocks.length === 0) {
-        state.exerciseBlockFilter = 'todos';
+      const activeRoutines = state.routines.filter(r => r.isActive !== false);
+      if (activeRoutines.length > 0 && !activeRoutines.some(r => r.id === state.activeRoutineId)) {
+        state.activeRoutineId = activeRoutines[0].id;
+      } else if (activeRoutines.length === 0) {
+        state.activeRoutineId = '';
       }
 
       if (pillsContainer) {
-        const pillItems = [
-          ...distinctBlocks,
-          ...(distinctBlocks.length > 0 ? [{ code: 'todos', label: 'Todos' }] : [])
-        ];
-        pillsContainer.innerHTML = pillItems.map(b => {
-          const active = state.exerciseBlockFilter === b.code;
-          return `
-            <button type="button" onclick="window.setExerciseBlockFilter('${escapeHtml(b.code)}')" class="px-3 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap transition inline-flex items-center gap-1.5 ${
-              active
-                ? 'bg-geaYellow text-geaNavy'
-                : 'bg-[#001842] text-slate-300 border border-white/10 hover:border-geaYellow/40'
-            }">
-              <i class="fa-solid ${b.code === 'todos' ? 'fa-layer-group' : 'fa-dumbbell'} text-[10px] opacity-85"></i>
-              <span>${escapeHtml(b.label)}</span>
-            </button>
-          `;
-        }).join('');
+        if (activeRoutines.length === 0) {
+          pillsContainer.innerHTML = '<span class="text-xs text-slate-400 italic px-1 py-1">Sin rutinas creadas</span>';
+        } else {
+          pillsContainer.innerHTML = activeRoutines.map(rt => {
+            const active = rt.id === state.activeRoutineId;
+            return `
+              <button type="button" data-routine-pill="${escapeHtml(rt.id)}" onclick="window.selectActiveRoutine('${escapeHtml(rt.id)}')" class="px-3 py-1.5 rounded-xl text-xs whitespace-nowrap shrink-0 transition active:scale-95 inline-flex items-center gap-1.5 ${
+                active
+                  ? 'bg-geaYellow text-geaNavy font-extrabold shadow-sm'
+                  : 'bg-[#040B1A] text-slate-300 border border-white/10 hover:border-geaYellow/40 font-semibold'
+              }">
+                <span>${escapeHtml(rt.name)}</span>
+              </button>
+            `;
+          }).join('');
+
+          requestAnimationFrame(() => {
+            const activeBtn = pillsContainer.querySelector(`[data-routine-pill="${CSS.escape(state.activeRoutineId)}"]`);
+            if (activeBtn) {
+              const targetLeft = activeBtn.offsetLeft - (pillsContainer.clientWidth - activeBtn.offsetWidth) / 2;
+              pillsContainer.scrollTo({ left: Math.max(0, targetLeft), behavior: 'smooth' });
+            }
+          });
+        }
       }
 
-      const filtered = state.exercises.filter(ex =>
-        state.exerciseBlockFilter === 'todos' || ex.blockCode === state.exerciseBlockFilter
-      );
-      const isReorderingEx = !!(state.reorderMode?.exercises && filtered.length > 1);
-      syncReorderButtonUI('btnReorderExercises', isReorderingEx, filtered.length, true);
+      const currentRoutine = activeRoutines.find(r => r.id === state.activeRoutineId) || null;
+      const itemsInRoutine = currentRoutine
+        ? state.routineItems
+            .filter(it => it.routineId === currentRoutine.id)
+            .sort((a, b) => (Number(a.position) || 0) - (Number(b.position) || 0))
+        : [];
 
-      if (filtered.length === 0) {
+      const isReorderingEx = !!(state.reorderMode?.exercises && itemsInRoutine.length > 1);
+
+      if (summaryEl) {
+        if (!currentRoutine || itemsInRoutine.length === 0) {
+          summaryEl.textContent = currentRoutine ? '0 ejercicios en esta rutina' : 'Crea tu primera rutina';
+        } else {
+          const totalSets = itemsInRoutine.reduce((s, it) => s + (Number(it.sets) || 0), 0);
+          let estSec = 0;
+          let latestIso = '';
+          itemsInRoutine.forEach(it => {
+            const setsCount = Math.max(1, Number(it.sets) || 3);
+            const restS = Math.max(30, Number(it.restSec) || 90);
+            estSec += setsCount * 40 + Math.max(0, setsCount - 1) * restS + 75;
+            const logs = getCatalogLogsSorted(it.catalogExerciseId);
+            if (logs[0]?.date && logs[0].date > latestIso) latestIso = logs[0].date;
+          });
+          const estMin = Math.max(10, Math.round(estSec / 60));
+          const lastRel = latestIso ? ` · Última: ${formatRelativeDateES(latestIso)}` : '';
+          summaryEl.textContent = `${itemsInRoutine.length} ej. · ${totalSets} series · ~${estMin} min${lastRel}`;
+        }
+      }
+
+      if (actionsEl) {
+        if (!currentRoutine) {
+          actionsEl.innerHTML = '';
+        } else {
+          actionsEl.innerHTML = `
+            ${itemsInRoutine.length > 1 ? `
+              <button id="btnReorderExercises" type="button" onclick="window.toggleReorderMode('exercises')" title="Ordenar ejercicios" class="h-7 px-2 rounded-lg text-[11px] font-bold flex items-center gap-1 transition active:scale-95 ${
+                isReorderingEx
+                  ? 'bg-geaYellow/20 border border-geaYellow text-geaYellow'
+                  : 'bg-white/[0.07] hover:bg-white/15 border border-white/15 text-slate-300'
+              }">
+                <i class="fa-solid ${isReorderingEx ? 'fa-check' : 'fa-up-down'} text-[9.5px] text-geaYellow"></i>
+                <span>${isReorderingEx ? 'Listo' : 'Ordenar'}</span>
+              </button>
+            ` : ''}
+            <button type="button" onclick="window.openRoutineEditorModal('${escapeHtml(currentRoutine.id)}')" title="Editar rutina y añadir ejercicios" class="h-7 px-2.5 rounded-lg bg-white/10 hover:bg-white/15 border border-geaYellow/35 text-geaYellow font-extrabold text-[11px] flex items-center gap-1 transition active:scale-95">
+              <i class="fa-solid fa-pen text-[9.5px]"></i>
+              <span>Editar</span>
+            </button>
+          `;
+        }
+      }
+
+      if (!currentRoutine) {
         container.innerHTML = `
-          <div class="gea-card rounded-2xl p-4 text-center space-y-2">
-            <p class="text-xs text-slate-300 font-semibold">No hay ejercicios cargados todavía.</p>
+          <div class="gea-card rounded-2xl p-5 text-center space-y-3">
+            <div class="w-11 h-11 rounded-2xl bg-geaYellow/15 border border-geaYellow/35 text-geaYellow flex items-center justify-center mx-auto">
+              <i class="fa-solid fa-dumbbell text-base"></i>
+            </div>
+            <div class="space-y-1">
+              <p class="text-xs sm:text-sm font-extrabold text-white">No tienes rutinas configuradas todavía</p>
+              <p class="text-[11px] text-slate-400">Crea una rutina (ej. Empuje, Tracción o Pierna) y elige ejercicios de tu Inventario.</p>
+            </div>
+            <button type="button" onclick="window.openRoutineEditorModal()" class="px-4 py-2.5 rounded-xl bg-geaYellow text-geaNavy font-extrabold text-xs inline-flex items-center gap-1.5 active:scale-95">
+              <i class="fa-solid fa-plus text-[10px]"></i>
+              <span>Crear primera rutina</span>
+            </button>
           </div>
         `;
         return;
       }
 
-      container.innerHTML = filtered.map((ex, idx) => {
-        const logs = state.exerciseLogs
-          .filter(l => l.exerciseId === ex.id)
-          .sort((a, b) => b.date.localeCompare(a.date));
-        const isOpen = !!state.expandedExerciseLogs[ex.id];
-        const latestDateIso = ex.lastUpDate || (logs[0]?.date || '');
-        const relativeDateLabel = latestDateIso ? formatRelativeDateES(latestDateIso) : '';
-        const setsRepsText = `${ex.sets} series${ex.reps ? ` × ${escapeHtml(ex.reps)}` : ''}`;
-        const restDisplay = formatExerciseRestDisplay(ex.rest);
+      if (itemsInRoutine.length === 0) {
+        container.innerHTML = `
+          <div class="gea-card rounded-2xl p-5 text-center space-y-3">
+            <p class="text-xs sm:text-sm font-bold text-white">La rutina «${escapeHtml(currentRoutine.name)}» aún está vacía</p>
+            <p class="text-[11px] text-slate-400">Añade ejercicios desde el Inventario categorizado por grupo muscular.</p>
+            <button type="button" onclick="window.openRoutineEditorModal('${escapeHtml(currentRoutine.id)}')" class="px-4 py-2.5 rounded-xl bg-geaYellow text-geaNavy font-extrabold text-xs inline-flex items-center gap-1.5 active:scale-95">
+              <i class="fa-solid fa-plus text-[10px]"></i>
+              <span>Añadir ejercicios</span>
+            </button>
+          </div>
+        `;
+        return;
+      }
+
+      container.innerHTML = itemsInRoutine.map((item, idx) => {
+        const catEx = findCatalogExerciseById(item.catalogExerciseId) || {
+          id: item.catalogExerciseId,
+          name: 'Ejercicio no disponible',
+          muscleGroup: 'Pecho',
+          equipment: '',
+          loadMode: 'single',
+          technicalNotes: '',
+          mediaUrl: '',
+          mediaType: ''
+        };
+        const logs = getCatalogLogsSorted(catEx.id);
+        const latestLog = logs[0] || null;
+        const isOpen = !!state.expandedExerciseLogs[item.id];
+        const latestDateIso = latestLog?.date || '';
+        const relativeDateLabel = latestDateIso ? formatRelativeDateES(latestDateIso) : 'Sin marcas';
+        const stale = latestDateIso ? isExerciseMarkStale(latestDateIso) : false;
+
+        const currentWeightLabel = latestLog
+          ? formatNormalizedLoad(latestLog.weightKg, latestLog.loadMode || catEx.loadMode, latestLog.weightText)
+          : (catEx.loadMode === 'bodyweight' ? 'PC' : '—');
+        const currentRepsBadge = (latestLog && latestLog.repsDone)
+          ? ` <span class="text-[10px] font-normal opacity-85">× ${latestLog.repsDone}</span>`
+          : '';
+
+        const setsRepsText = `${item.sets} series${item.repsRange ? ` × ${escapeHtml(item.repsRange)}` : ''}`;
+        const restDisplay = formatRestSecondsDisplay(item.restSec);
+        const effectiveNote = String(item.notes || catEx.technicalNotes || '').trim();
         const isFirst = idx === 0;
-        const isLast = idx === filtered.length - 1;
+        const isLast = idx === itemsInRoutine.length - 1;
 
         return `
           <div class="gea-card rounded-2xl p-3 space-y-2.5">
+            <!-- Cabecera: Orden + Avatar anatómico + Nombre + Vídeo bajo demanda + Editar prescripción -->
             <div class="flex items-start justify-between gap-2">
               <div class="flex items-center gap-2 min-w-0 flex-1">
                 ${isReorderingEx ? `
                   <div class="flex flex-col gap-1 shrink-0">
-                    <button type="button" onclick="window.moveExerciseOrder('${ex.id}', -1)" ${isFirst ? 'disabled' : ''} aria-label="Subir ejercicio" class="w-7 h-6 rounded-lg bg-white/[0.08] hover:bg-white/15 border border-white/10 text-geaYellow disabled:opacity-25 disabled:pointer-events-none flex items-center justify-center active:scale-95">
+                    <button type="button" onclick="window.moveExerciseOrder('${item.id}', -1)" ${isFirst ? 'disabled' : ''} aria-label="Subir ejercicio" class="w-7 h-6 rounded-lg bg-white/[0.08] hover:bg-white/15 border border-white/10 text-geaYellow disabled:opacity-25 disabled:pointer-events-none flex items-center justify-center active:scale-95">
                       <i class="fa-solid fa-chevron-up text-[10px]"></i>
                     </button>
-                    <button type="button" onclick="window.moveExerciseOrder('${ex.id}', 1)" ${isLast ? 'disabled' : ''} aria-label="Bajar ejercicio" class="w-7 h-6 rounded-lg bg-white/[0.08] hover:bg-white/15 border border-white/10 text-geaYellow disabled:opacity-25 disabled:pointer-events-none flex items-center justify-center active:scale-95">
+                    <button type="button" onclick="window.moveExerciseOrder('${item.id}', 1)" ${isLast ? 'disabled' : ''} aria-label="Bajar ejercicio" class="w-7 h-6 rounded-lg bg-white/[0.08] hover:bg-white/15 border border-white/10 text-geaYellow disabled:opacity-25 disabled:pointer-events-none flex items-center justify-center active:scale-95">
                       <i class="fa-solid fa-chevron-down text-[10px]"></i>
                     </button>
                   </div>
                 ` : ''}
-                <span class="min-w-[1.75rem] h-7 px-1.5 rounded-lg bg-geaYellow/15 border border-geaYellow/35 text-geaYellow font-mono font-extrabold text-xs flex items-center justify-center shrink-0">
-                  ${escapeHtml(ex.order || String(idx + 1))}
+                <span class="min-w-[1.65rem] h-7 px-1.5 rounded-lg bg-geaYellow/15 border border-geaYellow/35 text-geaYellow font-mono font-extrabold text-xs flex items-center justify-center shrink-0">
+                  ${escapeHtml(item.orderLabel || String(idx + 1))}
                 </span>
+                ${renderMuscleAvatarHtml(catEx.muscleGroup, 'w-9 h-9', 'w-6 h-6')}
                 <div class="min-w-0 flex-1">
-                  <div class="flex flex-wrap items-center gap-1.5">
-                    <h4 class="font-bold text-[13.5px] sm:text-sm text-white leading-snug tracking-tight">${escapeHtml(ex.name)}</h4>
-                    ${state.exerciseBlockFilter === 'todos' ? `<span class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-white/10 text-slate-300">${escapeHtml(ex.blockName)}</span>` : ''}
+                  <h4 class="font-bold text-[13.5px] sm:text-sm text-white leading-snug gea-clamp-2">${escapeHtml(catEx.name)}</h4>
+                  <div class="text-[10.5px] text-slate-400 truncate mt-0.5">
+                    ${escapeHtml(catEx.muscleGroup)}${catEx.equipment ? ` · ${escapeHtml(catEx.equipment)}` : ''}
                   </div>
                 </div>
               </div>
 
-              <button type="button" onclick="window.openExerciseEditorModal('${ex.id}')" title="Editar ejercicio" aria-label="Editar ejercicio" class="w-8 h-8 rounded-xl bg-white/10 hover:bg-white/15 text-geaYellow flex items-center justify-center shrink-0 active:scale-95">
-                <i class="fa-solid fa-pen text-xs"></i>
-              </button>
-            </div>
-
-            <div class="flex items-center justify-between gap-2 px-2.5 py-2 rounded-xl bg-[#040B1A]/80 border border-white/[0.08]">
-              <div class="flex flex-wrap items-center gap-1.5 min-w-0">
-                <span class="text-xs font-mono font-semibold text-slate-200">${setsRepsText}</span>
-                ${restDisplay ? `
-                  <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-white/[0.08] border border-white/15 text-[11px] font-mono font-semibold text-slate-100">
-                    <i class="fa-solid fa-stopwatch text-geaYellow text-[10px]"></i>
-                    <span>${escapeHtml(restDisplay)}</span>
-                  </span>
+              <div class="flex items-center gap-1 shrink-0">
+                ${catEx.mediaUrl ? `
+                  <button type="button" onclick="window.openExerciseMediaModal('${escapeHtml(catEx.id)}')" title="Ver ejecución" aria-label="Ver ejecución" class="w-8 h-8 rounded-xl bg-sky-500/15 hover:bg-sky-500/25 border border-sky-400/35 text-sky-300 flex items-center justify-center active:scale-95">
+                    <i class="fa-solid fa-play text-[11px]"></i>
+                  </button>
                 ` : ''}
-              </div>
-
-              <div class="text-right shrink-0">
-                <div class="px-2.5 py-1 rounded-xl bg-[#001842] border border-geaYellow/45 font-mono font-extrabold text-xs text-geaYellow inline-block">
-                  ${escapeHtml(ex.currentWeight || '—')}
-                </div>
-                ${relativeDateLabel ? `<div title="Última marca: ${formatDateDDMMYYYY(latestDateIso)}" class="text-[10.5px] text-slate-400 mt-1">${escapeHtml(relativeDateLabel)}</div>` : ''}
+                <button type="button" onclick="window.openRoutineItemPrescriptionModal('${escapeHtml(item.id)}')" title="Editar prescripción en rutina" aria-label="Editar prescripción" class="w-8 h-8 rounded-xl bg-white/10 hover:bg-white/15 text-geaYellow flex items-center justify-center active:scale-95">
+                  <i class="fa-solid fa-pen text-xs"></i>
+                </button>
               </div>
             </div>
 
-            ${ex.notes ? `<p class="text-xs text-slate-300/90 leading-relaxed whitespace-pre-line">${escapeHtml(ex.notes)}</p>` : ''}
+            <!-- Banda fija de Prescripción + Descanso vs Marca vigente + Antigüedad -->
+            <div class="grid grid-cols-[1fr_auto] items-center gap-2 px-2.5 py-2 rounded-xl bg-[#040B1A]/85 border border-white/[0.08]">
+              <div class="min-w-0 space-y-1">
+                <div class="text-xs font-mono font-bold text-slate-100 whitespace-nowrap truncate">${setsRepsText}</div>
+                <div class="h-5 flex items-center">
+                  ${restDisplay ? `
+                    <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-white/[0.08] border border-white/15 text-[10.5px] font-mono font-semibold text-slate-200 whitespace-nowrap">
+                      <i class="fa-solid fa-stopwatch text-geaYellow text-[9.5px]"></i>
+                      <span>${escapeHtml(restDisplay)}</span>
+                    </span>
+                  ` : '<span class="text-[10.5px] text-slate-500 font-mono">Sin descanso fijo</span>'}
+                </div>
+              </div>
 
+              <div class="text-right shrink-0 space-y-1">
+                <div class="px-2.5 py-1 rounded-xl bg-[#001842] border border-geaYellow/45 font-mono font-extrabold text-xs text-geaYellow inline-block whitespace-nowrap">
+                  ${escapeHtml(currentWeightLabel)}${currentRepsBadge}
+                </div>
+                <div title="${latestDateIso ? `Última marca: ${formatDateDDMMYYYY(latestDateIso)}` : 'Sin marcas registradas'}" class="text-[10.5px] font-medium whitespace-nowrap ${
+                  stale ? 'text-geaAmber font-semibold' : 'text-slate-400'
+                }">
+                  ${stale ? '<i class="fa-solid fa-clock text-[9px] mr-0.5"></i>' : ''}${escapeHtml(relativeDateLabel)}
+                </div>
+              </div>
+            </div>
+
+            <!-- Nota técnica diferenciada visualmente -->
+            ${effectiveNote ? `
+              <div class="px-2.5 py-2 rounded-xl bg-white/[0.03] border-l-2 border-geaYellow/60 text-[11.5px] text-slate-300 leading-relaxed whitespace-pre-line">${escapeHtml(effectiveNote)}</div>
+            ` : ''}
+
+            <!-- Pie de tarjeta: Desplegable Historial (N) y botón + Nueva marca -->
             <div class="flex items-center justify-between pt-1.5 border-t border-white/10">
-              <button type="button" onclick="window.toggleExerciseHistory('${ex.id}')" class="text-[11px] font-semibold text-slate-300 hover:text-white flex items-center gap-1.5">
+              <button type="button" onclick="window.toggleExerciseHistory('${escapeHtml(item.id)}')" class="text-[11px] font-semibold text-slate-300 hover:text-white flex items-center gap-1.5 py-1">
                 <i class="fa-solid fa-clock-rotate-left text-geaYellow text-[10px]"></i>
                 <span>Historial (${logs.length})</span>
                 <i class="fa-solid fa-chevron-down text-[9px] transition-transform ${isOpen ? 'rotate-180' : ''}"></i>
               </button>
 
-              <button type="button" onclick="window.openLogWeightUpModal('${ex.id}')" class="px-3 py-1.5 rounded-xl bg-geaYellow text-geaNavy font-extrabold text-[11px] flex items-center gap-1.5 active:scale-95">
+              <button type="button" onclick="window.openLogWeightUpModal('${escapeHtml(catEx.id)}', '${escapeHtml(item.id)}')" class="px-3 py-1.5 rounded-xl bg-geaYellow text-geaNavy font-extrabold text-[11px] flex items-center gap-1.5 active:scale-95">
                 <i class="fa-solid fa-plus text-[10px]"></i>
                 <span>Nueva marca</span>
               </button>
             </div>
 
+            <!-- Desplegable de Historial sin botón de borrado directo (prevención de borrado accidental) -->
             ${isOpen ? `
-              <div class="rounded-xl bg-[#040B1A]/90 border border-white/10 p-2.5 space-y-1.5">
+              <div class="rounded-xl bg-[#040B1A]/95 border border-white/10 divide-y divide-white/[0.06] overflow-hidden">
                 ${logs.length === 0
-                  ? '<p class="text-[11px] text-slate-500 italic text-center py-1">Sin marcas registradas aún.</p>'
-                  : logs.map(lg => {
+                  ? '<p class="text-[11px] text-slate-500 italic text-center py-3 px-2">Sin marcas registradas aún.</p>'
+                  : logs.map((lg, lIdx) => {
+                      const prevLg = logs[lIdx + 1] || null;
+                      const delta = computeExerciseLogDelta(lg, prevLg);
                       const cleanNote = cleanExerciseLogNote(lg.note);
+                      const wLabel = formatNormalizedLoad(lg.weightKg, lg.loadMode || catEx.loadMode, lg.weightText);
+                      const deltaHtml = delta
+                        ? `<span class="px-1.5 py-0.5 rounded text-[10px] font-mono font-bold whitespace-nowrap ${
+                            delta.isPositive
+                              ? 'bg-geaGreen/15 text-geaGreen border border-geaGreen/30'
+                              : 'bg-geaRed/15 text-geaRed border border-geaRed/30'
+                          }">${escapeHtml(delta.text)}</span>`
+                        : '';
                       return `
-                        <div class="flex items-center justify-between gap-2 text-xs py-1 border-b border-white/5 last:border-0">
-                          <div class="flex flex-wrap items-center gap-2 min-w-0">
-                            <span class="font-mono text-[11px] text-slate-300">${formatDateDDMMYYYY(lg.date)}</span>
-                            <span class="font-mono font-bold text-geaYellow">${escapeHtml(lg.weightText)}</span>
-                            ${cleanNote ? `<span class="text-[10px] text-slate-400">· ${escapeHtml(cleanNote)}</span>` : ''}
+                        <button type="button" onclick="window.openEditExerciseLogModal('${escapeHtml(lg.id)}')" class="w-full px-2.5 py-2 flex items-center justify-between gap-2 text-left hover:bg-white/[0.04] active:bg-white/[0.06] transition">
+                          <div class="min-w-0 flex-1">
+                            <div class="flex flex-wrap items-center gap-1.5 text-xs">
+                              <span class="font-mono text-[11px] text-slate-400 whitespace-nowrap">${formatDateDDMMYYYY(lg.date)}</span>
+                              <span class="font-mono font-extrabold text-geaYellow whitespace-nowrap">${escapeHtml(wLabel)}</span>
+                              ${lg.repsDone ? `<span class="text-[11px] font-mono text-slate-200 whitespace-nowrap">× ${lg.repsDone} reps</span>` : ''}
+                              ${deltaHtml}
+                            </div>
+                            ${cleanNote ? `<div class="text-[10.5px] text-slate-400 truncate mt-0.5">${escapeHtml(cleanNote)}</div>` : ''}
                           </div>
-                          <div class="flex items-center gap-1 shrink-0">
-                            <button onclick="window.openEditExerciseLogModal('${lg.id}')" aria-label="Editar marca" class="w-7 h-7 rounded-lg bg-white/10 text-geaYellow hover:bg-white/15 flex items-center justify-center active:scale-90">
-                              <i class="fa-solid fa-pen text-[10px]"></i>
-                            </button>
-                            <button onclick="window.deleteExerciseLog('${lg.id}')" aria-label="Eliminar marca" class="w-7 h-7 rounded-lg bg-geaRed/15 text-geaRed hover:bg-geaRed/25 flex items-center justify-center active:scale-90">
-                              <i class="fa-solid fa-trash-can text-[10px]"></i>
-                            </button>
-                          </div>
-                        </div>
+                          <span class="w-7 h-7 rounded-lg bg-white/[0.07] text-geaYellow flex items-center justify-center shrink-0">
+                            <i class="fa-solid fa-pen text-[10px]"></i>
+                          </span>
+                        </button>
                       `;
                     }).join('')}
               </div>
@@ -13362,148 +14158,253 @@
       }).join('');
     }
 
-    window.moveExerciseOrder = function(exId, delta) {
-      const visibleList = state.exercises.filter(ex =>
-        state.exerciseBlockFilter === 'todos' || ex.blockCode === state.exerciseBlockFilter
-      );
-      const visIdx = visibleList.findIndex(x => x.id === exId);
+    window.moveExerciseOrder = function(routineItemId, delta) {
+      const currentRoutine = state.routines.find(r => r.id === state.activeRoutineId);
+      if (!currentRoutine) return;
+      const visibleList = state.routineItems
+        .filter(it => it.routineId === currentRoutine.id)
+        .sort((a, b) => (Number(a.position) || 0) - (Number(b.position) || 0));
+
+      const visIdx = visibleList.findIndex(x => x.id === routineItemId);
       const targetVisIdx = visIdx + delta;
       if (visIdx < 0 || targetVisIdx < 0 || targetVisIdx >= visibleList.length) return;
 
-      const movingEx = visibleList[visIdx];
-      const neighborEx = visibleList[targetVisIdx];
-      const idxA = state.exercises.findIndex(x => x.id === movingEx.id);
-      const idxB = state.exercises.findIndex(x => x.id === neighborEx.id);
-      if (idxA < 0 || idxB < 0) return;
+      const copy = [...visibleList];
+      const [moved] = copy.splice(visIdx, 1);
+      copy.splice(targetVisIdx, 0, moved);
 
-      const copy = [...state.exercises];
-      copy[idxA] = neighborEx;
-      copy[idxB] = movingEx;
-
-      if (movingEx.blockCode === neighborEx.blockCode) {
-        const blockItems = copy.filter(x => x.blockCode === movingEx.blockCode);
-        const allNumericOrBlank = blockItems.every(it => /^\d*$/.test(String(it.order || '').trim()));
+      const allNumericOrBlank = copy.every(it => /^\d*$/.test(String(it.orderLabel || '').trim()));
+      copy.forEach((it, i) => {
+        it.position = i;
         if (allNumericOrBlank) {
-          blockItems.forEach((it, i) => {
-            it.order = String(i + 1);
-          });
-        } else {
-          const ordA = String(movingEx.order || '').trim();
-          const ordB = String(neighborEx.order || '').trim();
-          movingEx.order = ordB || ordA;
-          neighborEx.order = ordA || ordB;
+          it.orderLabel = String(i + 1);
         }
-      }
+      });
 
-      state.exercises = copy.map((x, i) => ({ ...x, position: i + 1 }));
+      const otherItems = state.routineItems.filter(it => it.routineId !== currentRoutine.id);
+      state.routineItems = [...otherItems, ...copy];
       scheduleSave('training');
       renderExercisesList();
-      const posLabel = movingEx.order ? `#${movingEx.order}` : `posición ${targetVisIdx + 1}`;
-      showToast(`«${movingEx.name}» movido a ${posLabel}`);
+      const catEx = findCatalogExerciseById(moved.catalogExerciseId);
+      showToast(`«${catEx?.name || 'Ejercicio'}» movido a posición ${targetVisIdx + 1}`);
     };
 
-    function syncExerciseLatestFromLogs(exerciseId) {
-      const ex = state.exercises.find(x => x.id === exerciseId);
-      if (!ex) return;
-      const logs = state.exerciseLogs
-        .filter(x => x.exerciseId === exerciseId)
-        .sort((a, b) => b.date.localeCompare(a.date));
-      if (logs.length > 0) {
-        ex.currentWeight = logs[0].weightText;
-        ex.lastUpDate = logs[0].date;
-      } else {
-        ex.lastUpDate = '';
-      }
-    }
+    // ---------------------------------------------------------
+    // MODAL: VER EJECUCIÓN (VÍDEO MP4 / GIF BAJO DEMANDA)
+    // ---------------------------------------------------------
 
-    // Modal Nueva marca
-    window.openLogWeightUpModal = function(exId) {
-      const ex = state.exercises.find(x => x.id === exId);
-      if (!ex) return;
+    window.openExerciseMediaModal = function(catalogId) {
+      const catEx = findCatalogExerciseById(catalogId);
+      if (!catEx || !catEx.mediaUrl) return;
+      const isVideo = catEx.mediaType === 'video' || /\.(mp4|webm|mov)(?:\?|$)/i.test(catEx.mediaUrl);
 
       window.openModal(
-        `<i class="fa-solid fa-dumbbell text-geaYellow mr-1.5"></i>Nueva marca · <span class="text-geaYellow">${escapeHtml(ex.name)}</span>`,
+        `<span class="inline-flex items-center gap-1.5"><i class="fa-solid fa-play-circle text-geaYellow"></i><span class="truncate">${escapeHtml(catEx.name)}</span></span>`,
         `
         <div class="space-y-3">
-          <div class="p-2.5 rounded-xl bg-[#040B1A] border border-white/10 text-xs flex justify-between">
-            <span class="text-slate-400">Marca actual registrada:</span>
-            <span class="font-mono font-bold text-white">${escapeHtml(ex.currentWeight)}</span>
+          <div class="flex items-center gap-2.5">
+            ${renderMuscleAvatarHtml(catEx.muscleGroup, 'w-10 h-10', 'w-7 h-7')}
+            <div class="min-w-0">
+              <div class="text-xs font-extrabold text-white">${escapeHtml(catEx.muscleGroup)}</div>
+              <div class="text-[11px] text-slate-400">${escapeHtml(catEx.equipment || 'Equipamiento')} · ${escapeHtml(catEx.defaultSets)} × ${escapeHtml(catEx.defaultReps)}</div>
+            </div>
           </div>
+
+          <div class="rounded-2xl bg-[#040B1A] border border-white/15 overflow-hidden flex items-center justify-center min-h-[210px]">
+            ${isVideo
+              ? `<video src="${escapeHtml(catEx.mediaUrl)}" autoplay loop muted playsinline controls class="w-full max-h-[55dvh] object-contain bg-black"></video>`
+              : `<img src="${escapeHtml(catEx.mediaUrl)}" alt="${escapeHtml(catEx.name)}" class="w-full max-h-[55dvh] object-contain" />`
+            }
+          </div>
+
+          ${catEx.technicalNotes ? `
+            <div class="p-3 rounded-2xl bg-[#040B1A]/90 border-l-2 border-geaYellow text-xs text-slate-200 leading-relaxed whitespace-pre-line">
+              <div class="text-[10px] uppercase tracking-wider font-extrabold text-geaYellow mb-1">Claves de ejecución</div>
+              ${escapeHtml(catEx.technicalNotes)}
+            </div>
+          ` : ''}
+        </div>
+        `
+      );
+    };
+
+    // ---------------------------------------------------------
+    // MODAL: REGISTRAR NUEVA MARCA & EDITAR MARCA HISTÓRICA
+    // ---------------------------------------------------------
+
+    window.openLogWeightUpModal = function(catalogId, routineItemId = null) {
+      const catEx = findCatalogExerciseById(catalogId);
+      if (!catEx) return;
+      const logs = getCatalogLogsSorted(catalogId);
+      const latestLog = logs[0] || null;
+      const mode = latestLog?.loadMode || catEx.loadMode || 'single';
+      const prefillWeight = (latestLog && latestLog.weightKg !== null && latestLog.weightKg !== undefined)
+        ? formatNormalizedDecimal(latestLog.weightKg)
+        : (mode === 'bodyweight' ? '0' : '');
+      const prefillReps = (latestLog && latestLog.repsDone) ? latestLog.repsDone : '';
+      const currentBadge = latestLog
+        ? formatNormalizedLoad(latestLog.weightKg, mode, latestLog.weightText)
+        : (mode === 'bodyweight' ? 'PC' : 'Sin marca previa');
+
+      const weightLabel = mode === 'each_hand'
+        ? 'Peso por mancuerna (kg)'
+        : mode === 'bodyweight'
+        ? 'Lastre añadido (kg)'
+        : 'Peso total (kg)';
+
+      window.openModal(
+        `<i class="fa-solid fa-dumbbell text-geaYellow mr-1.5"></i>Nueva marca · <span class="text-geaYellow">${escapeHtml(catEx.name)}</span>`,
+        `
+        <div class="space-y-3">
+          <div class="p-2.5 rounded-xl bg-[#040B1A] border border-white/10 text-xs flex items-center justify-between gap-2">
+            <span class="text-slate-400">Marca vigente:</span>
+            <span class="font-mono font-extrabold text-geaYellow">${escapeHtml(currentBadge)}${latestLog?.repsDone ? ` × ${latestLog.repsDone} reps` : ''}</span>
+          </div>
+
+          <div class="grid grid-cols-2 gap-2.5">
+            <div class="min-w-0">
+              <label for="upWeightInput" class="text-xs text-slate-300 block mb-1 truncate">${weightLabel}</label>
+              <input id="upWeightInput" type="number" inputmode="decimal" step="0.25" min="0" value="${escapeHtml(prefillWeight)}" placeholder="${mode === 'bodyweight' ? '0' : '22.5'}" class="w-full h-10 px-3 rounded-xl bg-[#040B1A] border border-geaYellow text-sm font-mono font-bold text-white text-center focus:outline-none" />
+            </div>
+            <div class="min-w-0">
+              <label for="upRepsInput" class="text-xs text-slate-300 block mb-1 truncate">Reps logradas (opc.)</label>
+              <input id="upRepsInput" type="number" inputmode="numeric" step="1" min="1" max="200" value="${escapeHtml(String(prefillReps))}" placeholder="Ej. 10" class="w-full h-10 px-3 rounded-xl bg-[#040B1A] border border-white/15 text-sm font-mono text-white text-center focus:border-geaYellow focus:outline-none" />
+            </div>
+          </div>
+
           <div class="grid grid-cols-2 gap-2.5">
             <div class="min-w-0 overflow-hidden">
-              <label class="text-xs text-slate-300 block mb-1">Nuevo Peso / Marca</label>
-              <input id="upWeightInput" type="text" value="${escapeHtml(ex.currentWeight)}" placeholder="Ej. 24 kg (c. m.)" class="w-full min-w-0 max-w-full h-10 px-2.5 rounded-xl bg-[#040B1A] border border-geaYellow text-xs font-mono text-white focus:outline-none" />
-            </div>
-            <div class="min-w-0 overflow-hidden">
-              <label class="text-xs text-slate-300 block mb-1">Fecha de la marca</label>
+              <label for="upDateInput" class="text-xs text-slate-300 block mb-1">Fecha de la marca</label>
               <input id="upDateInput" type="date" value="${getLocalISODate()}" class="gea-date-input px-2.5 rounded-xl bg-[#040B1A] border border-white/15 text-xs font-mono text-white focus:border-geaYellow focus:outline-none" />
             </div>
+            <div class="min-w-0">
+              <label for="upModeSelect" class="text-xs text-slate-300 block mb-1">Modalidad carga</label>
+              <select id="upModeSelect" class="w-full h-10 px-2.5 rounded-xl bg-[#040B1A] border border-white/15 text-xs text-white focus:border-geaYellow focus:outline-none">
+                <option value="single" ${mode === 'single' ? 'selected' : ''}>Total (kg)</option>
+                <option value="each_hand" ${mode === 'each_hand' ? 'selected' : ''}>2 × Mancuerna</option>
+                <option value="bodyweight" ${mode === 'bodyweight' ? 'selected' : ''}>PC / Lastre</option>
+              </select>
+            </div>
           </div>
+
           <div>
-            <label class="text-xs text-slate-300 block mb-1">Nota breve (opcional)</label>
-            <input id="upNoteInput" type="text" placeholder="Ej. 3x10 limpias / ajuste técnico" class="w-full h-10 px-3 rounded-xl bg-[#040B1A] border border-white/15 text-xs text-white focus:border-geaYellow focus:outline-none" />
+            <label for="upNoteInput" class="text-xs text-slate-300 block mb-1">Nota breve (opcional)</label>
+            <input id="upNoteInput" type="text" placeholder="Ej. Subida limpia / 1 rep en recámara" class="w-full h-10 px-3 rounded-xl bg-[#040B1A] border border-white/15 text-xs text-white focus:border-geaYellow focus:outline-none" />
           </div>
-          <button onclick="window.saveWeightUp('${ex.id}')" class="w-full py-2.5 rounded-xl bg-geaYellow text-geaNavy font-extrabold text-xs flex items-center justify-center gap-1.5 active:scale-[0.99]">
+
+          <button type="button" onclick="window.saveWeightUp('${escapeHtml(catEx.id)}', '${escapeHtml(routineItemId || '')}')" class="w-full py-2.5 rounded-xl bg-geaYellow text-geaNavy font-extrabold text-xs sm:text-sm flex items-center justify-center gap-1.5 active:scale-[0.99]">
             <i class="fa-solid fa-floppy-disk"></i>
-            <span>Guardar</span>
+            <span>Guardar marca</span>
           </button>
         </div>
         `
       );
     };
 
-    window.saveWeightUp = function(exId) {
-      const ex = state.exercises.find(x => x.id === exId);
-      if (!ex) return;
-      const weightText = (document.getElementById('upWeightInput')?.value || '').trim();
+    window.saveWeightUp = function(catalogId, routineItemId = '') {
+      const catEx = findCatalogExerciseById(catalogId);
+      if (!catEx) return;
+      const mode = document.getElementById('upModeSelect')?.value || catEx.loadMode || 'single';
+      const rawW = (document.getElementById('upWeightInput')?.value ?? '').trim();
+      const rawReps = (document.getElementById('upRepsInput')?.value ?? '').trim();
       const date = document.getElementById('upDateInput')?.value || getLocalISODate();
       const note = cleanExerciseLogNote(document.getElementById('upNoteInput')?.value || '');
-      if (!weightText) return;
+
+      let weightKg = null;
+      if (rawW === '' && mode === 'bodyweight') {
+        weightKg = 0;
+      } else if (rawW !== '') {
+        const num = Number(rawW.replace(',', '.'));
+        if (!Number.isFinite(num) || num < 0) {
+          showToast('Introduce un peso numérico válido', 'error');
+          return;
+        }
+        weightKg = Math.round(num * 100) / 100;
+      } else {
+        showToast('Introduce el peso movido', 'error');
+        return;
+      }
+
+      const repsDone = rawReps !== '' ? Math.max(1, Math.round(Number(rawReps))) : null;
+      const weightText = formatNormalizedLoad(weightKg, mode);
 
       state.exerciseLogs.unshift({
         id: 'el_' + Date.now(),
-        exerciseId: ex.id,
+        exerciseId: null,
+        catalogExerciseId: catEx.id,
         date,
+        weightKg,
+        loadMode: mode,
         weightText,
+        repsDone: Number.isFinite(repsDone) ? repsDone : null,
         note
       });
-      syncExerciseLatestFromLogs(ex.id);
-      state.expandedExerciseLogs[ex.id] = true;
+
+      if (routineItemId) {
+        state.expandedExerciseLogs[routineItemId] = true;
+      }
 
       window.closeModal();
       scheduleSave('training');
       renderExercisesList();
-      showToast(`Marca en ${ex.name} (${weightText}) guardada`);
+      showToast(`Marca en ${catEx.name} (${weightText}) guardada`);
     };
 
-    // Modal Editar registro individual del Historial de un ejercicio
     window.openEditExerciseLogModal = function(logId) {
       const lg = state.exerciseLogs.find(x => x.id === logId);
       if (!lg) return;
-      const ex = state.exercises.find(x => x.id === lg.exerciseId);
+      const catEx = lg.catalogExerciseId ? findCatalogExerciseById(lg.catalogExerciseId) : null;
+      const mode = lg.loadMode || catEx?.loadMode || 'single';
+      const wVal = (lg.weightKg !== null && lg.weightKg !== undefined)
+        ? formatNormalizedDecimal(lg.weightKg)
+        : (mode === 'bodyweight' ? '0' : '');
+      const repsVal = lg.repsDone ? String(lg.repsDone) : '';
 
       window.openModal(
-        `Editar Historial${ex ? ` · <span class="text-geaYellow">${escapeHtml(ex.name)}</span>` : ''}`,
+        `Editar Marca${catEx ? ` · <span class="text-geaYellow">${escapeHtml(catEx.name)}</span>` : ''}`,
         `
         <div class="space-y-3">
           <div class="grid grid-cols-2 gap-2.5">
-            <div class="min-w-0 overflow-hidden">
-              <label class="text-xs text-slate-300 block mb-1">Peso / Marca</label>
-              <input id="editExLogWeight" type="text" value="${escapeHtml(lg.weightText)}" placeholder="Ej. 22,5 kg" class="w-full min-w-0 max-w-full h-10 px-2.5 rounded-xl bg-[#040B1A] border border-geaYellow text-xs font-mono text-white focus:outline-none" />
+            <div class="min-w-0">
+              <label for="editExLogWeight" class="text-xs text-slate-300 block mb-1">Peso (kg)</label>
+              <input id="editExLogWeight" type="number" inputmode="decimal" step="0.25" min="0" value="${escapeHtml(wVal)}" class="w-full h-10 px-3 rounded-xl bg-[#040B1A] border border-geaYellow text-sm font-mono font-bold text-white text-center focus:outline-none" />
             </div>
+            <div class="min-w-0">
+              <label for="editExLogReps" class="text-xs text-slate-300 block mb-1">Reps logradas (opc.)</label>
+              <input id="editExLogReps" type="number" inputmode="numeric" step="1" min="1" max="200" value="${escapeHtml(repsVal)}" placeholder="Ej. 10" class="w-full h-10 px-3 rounded-xl bg-[#040B1A] border border-white/15 text-sm font-mono text-white text-center focus:border-geaYellow focus:outline-none" />
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 gap-2.5">
             <div class="min-w-0 overflow-hidden">
-              <label class="text-xs text-slate-300 block mb-1">Fecha</label>
+              <label for="editExLogDate" class="text-xs text-slate-300 block mb-1">Fecha</label>
               <input id="editExLogDate" type="date" value="${lg.date}" class="gea-date-input px-2.5 rounded-xl bg-[#040B1A] border border-white/15 text-xs font-mono text-white focus:border-geaYellow focus:outline-none" />
             </div>
+            <div class="min-w-0">
+              <label for="editExLogMode" class="text-xs text-slate-300 block mb-1">Modalidad carga</label>
+              <select id="editExLogMode" class="w-full h-10 px-2.5 rounded-xl bg-[#040B1A] border border-white/15 text-xs text-white focus:border-geaYellow focus:outline-none">
+                <option value="single" ${mode === 'single' ? 'selected' : ''}>Total (kg)</option>
+                <option value="each_hand" ${mode === 'each_hand' ? 'selected' : ''}>2 × Mancuerna</option>
+                <option value="bodyweight" ${mode === 'bodyweight' ? 'selected' : ''}>PC / Lastre</option>
+              </select>
+            </div>
           </div>
+
           <div>
-            <label class="text-xs text-slate-300 block mb-1">Nota breve (opcional)</label>
-            <input id="editExLogNote" type="text" value="${escapeHtml(cleanExerciseLogNote(lg.note))}" placeholder="Ej. 3x10 limpias" class="w-full h-10 px-3 rounded-xl bg-[#040B1A] border border-white/15 text-xs text-white focus:border-geaYellow focus:outline-none" />
+            <label for="editExLogNote" class="text-xs text-slate-300 block mb-1">Nota breve (opcional)</label>
+            <input id="editExLogNote" type="text" value="${escapeHtml(cleanExerciseLogNote(lg.note))}" placeholder="Ej. Serie limpia" class="w-full h-10 px-3 rounded-xl bg-[#040B1A] border border-white/15 text-xs text-white focus:border-geaYellow focus:outline-none" />
           </div>
-          <button type="button" onclick="window.saveEditedExerciseLog('${lg.id}')" class="w-full py-2.5 rounded-xl bg-geaYellow text-geaNavy font-extrabold text-xs flex items-center justify-center gap-1.5 active:scale-[0.99]">
-            <i class="fa-solid fa-floppy-disk"></i>
-            <span>Guardar Cambios</span>
-          </button>
+
+          <div class="flex gap-2 pt-0.5">
+            <button type="button" onclick="window.saveEditedExerciseLog('${escapeHtml(lg.id)}')" class="flex-1 py-2.5 rounded-xl bg-geaYellow text-geaNavy font-extrabold text-xs flex items-center justify-center gap-1.5 active:scale-[0.99]">
+              <i class="fa-solid fa-floppy-disk"></i>
+              <span>Guardar cambios</span>
+            </button>
+            <button type="button" onclick="window.deleteExerciseLog('${escapeHtml(lg.id)}', true)" class="px-4 py-2.5 rounded-xl bg-geaRed/20 hover:bg-geaRed/30 text-geaRed font-bold text-xs flex items-center justify-center gap-1.5 active:scale-95">
+              <i class="fa-solid fa-trash-can text-[11px]"></i>
+              <span>Eliminar</span>
+            </button>
+          </div>
         </div>
         `
       );
@@ -13512,39 +14413,62 @@
     window.saveEditedExerciseLog = function(logId) {
       const idx = state.exerciseLogs.findIndex(x => x.id === logId);
       if (idx < 0) return;
-      const weightText = (document.getElementById('editExLogWeight')?.value || '').trim();
+      const mode = document.getElementById('editExLogMode')?.value || 'single';
+      const rawW = (document.getElementById('editExLogWeight')?.value ?? '').trim();
+      const rawReps = (document.getElementById('editExLogReps')?.value ?? '').trim();
       const date = document.getElementById('editExLogDate')?.value || getLocalISODate();
       const note = cleanExerciseLogNote(document.getElementById('editExLogNote')?.value || '');
-      if (!weightText || !date) {
-        showToast('Indica peso y fecha válidos', 'error');
+
+      let weightKg = null;
+      if (rawW === '' && mode === 'bodyweight') {
+        weightKg = 0;
+      } else if (rawW !== '') {
+        const num = Number(rawW.replace(',', '.'));
+        if (!Number.isFinite(num) || num < 0) {
+          showToast('Indica un peso válido', 'error');
+          return;
+        }
+        weightKg = Math.round(num * 100) / 100;
+      } else {
+        showToast('Indica un peso válido', 'error');
+        return;
+      }
+      if (!date) {
+        showToast('Indica una fecha válida', 'error');
         return;
       }
 
-      const exerciseId = state.exerciseLogs[idx].exerciseId;
+      const repsDone = rawReps !== '' ? Math.max(1, Math.round(Number(rawReps))) : null;
+      const weightText = formatNormalizedLoad(weightKg, mode);
+
       state.exerciseLogs[idx] = {
         ...state.exerciseLogs[idx],
+        weightKg,
+        loadMode: mode,
         weightText,
+        repsDone: Number.isFinite(repsDone) ? repsDone : null,
         date,
         note
       };
-      syncExerciseLatestFromLogs(exerciseId);
 
       window.closeModal();
       scheduleSave('training');
       renderExercisesList();
-      showToast('Historial de entrenamiento actualizado');
+      showToast('Marca actualizada');
     };
 
-    window.deleteExerciseLog = function(logId) {
+    window.deleteExerciseLog = function(logId, fromModal = false) {
       const lg = state.exerciseLogs.find(x => x.id === logId);
       if (!lg) return;
-      const ex = state.exercises.find(x => x.id === lg.exerciseId);
+      const catEx = lg.catalogExerciseId ? findCatalogExerciseById(lg.catalogExerciseId) : null;
+      const wLabel = formatNormalizedLoad(lg.weightKg, lg.loadMode || catEx?.loadMode, lg.weightText);
+
       window.askConfirm(
         'Eliminar marca',
-        `¿Seguro que quieres eliminar la marca «${lg.weightText}» (${formatDateDDMMYYYY(lg.date)})${ex ? ` en ${ex.name}` : ''}?`,
+        `¿Seguro que quieres eliminar la marca «${wLabel}» (${formatDateDDMMYYYY(lg.date)})${catEx ? ` en ${catEx.name}` : ''}?`,
         () => {
           state.exerciseLogs = state.exerciseLogs.filter(x => x.id !== logId);
-          syncExerciseLatestFromLogs(lg.exerciseId);
+          if (fromModal) window.closeModal();
           scheduleSave('training');
           renderExercisesList();
           showToast('Marca eliminada');
@@ -13552,146 +14476,1212 @@
       );
     };
 
-    window.openExerciseEditorModal = function(exId = null) {
-      const existing = exId ? state.exercises.find(x => x.id === exId) : null;
-      const distinctBlocks = getDistinctExerciseBlocks();
-      const activeBlockObj = distinctBlocks.find(b => b.code === state.exerciseBlockFilter);
-      const defaultBlockLabel = activeBlockObj ? activeBlockObj.label : (distinctBlocks[0]?.label || 'Empuje');
+    // ---------------------------------------------------------
+    // MODAL: EDITAR PRESCRIPCIÓN DE UN EJERCICIO EN LA RUTINA
+    // ---------------------------------------------------------
 
-      const ex = existing || {
-        id: '',
-        blockCode: toExerciseBlockCode(defaultBlockLabel),
-        blockName: defaultBlockLabel,
-        order: String(
-          state.exercises.filter(x => x.blockCode === toExerciseBlockCode(defaultBlockLabel)).length + 1
-        ),
-        name: '',
-        currentWeight: '20 kg',
-        sets: 3,
-        reps: '8-12',
-        rest: '90s',
-        notes: ''
-      };
-
-      const blockSuggestions = distinctBlocks
-        .map(b => `<option value="${escapeHtml(b.label)}"></option>`)
-        .join('');
+    window.openRoutineItemPrescriptionModal = function(routineItemId) {
+      const item = state.routineItems.find(x => x.id === routineItemId);
+      if (!item) return;
+      const catEx = findCatalogExerciseById(item.catalogExerciseId);
+      const restDisplay = formatRestSecondsDisplay(item.restSec) || '90s';
 
       window.openModal(
-        existing ? `Editar · <span class="text-geaYellow">${escapeHtml(ex.name)}</span>` : 'Nuevo Ejercicio',
+        `Prescripción · <span class="text-geaYellow">${escapeHtml(catEx?.name || 'Ejercicio')}</span>`,
         `
         <div class="space-y-3">
-          <div class="grid grid-cols-3 gap-2">
-            <div class="col-span-2 min-w-0">
-              <label for="exEditBlock" class="text-xs text-slate-300 block mb-1">Bloque (sirve para agrupar)</label>
-              <input id="exEditBlock" type="text" list="exBlocksDatalist" value="${escapeHtml(ex.blockName)}" placeholder="Ej. Empuje, Dolor de Espalda..." class="w-full h-10 px-3 rounded-xl bg-[#040B1A] border border-white/15 text-xs text-white focus:border-geaYellow focus:outline-none" />
-              <datalist id="exBlocksDatalist">${blockSuggestions}</datalist>
-            </div>
-            <div class="min-w-0">
-              <label class="text-xs text-slate-300 block mb-1">Orden</label>
-              <input id="exEditOrder" type="text" value="${escapeHtml(ex.order)}" placeholder="1, 6A..." class="w-full h-10 px-3 rounded-xl bg-[#040B1A] border border-white/15 text-xs font-mono text-geaYellow focus:border-geaYellow focus:outline-none" />
-            </div>
-          </div>
-          <div>
-            <label class="text-xs text-slate-300 block mb-1">Nombre del Ejercicio</label>
-            <input id="exEditName" type="text" value="${escapeHtml(ex.name)}" placeholder="Ej. Press Inclinado Mancuernas" class="w-full h-10 px-3 rounded-xl bg-[#040B1A] border border-white/15 text-xs text-white focus:border-geaYellow focus:outline-none" />
-          </div>
           <div class="grid grid-cols-4 gap-2">
-            <div class="col-span-2">
-              <label class="text-xs text-slate-300 block mb-1">Peso Actual</label>
-              <input id="exEditWeight" type="text" value="${escapeHtml(ex.currentWeight)}" class="w-full h-10 px-3 rounded-xl bg-[#040B1A] border border-geaYellow/40 text-xs font-mono text-geaYellow focus:outline-none" />
+            <div>
+              <label for="riEditOrder" class="text-[11px] text-slate-300 block mb-1">Orden</label>
+              <input id="riEditOrder" type="text" value="${escapeHtml(item.orderLabel)}" placeholder="1, 4A..." class="w-full h-10 px-2.5 rounded-xl bg-[#040B1A] border border-white/15 text-xs font-mono text-geaYellow text-center focus:border-geaYellow focus:outline-none" />
             </div>
             <div>
-              <label class="text-xs text-slate-300 block mb-1">Series</label>
-              <input id="exEditSets" type="number" value="${ex.sets}" class="w-full h-10 px-2.5 rounded-xl bg-[#040B1A] border border-white/15 text-xs font-mono text-white focus:border-geaYellow focus:outline-none" />
+              <label for="riEditSets" class="text-[11px] text-slate-300 block mb-1">Series</label>
+              <input id="riEditSets" type="number" min="1" max="20" value="${item.sets}" class="w-full h-10 px-2.5 rounded-xl bg-[#040B1A] border border-white/15 text-xs font-mono text-white text-center focus:border-geaYellow focus:outline-none" />
             </div>
             <div>
-              <label class="text-xs text-slate-300 block mb-1">Descanso</label>
-              <input id="exEditRest" type="text" value="${escapeHtml(ex.rest)}" class="w-full h-10 px-2.5 rounded-xl bg-[#040B1A] border border-white/15 text-xs font-mono text-white focus:border-geaYellow focus:outline-none" />
+              <label for="riEditReps" class="text-[11px] text-slate-300 block mb-1">Reps</label>
+              <input id="riEditReps" type="text" value="${escapeHtml(item.repsRange)}" placeholder="8-12" class="w-full h-10 px-2.5 rounded-xl bg-[#040B1A] border border-white/15 text-xs font-mono text-white text-center focus:border-geaYellow focus:outline-none" />
+            </div>
+            <div>
+              <label for="riEditRest" class="text-[11px] text-slate-300 block mb-1">Descanso</label>
+              <input id="riEditRest" type="text" value="${escapeHtml(restDisplay)}" placeholder="90s / 2 min" class="w-full h-10 px-2 rounded-xl bg-[#040B1A] border border-white/15 text-xs font-mono text-white text-center focus:border-geaYellow focus:outline-none" />
             </div>
           </div>
+
           <div>
-            <label class="text-xs text-slate-300 block mb-1">Repeticiones objetivo</label>
-            <input id="exEditReps" type="text" value="${escapeHtml(ex.reps)}" placeholder="8-12 / Al fallo (opcional)" class="w-full h-10 px-3 rounded-xl bg-[#040B1A] border border-white/15 text-xs font-mono text-white focus:border-geaYellow focus:outline-none" />
+            <label for="riEditNotes" class="text-xs text-slate-300 block mb-1">Nota técnica en esta rutina</label>
+            <textarea id="riEditNotes" rows="3" placeholder="Indicación específica para esta sesión..." class="w-full p-3 rounded-xl bg-[#040B1A] border border-white/15 text-xs text-white leading-relaxed focus:border-geaYellow focus:outline-none">${escapeHtml(item.notes || catEx?.technicalNotes || '')}</textarea>
           </div>
-          <div>
-            <label class="text-xs text-slate-300 block mb-1">Notas técnicas</label>
-            <textarea id="exEditNotes" rows="2" placeholder="Tempo, pausas, ajustes posturales..." class="w-full p-3 rounded-xl bg-[#040B1A] border border-white/15 text-xs text-white focus:border-geaYellow focus:outline-none">${escapeHtml(ex.notes)}</textarea>
-          </div>
-          <div class="flex gap-2">
-            <button onclick="window.saveExerciseFromModal('${existing ? existing.id : ''}')" class="flex-1 py-2.5 rounded-xl bg-geaYellow text-geaNavy font-extrabold text-xs flex items-center justify-center gap-1.5 active:scale-[0.99]">
+
+          ${catEx ? `
+            <button type="button" onclick="window.openCatalogExerciseEditorModal('${escapeHtml(catEx.id)}')" class="w-full py-2 px-3 rounded-xl bg-white/[0.05] hover:bg-white/10 border border-white/10 text-[11px] font-bold text-slate-300 flex items-center justify-between">
+              <span>Editar ficha maestra en Inventario (grupo muscular / vídeo)</span>
+              <i class="fa-solid fa-arrow-up-right-from-square text-[10px] text-geaYellow"></i>
+            </button>
+          ` : ''}
+
+          <div class="flex gap-2 pt-0.5">
+            <button type="button" onclick="window.saveRoutineItemPrescription('${escapeHtml(item.id)}')" class="flex-1 py-2.5 rounded-xl bg-geaYellow text-geaNavy font-extrabold text-xs flex items-center justify-center gap-1.5 active:scale-[0.99]">
               <i class="fa-solid fa-floppy-disk"></i>
               <span>Guardar</span>
             </button>
-            ${existing ? `<button onclick="window.deleteExercise('${existing.id}', true)" class="px-4 py-2.5 rounded-xl bg-geaRed/20 text-geaRed font-bold text-xs flex items-center justify-center gap-1.5 active:scale-95"><i class="fa-solid fa-trash-can text-[11px]"></i><span>Eliminar</span></button>` : ''}
+            <button type="button" onclick="window.removeRoutineItemFromActive('${escapeHtml(item.id)}')" class="px-4 py-2.5 rounded-xl bg-geaRed/20 hover:bg-geaRed/30 text-geaRed font-bold text-xs flex items-center justify-center gap-1.5 active:scale-95">
+              <i class="fa-solid fa-trash-can text-[11px]"></i>
+              <span>Quitar</span>
+            </button>
           </div>
         </div>
         `
       );
     };
 
-    window.saveExerciseFromModal = function(existingId) {
-      const name = (document.getElementById('exEditName')?.value || '').trim();
-      const rawBlock = (document.getElementById('exEditBlock')?.value || '').trim();
-      if (!name) {
-        showToast('Indica el nombre del ejercicio', 'error');
-        return;
-      }
-      if (!rawBlock) {
-        showToast('Indica el nombre del bloque', 'error');
-        return;
-      }
+    window.saveRoutineItemPrescription = function(routineItemId) {
+      const idx = state.routineItems.findIndex(x => x.id === routineItemId);
+      if (idx < 0) return;
+      const orderLabel = (document.getElementById('riEditOrder')?.value || '').trim();
+      const sets = Math.max(1, Math.min(25, round0(document.getElementById('riEditSets')?.value || 3)));
+      const repsRange = (document.getElementById('riEditReps')?.value || '').trim();
+      const restSec = parseRestToSeconds(document.getElementById('riEditRest')?.value, 90);
+      const notes = (document.getElementById('riEditNotes')?.value || '').trim();
 
-      // Si ya existe un bloque con el mismo código normalizado, reutilizamos su etiqueta consistente o la nueva escrita
-      const blockCode = toExerciseBlockCode(rawBlock);
-      const blockName = rawBlock;
-
-      const obj = {
-        id: existingId || ('ex_' + Date.now()),
-        blockCode,
-        blockName,
-        position: existingId
-          ? (state.exercises.find(x => x.id === existingId)?.position || state.exercises.length + 1)
-          : state.exercises.length + 1,
-        order: (document.getElementById('exEditOrder')?.value || '').trim(),
-        name,
-        currentWeight: (document.getElementById('exEditWeight')?.value || '').trim(),
-        sets: Number(document.getElementById('exEditSets')?.value || 3),
-        reps: (document.getElementById('exEditReps')?.value || '').trim(),
-        rest: (document.getElementById('exEditRest')?.value || '').trim(),
-        notes: (document.getElementById('exEditNotes')?.value || '').trim(),
-        lastUpDate: existingId ? (state.exercises.find(x => x.id === existingId)?.lastUpDate || '') : ''
+      state.routineItems[idx] = {
+        ...state.routineItems[idx],
+        orderLabel,
+        sets,
+        repsRange,
+        restSec,
+        notes
       };
-
-      if (existingId) {
-        const idx = state.exercises.findIndex(x => x.id === existingId);
-        if (idx >= 0) state.exercises[idx] = obj;
-      } else {
-        state.exercises.push(obj);
-      }
-      state.exerciseBlockFilter = blockCode;
 
       window.closeModal();
       scheduleSave('training');
       renderExercisesList();
-      showToast('Ejercicio guardado');
+      showToast('Prescripción actualizada');
     };
 
-    window.deleteExercise = function(exId, fromModal = false) {
-      const ex = state.exercises.find(x => x.id === exId);
-      if (!ex) return;
+    window.removeRoutineItemFromActive = function(routineItemId) {
+      const item = state.routineItems.find(x => x.id === routineItemId);
+      if (!item) return;
+      const catEx = findCatalogExerciseById(item.catalogExerciseId);
       window.askConfirm(
-        'Eliminar ejercicio',
-        `¿Seguro que quieres eliminar «${ex.name}» y todo su historial de marcas?`,
+        'Quitar de la rutina',
+        `¿Quitar «${catEx?.name || 'este ejercicio'}» de la rutina? Su historial de marcas se conservará en el Inventario.`,
         () => {
-          state.exercises = state.exercises
-            .filter(x => x.id !== exId)
-            .map((x, i) => ({ ...x, position: i + 1 }));
-          state.exerciseLogs = state.exerciseLogs.filter(x => x.exerciseId !== exId);
-          if (fromModal) window.closeModal();
+          state.routineItems = state.routineItems.filter(x => x.id !== routineItemId);
+          window.closeModal();
           scheduleSave('training');
           renderExercisesList();
-          showToast('Ejercicio eliminado');
+          showToast('Ejercicio quitado de la rutina');
+        },
+        'Quitar',
+        'fa-xmark'
+      );
+    };
+
+    // ---------------------------------------------------------
+    // CONSTRUCTOR / EDITOR DE RUTINA (ANÁLOGO A EDITOR DE PLATOS)
+    // ---------------------------------------------------------
+
+    function serializeRoutineDraftSnapshot(rt, liveName = null) {
+      if (!rt) return '';
+      const nm = String(liveName !== null ? liveName : (rt.name || '')).trim();
+      const items = (rt.items || []).map(it => ({
+        catalogExerciseId: String(it.catalogExerciseId || ''),
+        orderLabel: String(it.orderLabel || ''),
+        sets: Number(it.sets || 3),
+        repsRange: String(it.repsRange || ''),
+        restSec: Number(it.restSec ?? 90),
+        notes: String(it.notes || '')
+      }));
+      return JSON.stringify({ name: nm, items });
+    }
+
+    window.openRoutineEditorModal = function(routineId = null) {
+      const existing = routineId ? state.routines.find(r => r.id === routineId) : null;
+      const currentItems = existing
+        ? state.routineItems
+            .filter(it => it.routineId === existing.id)
+            .sort((a, b) => (Number(a.position) || 0) - (Number(b.position) || 0))
+            .map(it => ({ ...it }))
+        : [];
+
+      window._draftRoutine = {
+        id: existing ? existing.id : '',
+        name: existing ? existing.name : '',
+        items: currentItems
+      };
+      window._initialDraftRoutineSnapshot = serializeRoutineDraftSnapshot(window._draftRoutine);
+      window._draftRoutineMuscleFilter = 'Todos';
+
+      renderRoutineEditorModalContent();
+    };
+
+    function renderRoutineEditorModalContent() {
+      const rt = window._draftRoutine;
+      if (!rt) return;
+
+      window.openModal(
+        `<i class="fa-solid fa-dumbbell text-geaYellow mr-1.5"></i> ${rt.id ? 'Editar Rutina' : 'Nueva Rutina'}`,
+        `
+        <div class="gap-2.5">
+          <div class="shrink-0">
+            <label for="routineDraftName" class="text-xs text-slate-300 block mb-1">Nombre de la Rutina</label>
+            <input id="routineDraftName" oninput="window._draftRoutine.name=this.value" type="text" value="${escapeHtml(rt.name)}" placeholder="Ej. Empuje, Tracción, Pierna..." class="w-full px-3 py-2.5 rounded-xl bg-[#040B1A] border border-white/15 text-xs text-white focus:border-geaYellow focus:outline-none" />
+          </div>
+
+          <div id="routineDraftBox" class="p-3 rounded-2xl bg-[#040B1A] border border-white/10 gap-2">
+            <div class="flex items-center justify-between gap-1.5 shrink-0 pb-1 border-b border-white/[0.06]">
+              <span class="text-[10px] uppercase tracking-wide font-bold text-slate-400 whitespace-nowrap shrink-0">
+                Ejercicios (<span id="routineDraftCountLabel">0</span>)
+              </span>
+              <span id="routineDraftSummaryBadge" class="text-[10.5px] font-mono tracking-tight text-geaYellow font-bold truncate text-right"></span>
+            </div>
+            <div id="routineDraftItemsList" class="divide-y divide-white/[0.08] overflow-y-auto overflow-x-hidden pr-0.5"></div>
+          </div>
+
+          <button type="button" onclick="window.openRoutineCatalogPickerSubModal()" class="w-full py-2.5 px-3.5 rounded-2xl bg-white/[0.06] hover:bg-white/12 border border-dashed border-geaYellow/45 text-xs sm:text-sm font-extrabold text-geaYellow flex items-center justify-center gap-2 shrink-0 active:scale-[0.99] transition">
+            <i class="fa-solid fa-plus text-xs"></i>
+            <span>Añadir del Inventario</span>
+          </button>
+
+          <div class="flex gap-2 shrink-0">
+            <button type="button" onclick="window.saveDraftRoutine()" class="flex-1 py-3 rounded-xl bg-geaYellow text-geaNavy font-extrabold text-xs sm:text-sm flex items-center justify-center gap-1.5 active:scale-[0.99] transition">
+              <i class="fa-solid fa-floppy-disk"></i>
+              <span>Guardar Rutina</span>
+            </button>
+            ${rt.id ? `
+              <button type="button" onclick="window.deleteRoutine('${escapeHtml(rt.id)}', true)" class="px-4 py-3 rounded-xl bg-geaRed/20 hover:bg-geaRed/30 text-geaRed font-bold text-xs flex items-center justify-center gap-1.5 active:scale-95 transition">
+                <i class="fa-solid fa-trash-can text-[11px]"></i>
+                <span>Eliminar</span>
+              </button>
+            ` : ''}
+          </div>
+        </div>
+        `
+      );
+
+      window.renderRoutineDraftItemsSection();
+    }
+
+    window.updateRoutineDraftSummaryUI = function() {
+      const rt = window._draftRoutine;
+      if (!rt) return;
+      const countEl = document.getElementById('routineDraftCountLabel');
+      const badgeEl = document.getElementById('routineDraftSummaryBadge');
+      const subSummaryEl = document.getElementById('routineSubModalSummary');
+      const totalSets = rt.items.reduce((s, it) => s + (Number(it.sets) || 0), 0);
+      if (countEl) countEl.textContent = rt.items.length;
+      if (badgeEl) {
+        badgeEl.textContent = `${totalSets} series totales`;
+      }
+      if (subSummaryEl) {
+        subSummaryEl.innerHTML = rt.items.length === 0
+          ? 'Rutina vacía · añade ejercicios seguidos'
+          : `En rutina: <strong class="text-geaGreen">${rt.items.length}</strong> · <strong class="text-geaYellow">${totalSets} series</strong>`;
+      }
+    };
+
+    window.renderRoutineDraftItemsSection = function() {
+      const rt = window._draftRoutine;
+      const listEl = document.getElementById('routineDraftItemsList');
+      if (!rt || !listEl) return;
+
+      window.updateRoutineDraftSummaryUI();
+
+      if (rt.items.length === 0) {
+        listEl.innerHTML = '<p class="text-xs text-slate-400 italic py-4 text-center">Aún no hay ejercicios. Pulsa «Añadir del Inventario» para elegirlos.</p>';
+        return;
+      }
+
+      listEl.innerHTML = rt.items.map((it, idx) => {
+        const catEx = findCatalogExerciseById(it.catalogExerciseId);
+        const isFirst = idx === 0;
+        const isLast = idx === rt.items.length - 1;
+        const restStr = formatRestSecondsDisplay(it.restSec) || '90s';
+        return `
+          <div class="py-2.5 space-y-2 text-xs">
+            <div class="flex items-center justify-between gap-2">
+              <div class="flex items-center gap-2 min-w-0 flex-1">
+                <div class="flex flex-col gap-0.5 shrink-0">
+                  <button type="button" onclick="window.moveDraftRoutineItem(${idx}, -1)" ${isFirst ? 'disabled' : ''} class="w-6 h-5 rounded bg-white/[0.08] text-geaYellow disabled:opacity-25 flex items-center justify-center">
+                    <i class="fa-solid fa-chevron-up text-[9px]"></i>
+                  </button>
+                  <button type="button" onclick="window.moveDraftRoutineItem(${idx}, 1)" ${isLast ? 'disabled' : ''} class="w-6 h-5 rounded bg-white/[0.08] text-geaYellow disabled:opacity-25 flex items-center justify-center">
+                    <i class="fa-solid fa-chevron-down text-[9px]"></i>
+                  </button>
+                </div>
+                ${renderMuscleAvatarHtml(catEx?.muscleGroup || 'Pecho', 'w-8 h-8', 'w-5 h-5')}
+                <div class="min-w-0 flex-1">
+                  <div class="font-bold text-white leading-snug gea-clamp-2">${escapeHtml(catEx?.name || it.catalogExerciseId)}</div>
+                  <div class="text-[10px] text-slate-400 truncate">${escapeHtml(catEx?.muscleGroup || '')}</div>
+                </div>
+              </div>
+              <button type="button" onclick="window.removeDraftRoutineItem(${idx})" class="w-7 h-7 rounded-lg bg-geaRed/15 hover:bg-geaRed/25 text-geaRed flex items-center justify-center shrink-0 active:scale-95" aria-label="Quitar ejercicio">
+                <i class="fa-solid fa-trash-can text-[10px]"></i>
+              </button>
+            </div>
+
+            <div class="grid grid-cols-3 gap-1.5 pl-8">
+              <label class="h-7 px-1.5 rounded-lg bg-[#001842] border border-white/15 flex items-center justify-between gap-1 text-[10.5px]">
+                <span class="text-slate-400">Series</span>
+                <input type="number" min="1" max="20" value="${it.sets}" oninput="window.updateDraftRoutineItemField(${idx}, 'sets', this.value)" class="w-9 bg-transparent text-right font-mono font-bold text-geaYellow focus:outline-none" />
+              </label>
+              <label class="h-7 px-1.5 rounded-lg bg-[#001842] border border-white/15 flex items-center justify-between gap-1 text-[10.5px]">
+                <span class="text-slate-400">Reps</span>
+                <input type="text" value="${escapeHtml(it.repsRange)}" oninput="window.updateDraftRoutineItemField(${idx}, 'repsRange', this.value)" class="w-12 bg-transparent text-right font-mono font-bold text-white focus:outline-none" />
+              </label>
+              <label class="h-7 px-1.5 rounded-lg bg-[#001842] border border-white/15 flex items-center justify-between gap-1 text-[10.5px]">
+                <span class="text-slate-400">Desc.</span>
+                <input type="text" value="${escapeHtml(restStr)}" onchange="window.updateDraftRoutineItemField(${idx}, 'restSec', this.value)" class="w-12 bg-transparent text-right font-mono font-bold text-white focus:outline-none" />
+              </label>
+            </div>
+          </div>
+        `;
+      }).join('');
+    };
+
+    window.moveDraftRoutineItem = function(idx, delta) {
+      const rt = window._draftRoutine;
+      if (!rt) return;
+      const target = idx + delta;
+      if (target < 0 || target >= rt.items.length) return;
+      const copy = [...rt.items];
+      const [moved] = copy.splice(idx, 1);
+      copy.splice(target, 0, moved);
+      copy.forEach((it, i) => {
+        it.position = i;
+        if (/^\d*$/.test(String(it.orderLabel || '').trim())) {
+          it.orderLabel = String(i + 1);
+        }
+      });
+      rt.items = copy;
+      window.renderRoutineDraftItemsSection();
+    };
+
+    window.updateDraftRoutineItemField = function(idx, field, val) {
+      const rt = window._draftRoutine;
+      const item = rt?.items?.[idx];
+      if (!item) return;
+      if (field === 'sets') {
+        item.sets = Math.max(1, Math.min(25, round0(val || 3)));
+        window.updateRoutineDraftSummaryUI();
+      } else if (field === 'repsRange') {
+        item.repsRange = String(val || '').trim();
+      } else if (field === 'restSec') {
+        item.restSec = parseRestToSeconds(val, 90);
+        window.renderRoutineDraftItemsSection();
+      }
+    };
+
+    window.removeDraftRoutineItem = function(idx) {
+      const rt = window._draftRoutine;
+      if (!rt) return;
+      rt.items.splice(idx, 1);
+      rt.items.forEach((it, i) => {
+        it.position = i;
+        if (/^\d*$/.test(String(it.orderLabel || '').trim())) {
+          it.orderLabel = String(i + 1);
+        }
+      });
+      window.renderRoutineDraftItemsSection();
+    };
+
+    window.openRoutineCatalogPickerSubModal = function() {
+      if (!window._draftRoutine) return;
+      window._draftRoutineMuscleFilter = 'Todos';
+
+      window.openSubModal(
+        '<span class="inline-flex items-center gap-1.5"><i class="fa-solid fa-magnifying-glass text-geaYellow"></i><span>Inventario de Ejercicios</span></span>',
+        `
+        <div class="space-y-2.5">
+          <div class="px-2.5 py-1.5 rounded-xl bg-[#040B1A]/90 border border-white/10 flex items-center justify-between gap-2 text-[11px] shrink-0">
+            <span id="routineSubModalSummary" class="font-mono text-slate-300 truncate"></span>
+            <span id="routineSearchMatchesLabel" class="font-mono text-slate-400 shrink-0"></span>
+          </div>
+
+          <div class="relative shrink-0">
+            <i class="fa-solid fa-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-xs"></i>
+            <input id="routineCatalogSearchInput" type="text" autocomplete="off"
+              oninput="window.filterRoutineCatalogPicker()"
+              placeholder="Buscar ejercicio o material..."
+              class="w-full h-10 pl-9 pr-11 rounded-xl bg-[#040B1A] border border-white/15 text-xs text-white placeholder-slate-400 focus:border-geaYellow focus:outline-none" />
+            <button type="button" onclick="window.clearSearch('routineCatalogSearchInput', window.filterRoutineCatalogPicker)" aria-label="Limpiar búsqueda" class="absolute right-1.5 top-1/2 -translate-y-1/2 w-8 h-8 rounded-xl bg-white/[0.08] hover:bg-white/15 text-slate-300 hover:text-white active:scale-90 transition flex items-center justify-center search-clear-btn hidden">
+              <i class="fa-solid fa-xmark text-[15px]"></i>
+            </button>
+          </div>
+
+          <div id="routinePickerMusclePills" class="flex gap-1.5 overflow-x-auto no-scrollbar pb-0.5 shrink-0"></div>
+
+          <div id="routineCatalogSearchResults" class="space-y-2 overflow-y-auto pr-0.5"></div>
+
+          <button type="button" onclick="window.closeSubModal()" class="w-full py-2.5 rounded-xl bg-white/10 hover:bg-white/15 border border-white/15 text-white font-extrabold text-xs flex items-center justify-center gap-1.5 shrink-0 active:scale-[0.99] transition">
+            <i class="fa-solid fa-check text-geaGreen"></i>
+            <span>Listo</span>
+          </button>
+        </div>
+        `
+      );
+
+      window.updateRoutineDraftSummaryUI();
+      window.renderRoutinePickerMusclePills();
+      window.filterRoutineCatalogPicker();
+    };
+
+    window.setRoutinePickerMuscle = function(muscle) {
+      window._draftRoutineMuscleFilter = muscle || 'Todos';
+      window.renderRoutinePickerMusclePills();
+      window.filterRoutineCatalogPicker();
+    };
+
+    window.renderRoutinePickerMusclePills = function() {
+      const pillsEl = document.getElementById('routinePickerMusclePills');
+      if (!pillsEl) return;
+      const cur = window._draftRoutineMuscleFilter || 'Todos';
+      const groups = ['Todos', ...MUSCLE_GROUPS];
+      pillsEl.innerHTML = groups.map(mg => {
+        const active = cur === mg;
+        const iconHtml = mg === 'Todos'
+          ? '<i class="fa-solid fa-layer-group text-[10px] opacity-85"></i>'
+          : renderMusclePillSvgHtml(mg, 'w-4 h-4');
+        return `
+          <button type="button" onclick="window.setRoutinePickerMuscle('${escapeHtml(mg)}')" class="px-2.5 py-1 rounded-xl text-[11px] font-bold whitespace-nowrap transition inline-flex items-center gap-1.5 shrink-0 ${
+            active ? 'bg-geaYellow text-geaNavy' : 'bg-[#040B1A] text-slate-300 border border-white/10'
+          }">${iconHtml}<span>${escapeHtml(mg)}</span></button>
+        `;
+      }).join('');
+    };
+
+    window.filterRoutineCatalogPicker = function(preserveScroll = false) {
+      const container = document.getElementById('routineCatalogSearchResults');
+      if (!container) return;
+      const prevScroll = preserveScroll ? container.scrollTop : 0;
+      const rawQ = (document.getElementById('routineCatalogSearchInput')?.value || '').trim();
+      const q = normalizeSearchText(rawQ);
+      const tokens = q ? q.split(/\s+/).filter(Boolean) : [];
+      const curMuscle = window._draftRoutineMuscleFilter || 'Todos';
+
+      const matches = state.exerciseCatalog.filter(c => {
+        if (curMuscle !== 'Todos' && c.muscleGroup !== curMuscle) return false;
+        if (!tokens.length) return true;
+        const hay = normalizeSearchText(`${c.name} ${c.muscleGroup} ${c.equipment}`);
+        return tokens.every(t => hay.includes(t));
+      });
+
+      const matchesLbl = document.getElementById('routineSearchMatchesLabel');
+      if (matchesLbl) {
+        matchesLbl.textContent = `${matches.length} ejercicio${matches.length === 1 ? '' : 's'}`;
+      }
+
+      const addedCounts = new Map();
+      (window._draftRoutine?.items || []).forEach(it => {
+        addedCounts.set(it.catalogExerciseId, (addedCounts.get(it.catalogExerciseId) || 0) + 1);
+      });
+
+      const quickCreateBanner = rawQ.length >= 3 && !matches.some(m => normalizeSearchText(m.name) === q)
+        ? `
+          <div class="p-3 rounded-2xl bg-geaYellow/10 border border-geaYellow/35 flex items-center justify-between gap-2.5">
+            <div class="min-w-0">
+              <div class="text-xs font-extrabold text-white truncate">¿No encuentras «${escapeHtml(rawQ)}»?</div>
+              <div class="text-[10.5px] text-slate-300">Créalo al vuelo en tu Inventario y añádelo</div>
+            </div>
+            <button type="button" onclick="window.openQuickCreateCatalogInRoutineModal('${escapeHtml(rawQ)}')" class="px-3 py-2 rounded-xl bg-geaYellow text-geaNavy font-extrabold text-xs shrink-0 active:scale-95">
+              + Crear
+            </button>
+          </div>
+        `
+        : '';
+
+      if (matches.length === 0) {
+        container.innerHTML = `
+          ${quickCreateBanner}
+          <p class="text-xs text-slate-400 italic py-4 text-center">No se encontraron ejercicios con ese filtro.</p>
+        `;
+        return;
+      }
+
+      container.innerHTML = quickCreateBanner + matches.map(c => {
+        const countAdded = addedCounts.get(c.id) || 0;
+        const restTxt = formatRestSecondsDisplay(c.defaultRestSec);
+        return `
+          <div class="p-2.5 rounded-2xl bg-[#040B1A] border ${countAdded > 0 ? 'border-geaGreen/45' : 'border-white/10'} flex items-center justify-between gap-2.5">
+            <div class="flex items-center gap-2.5 min-w-0 flex-1">
+              ${renderMuscleAvatarHtml(c.muscleGroup, 'w-11 h-11', 'w-8 h-8')}
+              <div class="min-w-0 flex-1">
+                <div class="flex items-center gap-1.5">
+                  <span class="font-bold text-[13px] text-white leading-snug gea-clamp-2">${escapeHtml(c.name)}</span>
+                </div>
+                <div class="text-[10.5px] font-mono text-slate-400 truncate mt-0.5">
+                  ${escapeHtml(c.muscleGroup)} · ${escapeHtml(c.equipment)}${restTxt ? ` · ${restTxt}` : ''}
+                </div>
+                ${countAdded > 0 ? `
+                  <div class="text-[10.5px] font-mono font-bold text-geaGreen mt-0.5">
+                    <i class="fa-solid fa-check mr-0.5"></i>En rutina (${countAdded})
+                  </div>
+                ` : ''}
+              </div>
+            </div>
+            <button type="button" onclick="window.addCatalogExerciseToDraftRoutine('${escapeHtml(c.id)}')" class="h-8 px-3 rounded-xl font-extrabold text-xs flex items-center justify-center gap-1 shrink-0 active:scale-95 transition ${
+              countAdded > 0
+                ? 'bg-geaGreen/20 border border-geaGreen/45 text-geaGreen'
+                : 'bg-geaYellow text-geaNavy'
+            }">
+              <i class="fa-solid ${countAdded > 0 ? 'fa-plus' : 'fa-plus'} text-[10px]"></i>
+              <span>${countAdded > 0 ? 'Otro' : 'Añadir'}</span>
+            </button>
+          </div>
+        `;
+      }).join('');
+
+      if (preserveScroll) container.scrollTop = prevScroll;
+    };
+
+    window.addCatalogExerciseToDraftRoutine = function(catalogId) {
+      const rt = window._draftRoutine;
+      const catEx = findCatalogExerciseById(catalogId);
+      if (!rt || !catEx) return;
+
+      const nextPos = rt.items.length;
+      rt.items.push({
+        id: 'ri_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+        routineId: rt.id || '',
+        catalogExerciseId: catEx.id,
+        position: nextPos,
+        orderLabel: String(nextPos + 1),
+        sets: catEx.defaultSets || 3,
+        repsRange: catEx.defaultReps || '8-12',
+        restSec: catEx.defaultRestSec ?? 90,
+        notes: catEx.technicalNotes || ''
+      });
+
+      window.renderRoutineDraftItemsSection();
+      window.filterRoutineCatalogPicker(true);
+      showToast(`«${catEx.name}» añadido a la rutina`);
+    };
+
+    window.openQuickCreateCatalogInRoutineModal = function(prefillName = '') {
+      const defaultMg = (window._draftRoutineMuscleFilter && window._draftRoutineMuscleFilter !== 'Todos')
+        ? window._draftRoutineMuscleFilter
+        : normalizeMuscleGroup('', prefillName);
+
+      window.openSubModal(
+        '<span class="inline-flex items-center gap-1.5"><i class="fa-solid fa-plus-circle text-geaYellow"></i><span>Crear y Añadir Ejercicio</span></span>',
+        `
+        <div class="space-y-3">
+          <div>
+            <label for="qcExName" class="text-xs text-slate-300 block mb-1">Nombre del ejercicio</label>
+            <input id="qcExName" type="text" value="${escapeHtml(prefillName)}" placeholder="Ej. Press Inclinado en Máquina" class="w-full h-10 px-3 rounded-xl bg-[#040B1A] border border-white/15 text-xs text-white focus:border-geaYellow focus:outline-none" />
+          </div>
+          <div class="grid grid-cols-2 gap-2.5">
+            <div>
+              <label for="qcExMuscle" class="text-xs text-slate-300 block mb-1">Grupo muscular</label>
+              <select id="qcExMuscle" class="w-full h-10 px-2.5 rounded-xl bg-[#040B1A] border border-white/15 text-xs text-white focus:border-geaYellow focus:outline-none">
+                ${MUSCLE_GROUPS.map(m => `<option value="${m}" ${m === defaultMg ? 'selected' : ''}>${m}</option>`).join('')}
+              </select>
+            </div>
+            <div>
+              <label for="qcExEquip" class="text-xs text-slate-300 block mb-1">Equipamiento</label>
+              <select id="qcExEquip" class="w-full h-10 px-2.5 rounded-xl bg-[#040B1A] border border-white/15 text-xs text-white focus:border-geaYellow focus:outline-none">
+                ${EXERCISE_EQUIPMENTS.map(eq => `<option value="${eq}">${eq}</option>`).join('')}
+              </select>
+            </div>
+          </div>
+          <div class="grid grid-cols-3 gap-2">
+            <div>
+              <label for="qcExMode" class="text-[11px] text-slate-300 block mb-1">Carga</label>
+              <select id="qcExMode" class="w-full h-10 px-2 rounded-xl bg-[#040B1A] border border-white/15 text-xs text-white focus:border-geaYellow focus:outline-none">
+                <option value="single">Total (kg)</option>
+                <option value="each_hand">2 × Manc.</option>
+                <option value="bodyweight">PC / Lastre</option>
+              </select>
+            </div>
+            <div>
+              <label for="qcExSets" class="text-[11px] text-slate-300 block mb-1">Series</label>
+              <input id="qcExSets" type="number" min="1" max="20" value="3" class="w-full h-10 px-2 rounded-xl bg-[#040B1A] border border-white/15 text-xs font-mono text-white text-center focus:border-geaYellow focus:outline-none" />
+            </div>
+            <div>
+              <label for="qcExReps" class="text-[11px] text-slate-300 block mb-1">Reps</label>
+              <input id="qcExReps" type="text" value="8-12" class="w-full h-10 px-2 rounded-xl bg-[#040B1A] border border-white/15 text-xs font-mono text-white text-center focus:border-geaYellow focus:outline-none" />
+            </div>
+          </div>
+          <div class="flex gap-2">
+            <button type="button" onclick="window.openRoutineCatalogPickerSubModal()" class="px-3.5 py-2.5 rounded-xl bg-white/10 text-slate-200 font-bold text-xs">Cancelar</button>
+            <button type="button" onclick="window.confirmQuickCreateCatalogInRoutine()" class="flex-1 py-2.5 rounded-xl bg-geaYellow text-geaNavy font-extrabold text-xs flex items-center justify-center gap-1.5 active:scale-95">
+              <i class="fa-solid fa-check"></i>
+              <span>Guardar y añadir a rutina</span>
+            </button>
+          </div>
+        </div>
+        `
+      );
+    };
+
+    window.confirmQuickCreateCatalogInRoutine = function() {
+      const name = (document.getElementById('qcExName')?.value || '').trim();
+      if (!name) {
+        showToast('Indica el nombre del ejercicio', 'error');
+        return;
+      }
+      const muscleGroup = document.getElementById('qcExMuscle')?.value || 'Pecho';
+      const equipment = document.getElementById('qcExEquip')?.value || 'Mancuernas';
+      const loadMode = document.getElementById('qcExMode')?.value || 'single';
+      const defaultSets = Math.max(1, round0(document.getElementById('qcExSets')?.value || 3));
+      const defaultReps = (document.getElementById('qcExReps')?.value || '8-12').trim();
+
+      const newId = 'ucat_' + Date.now();
+      state.exerciseCatalog = sortByNameES([
+        ...state.exerciseCatalog,
+        {
+          id: newId,
+          userId: currentUser?.id || null,
+          isPublic: false,
+          name,
+          muscleGroup,
+          equipment,
+          loadMode,
+          defaultSets,
+          defaultReps,
+          defaultRestSec: 90,
+          technicalNotes: '',
+          mediaUrl: '',
+          mediaType: ''
+        }
+      ]);
+
+      window.addCatalogExerciseToDraftRoutine(newId);
+      scheduleSave('training');
+      window.openRoutineCatalogPickerSubModal();
+    };
+
+    window.saveDraftRoutine = function() {
+      const rt = window._draftRoutine;
+      if (!rt) return;
+      const name = (document.getElementById('routineDraftName')?.value || rt.name || '').trim();
+      if (!name) {
+        showToast('Indica el nombre de la rutina', 'error');
+        document.getElementById('routineDraftName')?.focus();
+        return;
+      }
+
+      const routineId = rt.id || ('rt_' + Date.now());
+      if (rt.id) {
+        const idx = state.routines.findIndex(r => r.id === rt.id);
+        if (idx >= 0) {
+          state.routines[idx] = { ...state.routines[idx], name };
+        }
+      } else {
+        state.routines.push({
+          id: routineId,
+          name,
+          position: state.routines.length,
+          isActive: true
+        });
+      }
+
+      const normalizedItems = (rt.items || []).map((it, idx) => ({
+        id: it.id || ('ri_' + Date.now() + '_' + idx),
+        routineId,
+        catalogExerciseId: it.catalogExerciseId,
+        position: idx,
+        orderLabel: String(it.orderLabel || (idx + 1)),
+        sets: Math.max(1, round0(it.sets || 3)),
+        repsRange: String(it.repsRange || '').trim(),
+        restSec: Math.max(0, round0(it.restSec ?? 90)),
+        notes: String(it.notes || '').trim()
+      }));
+
+      const otherItems = state.routineItems.filter(it => it.routineId !== routineId);
+      state.routineItems = [...otherItems, ...normalizedItems];
+      state.activeRoutineId = routineId;
+
+      window._draftRoutine = null;
+      window._initialDraftRoutineSnapshot = '';
+      window.closeModal();
+      scheduleSave('training');
+      renderExercisesList();
+      showToast(`Rutina «${name}» guardada`);
+    };
+
+    window.deleteRoutine = function(routineId, fromModal = false) {
+      const rt = state.routines.find(r => r.id === routineId);
+      if (!rt) return;
+      window.askConfirm(
+        'Eliminar rutina',
+        `¿Seguro que quieres eliminar la rutina «${rt.name}»? Las marcas históricas de tus ejercicios se conservarán en el Inventario.`,
+        () => {
+          state.routines = state.routines
+            .filter(r => r.id !== routineId)
+            .map((r, i) => ({ ...r, position: i }));
+          state.routineItems = state.routineItems.filter(it => it.routineId !== routineId);
+          if (state.activeRoutineId === routineId) {
+            state.activeRoutineId = state.routines[0]?.id || '';
+          }
+          if (fromModal) {
+            window._draftRoutine = null;
+            window._initialDraftRoutineSnapshot = '';
+            window.closeModal();
+          }
+          scheduleSave('training');
+          renderExercisesList();
+          showToast('Rutina eliminada');
+        }
+      );
+    };
+
+    // ---------------------------------------------------------
+    // SUBVISTA 2: INVENTARIO MAESTRO DE EJERCICIOS + VÍDEO MP4
+    // ---------------------------------------------------------
+
+    window.setCatalogMuscleFilter = function(muscle) {
+      state.catalogMuscleFilter = muscle || 'Todos';
+      window.renderExerciseCatalog();
+    };
+
+    window.renderExerciseCatalog = function() {
+      const countLbl = document.getElementById('catalogExercisesCountLabel');
+      if (countLbl) countLbl.textContent = state.exerciseCatalog.length;
+
+      const pillsEl = document.getElementById('catalogMusclePills');
+      const listEl = document.getElementById('catalogExerciseResults');
+      if (!listEl) return;
+
+      if (pillsEl) {
+        const groups = ['Todos', ...MUSCLE_GROUPS];
+        pillsEl.innerHTML = groups.map(mg => {
+          const active = state.catalogMuscleFilter === mg;
+          const iconHtml = mg === 'Todos'
+            ? '<i class="fa-solid fa-layer-group text-[10px] opacity-85"></i>'
+            : renderMusclePillSvgHtml(mg, 'w-4 h-4');
+          return `
+            <button type="button" onclick="window.setCatalogMuscleFilter('${escapeHtml(mg)}')" class="px-2.5 py-1.5 rounded-xl text-[11px] font-bold whitespace-nowrap transition inline-flex items-center gap-1.5 shrink-0 ${
+              active
+                ? 'bg-geaYellow text-geaNavy shadow-sm'
+                : 'bg-[#001842] text-slate-300 border border-white/10 hover:border-geaYellow/40'
+            }">${iconHtml}<span>${escapeHtml(mg)}</span></button>
+          `;
+        }).join('');
+      }
+
+      const q = normalizeSearchText(document.getElementById('catalogSearchInput')?.value || '');
+      const tokens = q ? q.split(/\s+/).filter(Boolean) : [];
+      const curMuscle = state.catalogMuscleFilter || 'Todos';
+
+      const filtered = state.exerciseCatalog.filter(c => {
+        if (curMuscle !== 'Todos' && c.muscleGroup !== curMuscle) return false;
+        if (!tokens.length) return true;
+        const hay = normalizeSearchText(`${c.name} ${c.muscleGroup} ${c.equipment}`);
+        return tokens.every(t => hay.includes(t));
+      });
+
+      if (filtered.length === 0) {
+        listEl.innerHTML = '<div class="gea-card rounded-2xl p-5 text-xs text-slate-400 italic text-center">No se encontraron ejercicios con ese filtro.</div>';
+        return;
+      }
+
+      const modeBadges = {
+        single: 'Total kg',
+        each_hand: '2 × Manc.',
+        bodyweight: 'PC / Lastre'
+      };
+
+      listEl.innerHTML = filtered.map(c => {
+        const logs = getCatalogLogsSorted(c.id);
+        const latest = logs[0] || null;
+        const bestLabel = latest
+          ? formatNormalizedLoad(latest.weightKg, latest.loadMode || c.loadMode, latest.weightText)
+          : '';
+        const canEdit = !c.isPublic || !!state.isAdmin;
+
+        return `
+          <div class="gea-card rounded-2xl p-3 flex items-center justify-between gap-2.5">
+            <div class="flex items-center gap-2.5 min-w-0 flex-1">
+              ${renderMuscleAvatarHtml(c.muscleGroup, 'w-11 h-11', 'w-8 h-8')}
+              <div class="min-w-0 flex-1">
+                <div class="flex items-center gap-1.5">
+                  <h4 class="font-bold text-[13px] sm:text-sm text-white leading-snug gea-clamp-2">${escapeHtml(c.name)}</h4>
+                </div>
+                <div class="flex flex-wrap items-center gap-1.5 text-[10.5px] font-mono text-slate-400 mt-1">
+                  <span>${escapeHtml(c.muscleGroup)}</span>
+                  <span>·</span>
+                  <span>${escapeHtml(c.equipment)}</span>
+                  <span class="px-1.5 py-0.2 rounded bg-white/[0.06] text-slate-300">${modeBadges[c.loadMode] || 'Total kg'}</span>
+                  ${bestLabel ? `<span class="text-geaYellow font-bold">· ${escapeHtml(bestLabel)}</span>` : ''}
+                </div>
+              </div>
+            </div>
+
+            <div class="flex items-center gap-1 shrink-0">
+              ${c.mediaUrl ? `
+                <button type="button" onclick="window.openExerciseMediaModal('${escapeHtml(c.id)}')" title="Ver ejecución" aria-label="Ver ejecución" class="w-8 h-8 rounded-xl bg-sky-500/15 hover:bg-sky-500/25 border border-sky-400/35 text-sky-300 flex items-center justify-center active:scale-95">
+                  <i class="fa-solid fa-play text-[11px]"></i>
+                </button>
+              ` : ''}
+              ${canEdit ? `
+                <button type="button" onclick="window.openCatalogExerciseEditorModal('${escapeHtml(c.id)}')" title="Editar ejercicio" aria-label="Editar ejercicio" class="w-8 h-8 rounded-xl bg-white/[0.08] hover:bg-white/15 text-geaYellow flex items-center justify-center active:scale-95">
+                  <i class="fa-solid fa-pen text-xs"></i>
+                </button>
+              ` : ''}
+            </div>
+          </div>
+        `;
+      }).join('');
+    };
+
+    window.openCatalogExerciseEditorModal = function(catalogId = null) {
+      const isAdmin = !!state.isAdmin;
+      const existing = catalogId ? findCatalogExerciseById(catalogId) : null;
+      if (existing && existing.isPublic && !isAdmin) {
+        showToast('Los ejercicios del inventario general son compartidos');
+        return;
+      }
+
+      const defaultMg = (state.catalogMuscleFilter && state.catalogMuscleFilter !== 'Todos')
+        ? state.catalogMuscleFilter
+        : MUSCLE_GROUPS[0];
+
+      const item = existing || {
+        id: '',
+        isPublic: false,
+        name: '',
+        muscleGroup: defaultMg,
+        equipment: 'Mancuernas',
+        loadMode: 'single',
+        defaultSets: 3,
+        defaultReps: '8-12',
+        defaultRestSec: 90,
+        technicalNotes: '',
+        mediaUrl: '',
+        mediaType: ''
+      };
+
+      const initialTargetPublic = isAdmin ? !!item.isPublic : false;
+      window._catExEditorMeta = {
+        catalogId: item.id,
+        existingIsPublic: !!item.isPublic,
+        targetIsPublic: initialTargetPublic
+      };
+      window._catExMediaState = {
+        pendingFile: null,
+        removeMedia: false,
+        currentUrl: item.mediaUrl || '',
+        currentType: item.mediaType || ''
+      };
+
+      const restDisplay = formatRestSecondsDisplay(item.defaultRestSec) || '90s';
+
+      window.openModal(
+        `<i class="fa-solid fa-dumbbell text-geaYellow mr-1.5"></i> ${item.id ? 'Editar Ejercicio' : 'Nuevo Ejercicio en Inventario'}`,
+        `
+        <div class="space-y-3">
+          <div>
+            <label for="catExName" class="text-xs text-slate-300 block mb-1">Nombre del ejercicio</label>
+            <input id="catExName" type="text" value="${escapeHtml(item.name)}" placeholder="Ej. Press Inclinado con Mancuernas" class="w-full h-10 px-3 rounded-xl bg-[#040B1A] border border-white/15 text-xs text-white focus:border-geaYellow focus:outline-none" />
+          </div>
+
+          <div class="grid grid-cols-2 gap-2.5">
+            <div>
+              <label for="catExMuscle" class="text-xs text-slate-300 block mb-1">Grupo muscular</label>
+              <select id="catExMuscle" class="w-full h-10 px-2.5 rounded-xl bg-[#040B1A] border border-white/15 text-xs text-white focus:border-geaYellow focus:outline-none">
+                ${MUSCLE_GROUPS.map(m => `<option value="${m}" ${item.muscleGroup === m ? 'selected' : ''}>${m}</option>`).join('')}
+              </select>
+            </div>
+            <div>
+              <label for="catExEquip" class="text-xs text-slate-300 block mb-1">Equipamiento</label>
+              <select id="catExEquip" class="w-full h-10 px-2.5 rounded-xl bg-[#040B1A] border border-white/15 text-xs text-white focus:border-geaYellow focus:outline-none">
+                ${EXERCISE_EQUIPMENTS.map(eq => `<option value="${eq}" ${item.equipment === eq ? 'selected' : ''}>${eq}</option>`).join('')}
+              </select>
+            </div>
+          </div>
+
+          <div>
+            <label for="catExLoadMode" class="text-xs text-slate-300 block mb-1">Modalidad de carga</label>
+            <select id="catExLoadMode" onchange="document.getElementById('catExLoadModeHint').textContent = window.getLoadModeHintForSelect(this.value)" class="w-full h-10 px-3 rounded-xl bg-[#040B1A] border border-white/15 text-xs text-white focus:border-geaYellow focus:outline-none">
+              <option value="single" ${item.loadMode === 'single' ? 'selected' : ''}>Carga única / Total (ej. 65 kg)</option>
+              <option value="each_hand" ${item.loadMode === 'each_hand' ? 'selected' : ''}>Mancuernas por mano (ej. 2 × 22.5 kg)</option>
+              <option value="bodyweight" ${item.loadMode === 'bodyweight' ? 'selected' : ''}>Peso corporal / Lastre (ej. PC o PC + 10 kg)</option>
+            </select>
+            <p id="catExLoadModeHint" class="text-[10.5px] text-slate-400 mt-1">${escapeHtml(getLoadModeHintText(item.loadMode))}</p>
+          </div>
+
+          <div class="grid grid-cols-3 gap-2">
+            <div>
+              <label for="catExDefSets" class="text-[11px] text-slate-300 block mb-1">Series base</label>
+              <input id="catExDefSets" type="number" min="1" max="20" value="${item.defaultSets}" class="w-full h-10 px-2.5 rounded-xl bg-[#040B1A] border border-white/15 text-xs font-mono text-white text-center focus:border-geaYellow focus:outline-none" />
+            </div>
+            <div>
+              <label for="catExDefReps" class="text-[11px] text-slate-300 block mb-1">Reps base</label>
+              <input id="catExDefReps" type="text" value="${escapeHtml(item.defaultReps)}" placeholder="8-12" class="w-full h-10 px-2.5 rounded-xl bg-[#040B1A] border border-white/15 text-xs font-mono text-white text-center focus:border-geaYellow focus:outline-none" />
+            </div>
+            <div>
+              <label for="catExDefRest" class="text-[11px] text-slate-300 block mb-1">Descanso base</label>
+              <input id="catExDefRest" type="text" value="${escapeHtml(restDisplay)}" placeholder="90s" class="w-full h-10 px-2.5 rounded-xl bg-[#040B1A] border border-white/15 text-xs font-mono text-white text-center focus:border-geaYellow focus:outline-none" />
+            </div>
+          </div>
+
+          <div>
+            <label for="catExNotes" class="text-xs text-slate-300 block mb-1">Nota técnica base</label>
+            <textarea id="catExNotes" rows="3" placeholder="Claves biomecánicas, tempo, recorrido y postura..." class="w-full p-3 rounded-xl bg-[#040B1A] border border-white/15 text-xs text-white leading-relaxed focus:border-geaYellow focus:outline-none">${escapeHtml(item.technicalNotes)}</textarea>
+          </div>
+
+          <!-- Recurso visual bajo demanda (Subida MP4/GIF o URL externa) -->
+          <div class="p-3 rounded-2xl bg-[#040B1A]/90 border border-white/10 space-y-2">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-xs font-bold text-white flex items-center gap-1.5">
+                <i class="fa-solid fa-film text-geaYellow text-xs"></i>
+                <span>Vídeo MP4 / GIF ilustrativo</span>
+              </span>
+              <span id="catExMediaStatusBadge" class="text-[10px] font-mono px-2 py-0.5 rounded ${
+                item.mediaUrl ? 'bg-geaGreen/15 text-geaGreen border border-geaGreen/30' : 'bg-white/10 text-slate-400'
+              }">${item.mediaUrl ? 'Vídeo listo' : 'Opcional'}</span>
+            </div>
+
+            <div class="flex gap-2">
+              <input id="catExMediaFileInput" type="file" accept="video/mp4,video/webm,video/quicktime,image/gif,image/webp" class="hidden" onchange="window.handleCatalogMediaFileSelected(event)" />
+              <button type="button" onclick="document.getElementById('catExMediaFileInput').click()" class="px-3 py-2 rounded-xl bg-white/10 hover:bg-white/15 border border-geaYellow/35 text-xs font-bold text-geaYellow flex items-center gap-1.5 shrink-0 active:scale-95">
+                <i class="fa-solid fa-upload text-[10px]"></i>
+                <span>Subir MP4 / GIF</span>
+              </button>
+              <input id="catExMediaUrlInput" type="url" value="${escapeHtml(item.mediaUrl)}" oninput="window.onCatalogMediaUrlTyped(this.value)" placeholder="O pega enlace directo .mp4 / .gif" class="flex-1 min-w-0 h-9 px-2.5 rounded-xl bg-[#001842] border border-white/15 text-xs text-white focus:border-geaYellow focus:outline-none" />
+              <button id="catExMediaRemoveBtn" type="button" onclick="window.clearCatalogEditorMedia()" class="${item.mediaUrl ? '' : 'hidden '}w-9 h-9 rounded-xl bg-geaRed/15 hover:bg-geaRed/25 text-geaRed flex items-center justify-center shrink-0 active:scale-95" title="Quitar vídeo">
+                <i class="fa-solid fa-trash-can text-xs"></i>
+              </button>
+            </div>
+            <p id="catExMediaFileHint" class="text-[10.5px] text-slate-400">Máx. 20 MB. Se reproduce bajo demanda al pulsar ▶ sin consumo en listas.</p>
+          </div>
+
+          ${isAdmin ? `
+            <div class="p-2.5 rounded-2xl bg-[#040B1A]/90 border border-white/10 space-y-2">
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-[11px] font-bold text-slate-200 flex items-center gap-1.5">
+                  <i id="catExVisIcon" class="fa-solid fa-globe text-geaGreen text-xs"></i>
+                  <span>Visibilidad en Inventario</span>
+                </span>
+                <span class="text-[9.5px] font-mono font-bold px-1.5 py-0.5 rounded bg-geaYellow/15 text-geaYellow border border-geaYellow/30">Admin</span>
+              </div>
+              <div class="grid grid-cols-2 gap-1.5 p-1 rounded-xl bg-[#001842]/80 border border-white/10">
+                <button id="catExVisBtnPrivate" type="button" onclick="window.setCatalogEditorPublicMode(false)" class="py-1.5 px-2 rounded-lg text-xs font-bold flex items-center justify-center gap-1.5 transition">
+                  <i class="fa-solid fa-lock text-[10px]"></i>
+                  <span>Privado (solo tú)</span>
+                </button>
+                <button id="catExVisBtnPublic" type="button" onclick="window.setCatalogEditorPublicMode(true)" class="py-1.5 px-2 rounded-lg text-xs font-bold flex items-center justify-center gap-1.5 transition">
+                  <i class="fa-solid fa-globe text-[10px]"></i>
+                  <span>Público (todos)</span>
+                </button>
+              </div>
+            </div>
+          ` : ''}
+
+          <div class="flex gap-2 pt-0.5">
+            <button id="catExSaveBtn" type="button" onclick="window.saveCatalogExerciseFromModal('${escapeHtml(item.id)}')" class="flex-1 py-2.5 rounded-xl bg-geaYellow text-geaNavy font-extrabold text-xs flex items-center justify-center gap-1.5 active:scale-[0.99] disabled:opacity-60">
+              <i class="fa-solid fa-floppy-disk"></i>
+              <span>Guardar</span>
+            </button>
+            ${item.id ? `
+              <button id="catExDeleteBtn" type="button" onclick="window.deleteCatalogExercise('${escapeHtml(item.id)}', true)" class="px-4 py-2.5 rounded-xl bg-geaRed/20 hover:bg-geaRed/30 text-geaRed font-bold text-xs flex items-center justify-center gap-1.5 active:scale-95">
+                <i class="fa-solid fa-trash-can text-[11px]"></i>
+                <span>Eliminar</span>
+              </button>
+            ` : ''}
+          </div>
+        </div>
+        `
+      );
+
+      if (isAdmin) {
+        window.setCatalogEditorPublicMode(initialTargetPublic);
+      }
+    };
+
+    window.getLoadModeHintForSelect = function(mode) {
+      return getLoadModeHintText(mode);
+    };
+
+    window.setCatalogEditorPublicMode = function(isPublic) {
+      if (!state.isAdmin || !window._catExEditorMeta) return;
+      const pub = !!isPublic;
+      window._catExEditorMeta.targetIsPublic = pub;
+      const btnPriv = document.getElementById('catExVisBtnPrivate');
+      const btnPub = document.getElementById('catExVisBtnPublic');
+      const iconEl = document.getElementById('catExVisIcon');
+      if (btnPriv) {
+        btnPriv.className = !pub
+          ? 'py-1.5 px-2 rounded-lg text-xs font-extrabold bg-geaYellow text-geaNavy shadow-sm flex items-center justify-center gap-1.5 transition'
+          : 'py-1.5 px-2 rounded-lg text-xs font-semibold text-slate-300 hover:text-white hover:bg-white/[0.06] flex items-center justify-center gap-1.5 transition';
+      }
+      if (btnPub) {
+        btnPub.className = pub
+          ? 'py-1.5 px-2 rounded-lg text-xs font-extrabold bg-geaGreen text-geaNavy shadow-sm flex items-center justify-center gap-1.5 transition'
+          : 'py-1.5 px-2 rounded-lg text-xs font-semibold text-slate-300 hover:text-white hover:bg-white/[0.06] flex items-center justify-center gap-1.5 transition';
+      }
+      if (iconEl) {
+        iconEl.className = pub
+          ? 'fa-solid fa-globe text-geaGreen text-xs'
+          : 'fa-solid fa-lock text-geaYellow text-xs';
+      }
+    };
+
+    window.handleCatalogMediaFileSelected = function(event) {
+      const file = event.target?.files?.[0];
+      if (!file) return;
+      if (file.size > 20 * 1024 * 1024) {
+        showToast('El vídeo supera el límite de 20 MB', 'error');
+        event.target.value = '';
+        return;
+      }
+      window._catExMediaState = {
+        ...(window._catExMediaState || {}),
+        pendingFile: file,
+        removeMedia: false
+      };
+      const badge = document.getElementById('catExMediaStatusBadge');
+      const hint = document.getElementById('catExMediaFileHint');
+      const rmBtn = document.getElementById('catExMediaRemoveBtn');
+      const mb = (file.size / (1024 * 1024)).toFixed(1);
+      if (badge) {
+        badge.textContent = 'Listo para subir';
+        badge.className = 'text-[10px] font-mono px-2 py-0.5 rounded bg-geaYellow/15 text-geaYellow border border-geaYellow/35';
+      }
+      if (hint) hint.textContent = `Archivo seleccionado: ${file.name} (${mb} MB)`;
+      if (rmBtn) rmBtn.classList.remove('hidden');
+    };
+
+    window.onCatalogMediaUrlTyped = function(val) {
+      const url = String(val || '').trim();
+      if (window._catExMediaState) {
+        window._catExMediaState.pendingFile = null;
+        window._catExMediaState.removeMedia = !url;
+        window._catExMediaState.currentUrl = url;
+      }
+      const rmBtn = document.getElementById('catExMediaRemoveBtn');
+      if (rmBtn) rmBtn.classList.toggle('hidden', !url);
+    };
+
+    window.clearCatalogEditorMedia = function() {
+      window._catExMediaState = {
+        pendingFile: null,
+        removeMedia: true,
+        currentUrl: '',
+        currentType: ''
+      };
+      const urlInp = document.getElementById('catExMediaUrlInput');
+      const fileInp = document.getElementById('catExMediaFileInput');
+      const badge = document.getElementById('catExMediaStatusBadge');
+      const hint = document.getElementById('catExMediaFileHint');
+      const rmBtn = document.getElementById('catExMediaRemoveBtn');
+      if (urlInp) urlInp.value = '';
+      if (fileInp) fileInp.value = '';
+      if (badge) {
+        badge.textContent = 'Sin vídeo';
+        badge.className = 'text-[10px] font-mono px-2 py-0.5 rounded bg-white/10 text-slate-400';
+      }
+      if (hint) hint.textContent = 'El vídeo se quitará al guardar.';
+      if (rmBtn) rmBtn.classList.add('hidden');
+    };
+
+    async function fetchOtherUsersExerciseUsage(catalogId) {
+      if (!state.isAdmin || !currentUser || !catalogId) {
+        return { otherRoutinesCount: 0, otherUsersCount: 0, items: [] };
+      }
+      try {
+        const { data, error } = await supabase.rpc('gea_admin_check_exercise_routine_usage', { p_catalog_id: catalogId });
+        if (error) return { otherRoutinesCount: 0, otherUsersCount: 0, items: [] };
+        return {
+          otherRoutinesCount: Number(data?.other_routines_count || 0),
+          otherUsersCount: Number(data?.other_users_count || 0),
+          items: Array.isArray(data?.items) ? data.items : []
+        };
+      } catch (_) {
+        return { otherRoutinesCount: 0, otherUsersCount: 0, items: [] };
+      }
+    }
+
+    window.saveCatalogExerciseFromModal = async function(existingId) {
+      const name = (document.getElementById('catExName')?.value || '').trim();
+      if (!name) {
+        showToast('Indica el nombre del ejercicio', 'error');
+        document.getElementById('catExName')?.focus();
+        return;
+      }
+
+      const muscleGroup = document.getElementById('catExMuscle')?.value || 'Pecho';
+      const equipment = document.getElementById('catExEquip')?.value || 'Mancuernas';
+      const loadMode = document.getElementById('catExLoadMode')?.value || 'single';
+      const defaultSets = Math.max(1, Math.min(25, round0(document.getElementById('catExDefSets')?.value || 3)));
+      const defaultReps = (document.getElementById('catExDefReps')?.value || '8-12').trim();
+      const defaultRestSec = parseRestToSeconds(document.getElementById('catExDefRest')?.value, 90);
+      const technicalNotes = (document.getElementById('catExNotes')?.value || '').trim();
+
+      const isAdmin = !!state.isAdmin;
+      const existingObj = existingId ? findCatalogExerciseById(existingId) : null;
+      const existingIsPublic = !!existingObj?.isPublic;
+      const targetIsPublic = isAdmin ? !!(window._catExEditorMeta?.targetIsPublic) : false;
+
+      const btn = document.getElementById('catExSaveBtn');
+      if (btn) {
+        btn.disabled = true;
+        btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i><span>Guardando...</span>';
+      }
+
+      const catalogId = existingId || ((targetIsPublic && isAdmin ? 'cat_' : 'ucat_') + Date.now());
+      const mediaSt = window._catExMediaState || {};
+      let finalMediaUrl = existingObj?.mediaUrl || '';
+      let finalMediaType = existingObj?.mediaType || '';
+
+      try {
+        if (isAdmin && existingId && existingIsPublic && !targetIsPublic) {
+          const otherUsage = await fetchOtherUsersExerciseUsage(catalogId);
+          if (otherUsage.otherRoutinesCount > 0) {
+            showToast(`En uso en ${otherUsage.otherRoutinesCount} rutina(s) de otros usuarios`, 'error');
+            return;
+          }
+        }
+
+        if (mediaSt.removeMedia) {
+          if (existingObj?.mediaUrl) {
+            removeExerciseMediaFromStorage(catalogId, existingObj.mediaUrl, existingIsPublic);
+          }
+          finalMediaUrl = '';
+          finalMediaType = '';
+        } else if (mediaSt.pendingFile) {
+          const uploaded = await uploadExerciseMediaToStorage(catalogId, mediaSt.pendingFile, targetIsPublic);
+          if (uploaded.url) {
+            finalMediaUrl = uploaded.url;
+            finalMediaType = uploaded.mediaType;
+          }
+        } else {
+          const typedUrl = (document.getElementById('catExMediaUrlInput')?.value || '').trim();
+          finalMediaUrl = typedUrl;
+          finalMediaType = typedUrl
+            ? (/\.(mp4|webm|mov)(?:\?|$)/i.test(typedUrl) ? 'video' : 'gif')
+            : '';
+        }
+
+        if (isAdmin && targetIsPublic) {
+          const nowIso = new Date().toISOString();
+          const { error: pubErr } = await supabase
+            .from('gea_exercise_catalog')
+            .upsert({
+              id: catalogId,
+              user_id: null,
+              name,
+              muscle_group: muscleGroup,
+              equipment,
+              load_mode: loadMode,
+              default_sets: defaultSets,
+              default_reps: defaultReps,
+              default_rest_sec: defaultRestSec,
+              technical_notes: technicalNotes,
+              media_url: finalMediaUrl || null,
+              media_type: finalMediaType || null,
+              is_archived: false,
+              updated_at: nowIso
+            });
+          if (pubErr) throw pubErr;
+
+          const updatedEntry = {
+            id: catalogId,
+            userId: null,
+            isPublic: true,
+            name,
+            muscleGroup,
+            equipment,
+            loadMode,
+            defaultSets,
+            defaultReps,
+            defaultRestSec,
+            technicalNotes,
+            mediaUrl: finalMediaUrl,
+            mediaType: finalMediaType
+          };
+          state.exerciseCatalog = sortByNameES([
+            ...state.exerciseCatalog.filter(x => x.id !== catalogId),
+            updatedEntry
+          ]);
+        } else {
+          if (isAdmin && existingId && existingIsPublic && !targetIsPublic) {
+            await supabase.from('gea_exercise_catalog').delete().eq('id', catalogId);
+          }
+          const updatedEntry = {
+            id: catalogId,
+            userId: currentUser?.id || null,
+            isPublic: false,
+            name,
+            muscleGroup,
+            equipment,
+            loadMode,
+            defaultSets,
+            defaultReps,
+            defaultRestSec,
+            technicalNotes,
+            mediaUrl: finalMediaUrl,
+            mediaType: finalMediaType
+          };
+          state.exerciseCatalog = sortByNameES([
+            ...state.exerciseCatalog.filter(x => x.id !== catalogId),
+            updatedEntry
+          ]);
+          scheduleSave('training');
+        }
+
+        window.closeModal();
+        renderExercisesList();
+        showToast('Ejercicio guardado en el Inventario');
+      } catch (err) {
+        console.error('Error guardando ejercicio:', err);
+        showToast('No se pudo guardar el ejercicio. Revisa tu conexión', 'error');
+      } finally {
+        if (btn) {
+          btn.disabled = false;
+          btn.innerHTML = '<i class="fa-solid fa-floppy-disk"></i><span>Guardar</span>';
+        }
+      }
+    };
+
+    window.deleteCatalogExercise = async function(catalogId, fromModal = false) {
+      const catEx = findCatalogExerciseById(catalogId);
+      if (!catEx) return;
+      if (catEx.isPublic && !state.isAdmin) {
+        showToast('No puedes eliminar un ejercicio del inventario general', 'error');
+        return;
+      }
+
+      const ownRoutinesUsing = state.routines.filter(r =>
+        state.routineItems.some(it => it.routineId === r.id && it.catalogExerciseId === catalogId)
+      );
+      if (ownRoutinesUsing.length > 0) {
+        showToast(`Está en uso en: ${ownRoutinesUsing.map(r => r.name).join(', ')}. Quítalo primero de esas rutinas.`, 'error');
+        return;
+      }
+
+      if (catEx.isPublic && state.isAdmin) {
+        const otherUsage = await fetchOtherUsersExerciseUsage(catalogId);
+        if (otherUsage.otherRoutinesCount > 0) {
+          showToast(`En uso en ${otherUsage.otherRoutinesCount} rutina(s) de otros usuarios`, 'error');
+          return;
+        }
+      }
+
+      window.askConfirm(
+        'Eliminar ejercicio del Inventario',
+        `¿Seguro que quieres eliminar «${catEx.name}» del inventario?`,
+        async () => {
+          try {
+            if (catEx.isPublic && state.isAdmin) {
+              const { error } = await supabase.from('gea_exercise_catalog').delete().eq('id', catalogId);
+              if (error) throw error;
+            }
+            if (catEx.mediaUrl) {
+              removeExerciseMediaFromStorage(catalogId, catEx.mediaUrl, catEx.isPublic);
+            }
+            state.exerciseCatalog = state.exerciseCatalog.filter(x => x.id !== catalogId);
+            if (fromModal) window.closeModal();
+            if (!catEx.isPublic) scheduleSave('training');
+            renderExercisesList();
+            showToast('Ejercicio eliminado del inventario');
+          } catch (err) {
+            console.error('Error eliminando ejercicio:', err);
+            showToast('No se pudo eliminar el ejercicio', 'error');
+          }
         }
       );
     };
