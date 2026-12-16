@@ -15,8 +15,10 @@
 
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="preconnect" href="https://challenges.cloudflare.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+  <script src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit" async defer></script>
 
   <script src="https://cdn.tailwindcss.com"></script>
   <script>
@@ -863,12 +865,18 @@
       <form id="authLoginForm" method="post" action="about:blank" target="authSaveFrame" onsubmit="window.handleAuth(event)" class="mt-6 space-y-3">
         <div>
           <label for="authEmail" class="block text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-1.5">Email</label>
-          <input id="authEmail" name="email" type="email" inputmode="email" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" required placeholder="tu@email.com" class="w-full px-3.5 py-3 rounded-xl bg-[#040B1A] border border-white/15 text-sm text-white focus:border-geaYellow focus:outline-none" />
+          <input id="authEmail" name="email" type="email" inputmode="email" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" required maxlength="160" placeholder="tu@email.com" class="w-full px-3.5 py-3 rounded-xl bg-[#040B1A] border border-white/15 text-sm text-white focus:border-geaYellow focus:outline-none" />
         </div>
         <div>
           <label for="authPassword" class="block text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-1.5">Contraseña</label>
-          <input id="authPassword" name="password" type="password" autocomplete="current-password" required minlength="6" placeholder="••••••••" class="w-full px-3.5 py-3 rounded-xl bg-[#040B1A] border border-white/15 text-sm text-white focus:border-geaYellow focus:outline-none" />
+          <div class="relative">
+            <input id="authPassword" name="password" type="password" autocomplete="current-password" required minlength="6" maxlength="128" placeholder="••••••••" class="w-full pl-3.5 pr-11 py-3 rounded-xl bg-[#040B1A] border border-white/15 text-sm text-white focus:border-geaYellow focus:outline-none" />
+            <button id="authTogglePwdBtn" type="button" tabindex="-1" onclick="window.toggleAuthPasswordVisibility()" aria-label="Mostrar u ocultar contraseña" class="absolute right-1.5 top-1/2 -translate-y-1/2 w-8 h-8 rounded-xl text-slate-400 hover:text-white hover:bg-white/10 flex items-center justify-center transition">
+              <i id="authTogglePwdIcon" class="fa-solid fa-eye text-xs"></i>
+            </button>
+          </div>
         </div>
+        <div id="turnstileContainer" class="flex justify-center empty:hidden"></div>
         <p id="authMessage" class="hidden text-xs leading-relaxed rounded-xl border px-3 py-2"></p>
         <button id="authSubmitBtn" type="submit" class="w-full py-3 rounded-xl bg-geaYellow text-geaNavy font-extrabold text-sm flex items-center justify-center gap-2 active:scale-[0.99] disabled:opacity-60">
           <i class="fa-solid fa-right-to-bracket"></i>
@@ -2689,8 +2697,11 @@
       if (/email not confirmed/i.test(txt)) {
         return 'Tu correo electrónico aún no está confirmado.';
       }
-      if (/too many requests|rate limit/i.test(txt)) {
+      if (/too many requests|rate limit|over_request_rate_limit/i.test(txt)) {
         return 'Demasiados intentos seguidos. Espera unos segundos.';
+      }
+      if (/captcha/i.test(txt)) {
+        return 'La verificación de seguridad anti-bot caducó o fue rechazada. Vuelve a pulsar Acceder.';
       }
       if (/supabase|pgrst|schema cache|bucket|food-images|gea_[a-z_]+|pack_items|postgres|jwt/i.test(txt)) {
         return fallback;
@@ -2937,8 +2948,38 @@
     let pullRefreshRunning = false;
     const pendingSaveTypes = new Set();
 
+    const TURNSTILE_SITE_KEY = '0x4AAAAAAGyhG9tU5nezzOAD';
+    const TURNSTILE_TOKEN_MAX_AGE_MS = 270 * 1000;
+    const AUTH_GUARD_STORAGE_KEY = 'gea_auth_guard_v1';
+    const AUTH_LOCKOUT_STEPS_SEC = [15, 30, 60, 180, 300];
+    const AUTH_FAIL_DECAY_MS = 30 * 60 * 1000;
+
+    let memoryAuthGuard = { fails: 0, lockUntil: 0, lastFailAt: 0 };
+    let authLockoutTimer = null;
+    let authLockoutReason = '';
+
+    let turnstileWidgetId = null;
+    let turnstileToken = '';
+    let turnstileTokenAt = 0;
+    let turnstileInitRetryTimer = null;
+    let turnstilePendingResolver = null;
+    let turnstilePendingRejecter = null;
+    let turnstilePendingTimeout = null;
+
+    function clearAuthMessage() {
+      const el = document.getElementById('authMessage');
+      if (!el) return;
+      el.textContent = '';
+      el.className = 'hidden text-xs leading-relaxed rounded-xl border px-3 py-2';
+    }
+
     function setAuthMessage(message, isError = false) {
       const el = document.getElementById('authMessage');
+      if (!el) return;
+      if (!message) {
+        clearAuthMessage();
+        return;
+      }
       el.textContent = message;
       el.className = `text-xs leading-relaxed rounded-xl border px-3 py-2 ${
         isError
@@ -2947,10 +2988,310 @@
       }`;
     }
 
+    function syncAuthPasswordEyeIcon() {
+      const inp = document.getElementById('authPassword');
+      const icon = document.getElementById('authTogglePwdIcon');
+      if (!inp || !icon) return;
+      icon.className = inp.type === 'password' ? 'fa-solid fa-eye text-xs' : 'fa-solid fa-eye-slash text-xs text-geaYellow';
+    }
+
+    window.toggleAuthPasswordVisibility = function() {
+      const inp = document.getElementById('authPassword');
+      if (!inp) return;
+      inp.type = inp.type === 'password' ? 'text' : 'password';
+      syncAuthPasswordEyeIcon();
+    };
+
+    function readAuthGuardState() {
+      let parsed = null;
+      try {
+        const raw = localStorage.getItem(AUTH_GUARD_STORAGE_KEY);
+        if (raw) parsed = JSON.parse(raw);
+      } catch (_) {}
+      const src = (parsed && typeof parsed === 'object') ? parsed : memoryAuthGuard;
+      let fails = Math.max(0, Math.floor(Number(src.fails) || 0));
+      let lockUntil = Math.max(0, Number(src.lockUntil) || 0);
+      let lastFailAt = Math.max(0, Number(src.lastFailAt) || 0);
+      const now = Date.now();
+      if (fails > 0 && now >= lockUntil && lastFailAt > 0 && (now - lastFailAt) > AUTH_FAIL_DECAY_MS) {
+        fails = 0;
+        lockUntil = 0;
+        lastFailAt = 0;
+        writeAuthGuardState({ fails, lockUntil, lastFailAt });
+      }
+      return { fails, lockUntil, lastFailAt };
+    }
+
+    function writeAuthGuardState(nextState) {
+      const clean = {
+        fails: Math.max(0, Math.floor(Number(nextState?.fails) || 0)),
+        lockUntil: Math.max(0, Number(nextState?.lockUntil) || 0),
+        lastFailAt: Math.max(0, Number(nextState?.lastFailAt) || 0)
+      };
+      memoryAuthGuard = clean;
+      try {
+        if (clean.fails === 0 && clean.lockUntil === 0) {
+          localStorage.removeItem(AUTH_GUARD_STORAGE_KEY);
+        } else {
+          localStorage.setItem(AUTH_GUARD_STORAGE_KEY, JSON.stringify(clean));
+        }
+      } catch (_) {}
+      return clean;
+    }
+
+    function resetAuthGuard() {
+      authLockoutReason = '';
+      if (authLockoutTimer) {
+        clearInterval(authLockoutTimer);
+        authLockoutTimer = null;
+      }
+      writeAuthGuardState({ fails: 0, lockUntil: 0, lastFailAt: 0 });
+    }
+
+    function getAuthLockoutRemainingMs() {
+      const st = readAuthGuardState();
+      return Math.max(0, st.lockUntil - Date.now());
+    }
+
+    function formatAuthLockoutRemaining(ms) {
+      const totalSec = Math.max(1, Math.ceil(ms / 1000));
+      if (totalSec < 60) return `${totalSec}s`;
+      const mins = Math.floor(totalSec / 60);
+      const secs = totalSec % 60;
+      return secs > 0 ? `${mins}m ${secs}s` : `${mins}m`;
+    }
+
+    function registerFailedAuthAttempt() {
+      const prev = readAuthGuardState();
+      const now = Date.now();
+      const fails = prev.fails + 1;
+      const lockSec = fails >= 3
+        ? AUTH_LOCKOUT_STEPS_SEC[Math.min(fails - 3, AUTH_LOCKOUT_STEPS_SEC.length - 1)]
+        : 0;
+      const lockUntil = lockSec > 0 ? Math.max(prev.lockUntil, now + lockSec * 1000) : 0;
+      writeAuthGuardState({ fails, lockUntil, lastFailAt: now });
+      if (lockSec > 0) {
+        authLockoutReason = 'Demasiados intentos fallidos.';
+      }
+      return { fails, lockSec };
+    }
+
+    function enforceServerRateLimitLockout(minSec = 60) {
+      const prev = readAuthGuardState();
+      const now = Date.now();
+      const lockUntil = Math.max(prev.lockUntil, now + minSec * 1000);
+      writeAuthGuardState({
+        fails: Math.max(prev.fails, 3),
+        lockUntil,
+        lastFailAt: now
+      });
+      authLockoutReason = 'Límite de peticiones alcanzado en el servidor.';
+    }
+
+    function syncAuthLockoutUI() {
+      const button = document.getElementById('authSubmitBtn');
+      const remMs = getAuthLockoutRemainingMs();
+
+      if (remMs <= 0) {
+        if (authLockoutTimer) {
+          clearInterval(authLockoutTimer);
+          authLockoutTimer = null;
+          authLockoutReason = '';
+          if (button) {
+            button.disabled = false;
+            button.innerHTML = '<i class="fa-solid fa-right-to-bracket"></i><span>ACCEDER</span>';
+          }
+          clearAuthMessage();
+        }
+        return false;
+      }
+
+      const renderTick = () => {
+        const leftMs = getAuthLockoutRemainingMs();
+        const btn = document.getElementById('authSubmitBtn');
+        if (leftMs <= 0) {
+          if (authLockoutTimer) {
+            clearInterval(authLockoutTimer);
+            authLockoutTimer = null;
+          }
+          authLockoutReason = '';
+          if (btn) {
+            btn.disabled = false;
+            btn.innerHTML = '<i class="fa-solid fa-right-to-bracket"></i><span>ACCEDER</span>';
+          }
+          clearAuthMessage();
+          return;
+        }
+        const remLabel = formatAuthLockoutRemaining(leftMs);
+        if (btn) {
+          btn.disabled = true;
+          btn.innerHTML = `<i class="fa-solid fa-lock"></i><span>Bloqueado (${remLabel})</span>`;
+        }
+        const prefix = authLockoutReason || 'Acceso pausado temporalmente por seguridad.';
+        setAuthMessage(`${prefix} Podrás reintentar en ${remLabel}.`, true);
+      };
+
+      renderTick();
+      if (!authLockoutTimer) {
+        authLockoutTimer = setInterval(renderTick, 500);
+      }
+      return true;
+    }
+
+    function clearTurnstilePending() {
+      if (turnstilePendingTimeout) {
+        clearTimeout(turnstilePendingTimeout);
+        turnstilePendingTimeout = null;
+      }
+      turnstilePendingResolver = null;
+      turnstilePendingRejecter = null;
+    }
+
+    function resetTurnstileWidget() {
+      turnstileToken = '';
+      turnstileTokenAt = 0;
+      if (window.turnstile && turnstileWidgetId !== null) {
+        try { window.turnstile.reset(turnstileWidgetId); } catch (_) {}
+      }
+    }
+
+    function cleanupTurnstileWidget() {
+      if (turnstileInitRetryTimer) {
+        clearTimeout(turnstileInitRetryTimer);
+        turnstileInitRetryTimer = null;
+      }
+      clearTurnstilePending();
+      turnstileToken = '';
+      turnstileTokenAt = 0;
+      if (window.turnstile && turnstileWidgetId !== null) {
+        try { window.turnstile.remove(turnstileWidgetId); } catch (_) {}
+      }
+      turnstileWidgetId = null;
+      const container = document.getElementById('turnstileContainer');
+      if (container) container.innerHTML = '';
+    }
+
+    function ensureTurnstileWidget(retryAttempt = 0) {
+      if (!TURNSTILE_SITE_KEY) return;
+      const authSec = document.getElementById('authScreen');
+      const container = document.getElementById('turnstileContainer');
+      if (!authSec || authSec.classList.contains('hidden') || !container) return;
+
+      if (!window.turnstile || typeof window.turnstile.render !== 'function') {
+        if (retryAttempt < 65) {
+          clearTimeout(turnstileInitRetryTimer);
+          turnstileInitRetryTimer = setTimeout(() => ensureTurnstileWidget(retryAttempt + 1), 120);
+        }
+        return;
+      }
+      if (turnstileWidgetId !== null) return;
+
+      container.innerHTML = '';
+      try {
+        turnstileWidgetId = window.turnstile.render(container, {
+          sitekey: TURNSTILE_SITE_KEY,
+          theme: resolveActiveTheme(),
+          appearance: 'interaction-only',
+          callback: (token) => {
+            turnstileToken = String(token || '');
+            turnstileTokenAt = Date.now();
+            if (turnstilePendingResolver) {
+              const resolveFn = turnstilePendingResolver;
+              const tok = turnstileToken;
+              turnstileToken = '';
+              turnstileTokenAt = 0;
+              clearTurnstilePending();
+              resolveFn(tok);
+            }
+          },
+          'expired-callback': () => {
+            turnstileToken = '';
+            turnstileTokenAt = 0;
+            if (window.turnstile && turnstileWidgetId !== null) {
+              try { window.turnstile.reset(turnstileWidgetId); } catch (_) {}
+            }
+          },
+          'timeout-callback': () => {
+            turnstileToken = '';
+            turnstileTokenAt = 0;
+            if (turnstilePendingRejecter) {
+              const rejectFn = turnstilePendingRejecter;
+              clearTurnstilePending();
+              rejectFn(new Error('Tiempo de verificación anti-bot agotado. Vuelve a pulsar Acceder.'));
+            }
+          },
+          'error-callback': (errCode) => {
+            turnstileToken = '';
+            turnstileTokenAt = 0;
+            console.warn('Aviso Cloudflare Turnstile:', errCode);
+            if (turnstilePendingRejecter) {
+              const rejectFn = turnstilePendingRejecter;
+              clearTurnstilePending();
+              rejectFn(new Error('No se pudo verificar la protección anti-bot. Recarga la página o revisa bloqueadores.'));
+            }
+            return true;
+          }
+        });
+      } catch (err) {
+        console.warn('No se pudo inicializar Turnstile:', err);
+        turnstileWidgetId = null;
+      }
+    }
+
+    async function acquireTurnstileToken(buttonEl) {
+      if (!TURNSTILE_SITE_KEY) return '';
+      if (turnstileToken && (Date.now() - turnstileTokenAt) < TURNSTILE_TOKEN_MAX_AGE_MS) {
+        const cached = turnstileToken;
+        turnstileToken = '';
+        turnstileTokenAt = 0;
+        return cached;
+      }
+
+      if (buttonEl) {
+        buttonEl.innerHTML = '<i class="fa-solid fa-shield-halved fa-fade"></i><span>Verificando seguridad...</span>';
+      }
+
+      if (!window.turnstile || typeof window.turnstile.render !== 'function') {
+        const startWait = Date.now();
+        while ((!window.turnstile || typeof window.turnstile.render !== 'function') && (Date.now() - startWait) < 6000) {
+          await new Promise(r => setTimeout(r, 100));
+        }
+      }
+
+      if (!window.turnstile || typeof window.turnstile.render !== 'function') {
+        throw new Error('No se pudo cargar la protección anti-bot. Comprueba tu conexión o desactiva bloqueadores de contenido.');
+      }
+
+      clearTurnstilePending();
+      return await new Promise((resolve, reject) => {
+        turnstilePendingResolver = resolve;
+        turnstilePendingRejecter = reject;
+        turnstilePendingTimeout = setTimeout(() => {
+          if (turnstilePendingRejecter) {
+            const rejectFn = turnstilePendingRejecter;
+            clearTurnstilePending();
+            rejectFn(new Error('La verificación anti-bot tardó demasiado. Vuelve a pulsar Acceder.'));
+          }
+        }, 10000);
+
+        if (turnstileWidgetId === null) {
+          ensureTurnstileWidget();
+        } else {
+          resetTurnstileWidget();
+        }
+      });
+    }
+
     function setAuthScreen(visible) {
       document.getElementById('authScreen').classList.toggle('hidden', !visible);
       document.getElementById('appShell').classList.toggle('hidden', visible);
-      if (visible) cloudReady = false;
+      if (visible) {
+        cloudReady = false;
+        syncAuthLockoutUI();
+        ensureTurnstileWidget();
+      } else {
+        cleanupTurnstileWidget();
+      }
     }
 
     async function persistBrowserCredentials(formEl, email, password) {
@@ -2973,23 +3314,75 @@
 
     window.handleAuth = async function(event) {
       event.preventDefault();
+      if (syncAuthLockoutUI()) return;
+
+      if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+        setAuthMessage('Sin conexión. Comprueba tu acceso a Internet e inténtalo de nuevo.', true);
+        return;
+      }
+
       const formEl = document.getElementById('authLoginForm');
-      const email = document.getElementById('authEmail').value.trim();
-      const password = document.getElementById('authPassword').value;
+      const emailEl = document.getElementById('authEmail');
+      const passEl = document.getElementById('authPassword');
+      const email = (emailEl?.value || '').trim();
+      const password = passEl?.value || '';
       const button = document.getElementById('authSubmitBtn');
+
       button.disabled = true;
-      button.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i><span>Entrando...</span>';
+      let sentToSupabase = false;
       try {
-        const { error } = await supabase.auth.signInWithPassword({ email, password });
+        const captchaToken = await acquireTurnstileToken(button);
+        button.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i><span>Entrando...</span>';
+
+        sentToSupabase = true;
+        const signInPayload = captchaToken
+          ? { email, password, options: { captchaToken } }
+          : { email, password };
+        const { error } = await supabase.auth.signInWithPassword(signInPayload);
         if (error) throw error;
+
+        resetAuthGuard();
+        if (passEl && passEl.type !== 'password') {
+          passEl.type = 'password';
+          syncAuthPasswordEyeIcon();
+        }
         await persistBrowserCredentials(formEl, email, password);
         setAuthMessage('Acceso verificado. Sincronizando datos...');
       } catch (error) {
         console.error('Error de acceso:', error);
-        setAuthMessage(sanitizeUserMessage(error?.message, 'Email o contraseña incorrectos.'), true);
+        if (sentToSupabase) {
+          resetTurnstileWidget();
+        }
+        const rawMsg = String(error?.message || '');
+        const isNetworkErr = /failed to fetch|networkerror|load failed|network request failed|offline|err_internet|err_network/i.test(rawMsg);
+        const isCaptchaErr = /captcha|anti-bot/i.test(rawMsg);
+        const isRateLimitErr = error?.status === 429 || /too many requests|rate limit|over_request_rate_limit/i.test(rawMsg);
+
+        if (isRateLimitErr) {
+          enforceServerRateLimitLockout(60);
+          syncAuthLockoutUI();
+        } else if (!isNetworkErr && !isCaptchaErr) {
+          if (passEl) {
+            passEl.value = '';
+            passEl.type = 'password';
+            syncAuthPasswordEyeIcon();
+          }
+          const { lockSec } = registerFailedAuthAttempt();
+          if (lockSec > 0) {
+            syncAuthLockoutUI();
+          } else {
+            setAuthMessage(sanitizeUserMessage(rawMsg, 'Email o contraseña incorrectos.'), true);
+          }
+        } else {
+          setAuthMessage(sanitizeUserMessage(rawMsg, 'No se pudo completar la verificación de acceso.'), true);
+        }
       } finally {
-        button.disabled = false;
-        button.innerHTML = '<i class="fa-solid fa-right-to-bracket"></i><span>ACCEDER</span>';
+        if (getAuthLockoutRemainingMs() > 0) {
+          syncAuthLockoutUI();
+        } else {
+          button.disabled = false;
+          button.innerHTML = '<i class="fa-solid fa-right-to-bracket"></i><span>ACCEDER</span>';
+        }
       }
     };
 
