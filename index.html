@@ -2,7 +2,7 @@
 <html lang="es" class="dark">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="RepEat" />
@@ -849,7 +849,7 @@
     }
 
     /* ==========================================================================
-       [CSS MODULE 5/5] css/unslop-a11y.css — Accesibilidad, Foco, Contraste y Zoom 200%
+       [CSS MODULE 5/5] css/unslop-a11y.css — Accesibilidad, Foco, Contraste y Movimiento
        ========================================================================== */
     :where(button, a, input, select, textarea, [role="button"]):focus-visible {
       outline: 2px solid var(--accent-ink) !important;
@@ -897,24 +897,14 @@
       opacity: 1 !important;
     }
 
-    /* Evitar auto-zoom en iOS Safari en campos de ancho completo */
-    @supports (-webkit-touch-callout: none) {
-      #authEmail,
-      #authPassword,
-      #pantrySearchInput,
-      #pantryPackSearchInput,
-      #catalogSearchInput,
-      textarea {
-        font-size: max(16px, 1em);
+    /* Seguridad ante zoom 200% en escritorio sin alterar el teclado virtual en móvil */
+    @media (hover: hover) and (pointer: fine) {
+      .pantry-viewport:not(.hidden),
+      .entreno-viewport:not(.hidden) {
+        min-height: 26rem;
       }
     }
-
-    /* Seguridad ante zoom 200% y pantallas bajas en vistas con 100dvh */
-    .pantry-viewport:not(.hidden),
-    .entreno-viewport:not(.hidden) {
-      min-height: 26rem;
-    }
-    @media (max-height: 560px) {
+    @media (max-height: 560px) and (hover: hover) and (pointer: fine) {
       .pantry-viewport:not(.hidden),
       .entreno-viewport:not(.hidden) {
         height: auto;
@@ -19069,7 +19059,9 @@
             }
             requestAnimationFrame(() => {
               const cardEl = document.getElementById(cardId);
-              cardEl?.focus?.({ preventScroll: true });
+              if (cardEl && !el.contains(document.activeElement)) {
+                cardEl.focus?.({ preventScroll: true });
+              }
             });
           } else if (!wasInert && el.inert) {
             const prev = focusStack.pop();
