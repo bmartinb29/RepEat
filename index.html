@@ -5461,22 +5461,20 @@
             const k = calcConsistentKcal(round1(p), round1(c), round1(g), kFallback);
             return `
               <div onclick="window.openPackDetailModal('${pk.id}', '${mealKey}')" class="p-2.5 sm:p-3 rounded-2xl bg-[#040B1A] border border-white/10 hover:border-geaYellow/40 space-y-2 cursor-pointer transition">
-                <div class="flex items-center justify-between gap-2.5">
-                  <div class="flex items-center gap-2.5 min-w-0 flex-1">
-                    ${renderPackThumbHtml(pk, 'w-[3.75rem] h-[3.75rem]')}
-                    <div class="min-w-0 flex-1">
-                      <div class="font-bold text-[13px] sm:text-sm text-white leading-snug gea-clamp-2">${escapeHtml(pk.name)}</div>
-                      <div class="text-[11px] sm:text-xs font-mono text-geaYellow mt-0.5 truncate">${round1(p)}P · ${round1(c)}C · ${round1(g)}G · <strong>${round0(k)} kcal</strong></div>
-                      <div class="text-[10.5px] font-semibold text-slate-400 mt-0.5 inline-flex items-center gap-1">
-                        <i class="fa-solid fa-eye text-[9.5px] text-geaYellow/85"></i>
-                        <span>Ver detalle</span>
-                      </div>
+                <div class="flex items-start gap-2.5">
+                  ${renderPackThumbHtml(pk, 'w-[3.75rem] h-[3.75rem]')}
+                  <div class="min-w-0 flex-1">
+                    <div class="flex items-start justify-between gap-2">
+                      <div class="font-bold text-[13px] sm:text-sm text-white leading-snug gea-clamp-2 pt-1">${escapeHtml(pk.name)}</div>
+                      <button type="button" onclick="event.stopPropagation(); window.insertPackIntoMeal('${mealKey}', '${pk.id}')" class="h-8 px-3 rounded-xl bg-geaYellow text-geaNavy font-extrabold text-xs flex items-center gap-1.5 shrink-0 active:scale-95 transition">
+                        <i class="fa-solid fa-plus text-[10px]"></i>
+                        <span>Añadir</span>
+                      </button>
+                    </div>
+                    <div class="text-[11.5px] sm:text-xs font-mono tracking-tight text-geaYellow mt-1 flex flex-wrap items-baseline gap-y-0.5">
+                      <span class="whitespace-nowrap">${round1(p)}P</span><span class="opacity-60 mx-1">·</span><span class="whitespace-nowrap">${round1(c)}C</span><span class="opacity-60 mx-1">·</span><span class="whitespace-nowrap">${round1(g)}G</span><span class="opacity-60 mx-1">·</span><strong class="whitespace-nowrap">${round0(k)} kcal</strong>
                     </div>
                   </div>
-                  <button type="button" onclick="event.stopPropagation(); window.insertPackIntoMeal('${mealKey}', '${pk.id}')" class="px-3 py-2 rounded-xl bg-geaYellow text-geaNavy font-extrabold text-xs flex items-center gap-1.5 shrink-0 active:scale-95 transition">
-                    <i class="fa-solid fa-plus text-[10px]"></i>
-                    <span>Añadir</span>
-                  </button>
                 </div>
                 <p class="text-[11.5px] text-slate-400 leading-relaxed">${ingNames.length ? ingNames.join(' + ') : `${pk.items.length} ingredientes`}</p>
               </div>
@@ -12476,23 +12474,23 @@
 
         return `
           <div onclick="window.openPackDetailModal('${pk.id}')" class="gea-card rounded-2xl p-3 space-y-2 cursor-pointer hover:border-geaYellow/35 transition">
-            <div class="flex items-center justify-between gap-2.5">
-              <div class="flex items-center gap-2.5 min-w-0 flex-1">
-                ${renderPackThumbHtml(pk, 'w-[3.75rem] h-[3.75rem]')}
-                <div class="min-w-0 flex-1">
-                  <h4 class="font-bold text-[13.5px] sm:text-sm text-white leading-snug gea-clamp-2">${escapeHtml(pk.name)}</h4>
-                  <p class="text-xs font-mono text-geaYellow mt-0.5 truncate">
-                    ${round1(p)}P · ${round1(c)}C · ${round1(g)}G · <strong>${round0(k)} kcal</strong>
-                  </p>
+            <div class="flex items-start gap-2.5">
+              ${renderPackThumbHtml(pk, 'w-[3.75rem] h-[3.75rem]')}
+              <div class="min-w-0 flex-1">
+                <div class="flex items-start justify-between gap-2">
+                  <h4 class="font-bold text-[13.5px] sm:text-sm text-white leading-snug gea-clamp-2 pt-1">${escapeHtml(pk.name)}</h4>
+                  <div class="flex items-center gap-1 shrink-0" onclick="event.stopPropagation()">
+                    <button type="button" onclick="window.openPackEditorModal('${pk.id}')" aria-label="Editar plato" class="w-8 h-8 rounded-xl bg-white/[0.08] hover:bg-white/15 text-geaYellow flex items-center justify-center active:scale-95">
+                      <i class="fa-solid fa-pen text-xs"></i>
+                    </button>
+                    <button type="button" onclick="window.deletePack('${pk.id}')" aria-label="Eliminar plato" class="w-8 h-8 rounded-xl bg-geaRed/15 hover:bg-geaRed/25 text-geaRed flex items-center justify-center active:scale-95">
+                      <i class="fa-solid fa-trash text-xs"></i>
+                    </button>
+                  </div>
                 </div>
-              </div>
-              <div class="flex items-center gap-1 shrink-0" onclick="event.stopPropagation()">
-                <button type="button" onclick="window.openPackEditorModal('${pk.id}')" aria-label="Editar plato" class="w-8 h-8 rounded-xl bg-white/[0.08] hover:bg-white/15 text-geaYellow flex items-center justify-center active:scale-95">
-                  <i class="fa-solid fa-pen text-xs"></i>
-                </button>
-                <button type="button" onclick="window.deletePack('${pk.id}')" aria-label="Eliminar plato" class="w-8 h-8 rounded-xl bg-geaRed/15 hover:bg-geaRed/25 text-geaRed flex items-center justify-center active:scale-95">
-                  <i class="fa-solid fa-trash text-xs"></i>
-                </button>
+                <p class="text-[11.5px] sm:text-xs font-mono tracking-tight text-geaYellow mt-1 flex flex-wrap items-baseline gap-y-0.5">
+                  <span class="whitespace-nowrap">${round1(p)}P</span><span class="opacity-60 mx-1">·</span><span class="whitespace-nowrap">${round1(c)}C</span><span class="opacity-60 mx-1">·</span><span class="whitespace-nowrap">${round1(g)}G</span><span class="opacity-60 mx-1">·</span><strong class="whitespace-nowrap">${round0(k)} kcal</strong>
+                </p>
               </div>
             </div>
             <p class="text-xs text-slate-400 leading-relaxed">${ingNames.join(' + ')}</p>
