@@ -2887,6 +2887,26 @@
       `;
     }
 
+    function renderPackThumbHtml(pack, sizeClass = 'w-[3.75rem] h-[3.75rem]') {
+      const url = String(pack?.imageUrl || '').trim();
+      const isLarge = /w-12|w-14|w-16|3\.75rem|3\.5rem|4rem/.test(sizeClass);
+      const radiusClass = isLarge ? 'rounded-2xl' : 'rounded-xl';
+      const iconSizeClass = isLarge ? 'text-base' : 'text-xs';
+      if (url) {
+        return `
+          <div class="${sizeClass} ${radiusClass} bg-[#040B1A] border border-white/15 overflow-hidden shrink-0 flex items-center justify-center">
+            <img src="${escapeHtml(url)}" alt="" loading="lazy" class="w-full h-full object-cover" onerror="this.classList.add('hidden');this.nextElementSibling.classList.remove('hidden');" />
+            <i class="fa-solid fa-bowl-food ${iconSizeClass} text-sky-300/80 hidden"></i>
+          </div>
+        `;
+      }
+      return `
+        <div class="${sizeClass} ${radiusClass} bg-[#040B1A]/90 border border-white/10 shrink-0 flex items-center justify-center text-sky-300/80">
+          <i class="fa-solid fa-bowl-food ${iconSizeClass}"></i>
+        </div>
+      `;
+    }
+
     function parseSearchQueryWithOptionalGrams(rawQuery) {
       const txt = String(rawQuery || '').trim();
       if (!txt) return { grams: null, tokens: [] };
@@ -3434,7 +3454,7 @@
           supabase.from('gea_profiles').select('*').eq('user_id', currentUser.id).maybeSingle(),
           selectAll('gea_phases', '*'),
           selectAll('gea_foods', '*'),
-          selectAll('gea_packs', 'id,name'),
+          selectAll('gea_packs', '*'),
           selectAll('gea_pack_items', 'pack_id,position,food_id,grams'),
           selectAll('gea_weights', 'id,weight_date,weight,phase,note'),
           selectAll('gea_daily_logs', 'log_date,phase_id,meals,supplements')
@@ -3788,9 +3808,20 @@
         }
         state.periConfig = normalizePeriConfig(savedPeriConfig);
 
+        let savedPackImages = (profileRes.data?.weight_plan?.pack_images && typeof profileRes.data.weight_plan.pack_images === 'object')
+          ? profileRes.data.weight_plan.pack_images
+          : null;
+        if (!savedPackImages) {
+          try {
+            const rawPackImgs = localStorage.getItem('gea_pack_images_' + currentUser.id);
+            if (rawPackImgs) savedPackImgs && (savedPackImages = JSON.parse(rawPackImgs));
+          } catch (_) {}
+        }
+
         state.packs = sortByNameES(packs.map(pack => ({
           id: pack.id,
           name: pack.name,
+          imageUrl: String(pack.image_url || savedPackImages?.[pack.id] || '').trim(),
           items: packItems
             .filter(item => item.pack_id === pack.id)
             .sort((a, b) => a.position - b.position)
@@ -3923,7 +3954,7 @@
       return '';
     }
 
-    async function uploadFoodImageToStorage(foodId, imageSource, eanCode = '', isPublicBasic = false) {
+    async function uploadFoodImageToStorage(foodId, imageSource, eanCode = '', isPublicBasic = false, targetSize = 240) {
       if (!currentUser || (!foodId && !eanCode) || !imageSource) return '';
       const cleanEan = String(eanCode || '').replace(/\D+/g, '').trim();
 
@@ -3933,7 +3964,8 @@
       }
 
       try {
-        const thumbBlob = await createFoodSquareThumbBlob(imageSource, 240, 0.78);
+        const thumbQuality = targetSize > 240 ? 0.82 : 0.78;
+        const thumbBlob = await createFoodSquareThumbBlob(imageSource, targetSize, thumbQuality);
 
         if (cleanEan) {
           const sharedPath = `ean/${cleanEan}.jpg`;
@@ -4030,12 +4062,18 @@
       const hiddenBasicsClean = [...new Set((state.hiddenBasics || []).filter(Boolean))];
       const basicGramsClean = (state.basicGrams && typeof state.basicGrams === 'object') ? state.basicGrams : {};
       const periConfigClean = normalizePeriConfig(state.periConfig);
+      const packImagesClean = Object.fromEntries(
+        (state.packs || [])
+          .filter(pk => pk?.id && pk?.imageUrl)
+          .map(pk => [pk.id, String(pk.imageUrl).trim()])
+      );
       try {
         localStorage.setItem('gea_phases_prefs_' + userId, JSON.stringify(phasesPrefs));
         localStorage.setItem('gea_supplements_prefs_' + userId, JSON.stringify(supplementsPrefs));
         localStorage.setItem('gea_hidden_basics_' + userId, JSON.stringify(hiddenBasicsClean));
         localStorage.setItem('gea_basic_grams_' + userId, JSON.stringify(basicGramsClean));
         localStorage.setItem('gea_peri_config_' + userId, JSON.stringify(periConfigClean));
+        localStorage.setItem('gea_pack_images_' + userId, JSON.stringify(packImagesClean));
       } catch (_) {}
 
       const nextWeightPlan = {
@@ -4045,6 +4083,7 @@
         hidden_basics: hiddenBasicsClean,
         basic_grams: basicGramsClean,
         peri_config: periConfigClean,
+        pack_images: packImagesClean,
         user_biometrics: { ...(state.profileBiometrics || {}) }
       };
       state.weightPlan = nextWeightPlan;
@@ -4076,7 +4115,7 @@
         default_grams: row.defGrams, image_url: row.imageUrl || null, updated_at: nowIso
       }));
       const packRows = state.packs.map(row => ({
-        user_id: userId, id: row.id, name: row.name, updated_at: nowIso
+        user_id: userId, id: row.id, name: row.name, image_url: row.imageUrl || null, updated_at: nowIso
       }));
       const weightRows = state.weights.map(row => ({
         user_id: userId, id: row.id, weight_date: row.date,
@@ -4099,7 +4138,15 @@
       }
 
       throwCloudError(await supabase.from('gea_pack_items').delete().eq('user_id', userId), 'Error limpiando pack_items');
-      if (packRows.length) throwCloudError(await supabase.from('gea_packs').upsert(packRows), 'Error guardando platos');
+      if (packRows.length) {
+        const pRes = await supabase.from('gea_packs').upsert(packRows);
+        if (pRes.error && /image_url|column|schema cache|PGRST204/i.test(pRes.error.message || '')) {
+          const legacyPackRows = packRows.map(({ image_url, ...rest }) => rest);
+          throwCloudError(await supabase.from('gea_packs').upsert(legacyPackRows), 'Error guardando platos');
+        } else {
+          throwCloudError(pRes, 'Error guardando platos');
+        }
+      }
       if (packItemRows.length) throwCloudError(await supabase.from('gea_pack_items').insert(packItemRows), 'Error insertando pack_items');
       if (weightRows.length) throwCloudError(await supabase.from('gea_weights').upsert(weightRows), 'Error guardando pesos');
 
@@ -4695,7 +4742,11 @@
         foodId: String(it.foodId || ''),
         grams: round1(Number(it.grams) || 0)
       }));
-      return JSON.stringify({ name: nm, items });
+      const imgSt = window._packEditorImgState;
+      const img = imgSt
+        ? (imgSt.removeImage ? '__removed__' : String(imgSt.previewUrl || pk.imageUrl || ''))
+        : String(pk.imageUrl || '');
+      return JSON.stringify({ name: nm, items, img });
     }
 
     function hasUnsavedPackDraftChanges() {
@@ -4747,6 +4798,8 @@
           'Tienes cambios sin guardar en este plato. ¿Seguro que quieres cerrar y descartarlos?',
           () => {
             window._draftPack = null;
+            window._packEditorImgState = null;
+            window._packEditorReturnMealKey = null;
             window._initialDraftPackSnapshot = '';
             window.closeModal();
           },
@@ -4787,6 +4840,8 @@
     window.closeModal = function() {
       stopActiveMediaResources();
       window._draftPack = null;
+      window._packEditorImgState = null;
+      window._packEditorReturnMealKey = null;
       window._initialDraftPackSnapshot = '';
       window._draftRoutine = null;
       window._initialDraftRoutineSnapshot = '';
@@ -5282,7 +5337,7 @@
       const { grams: typedGrams, tokens } = parseSearchQueryWithOptionalGrams(rawInput);
       const filtered = getAllVisibleFoods().filter(f => {
         if (!tokens.length) return true;
-        const hay = normalizeSearchText(`${f.name} ${f.cat}`);
+        const hay = normalizeSearchText(f.name);
         return tokens.every(t => hay.includes(t));
       });
       const container = document.getElementById('modalFoodResults');
@@ -5405,13 +5460,20 @@
             });
             const k = calcConsistentKcal(round1(p), round1(c), round1(g), kFallback);
             return `
-              <div class="p-3 rounded-2xl bg-[#040B1A] border border-white/10 space-y-1.5">
-                <div class="flex items-start justify-between gap-2.5">
-                  <div class="min-w-0 flex-1">
-                    <div class="font-bold text-[13px] sm:text-sm text-white leading-snug">${escapeHtml(pk.name)}</div>
-                    <div class="text-xs font-mono text-geaYellow mt-0.5">${round1(p)}P · ${round1(c)}C · ${round1(g)}G · <strong>${round0(k)} kcal</strong></div>
+              <div onclick="window.openPackDetailModal('${pk.id}', '${mealKey}')" class="p-2.5 sm:p-3 rounded-2xl bg-[#040B1A] border border-white/10 hover:border-geaYellow/40 space-y-2 cursor-pointer transition">
+                <div class="flex items-center justify-between gap-2.5">
+                  <div class="flex items-center gap-2.5 min-w-0 flex-1">
+                    ${renderPackThumbHtml(pk, 'w-[3.75rem] h-[3.75rem]')}
+                    <div class="min-w-0 flex-1">
+                      <div class="font-bold text-[13px] sm:text-sm text-white leading-snug gea-clamp-2">${escapeHtml(pk.name)}</div>
+                      <div class="text-[11px] sm:text-xs font-mono text-geaYellow mt-0.5 truncate">${round1(p)}P · ${round1(c)}C · ${round1(g)}G · <strong>${round0(k)} kcal</strong></div>
+                      <div class="text-[10.5px] font-semibold text-slate-400 mt-0.5 inline-flex items-center gap-1">
+                        <i class="fa-solid fa-eye text-[9.5px] text-geaYellow/85"></i>
+                        <span>Ver detalle</span>
+                      </div>
+                    </div>
                   </div>
-                  <button type="button" onclick="window.insertPackIntoMeal('${mealKey}', '${pk.id}')" class="px-3 py-2 rounded-xl bg-geaYellow text-geaNavy font-extrabold text-xs flex items-center gap-1.5 shrink-0 active:scale-95">
+                  <button type="button" onclick="event.stopPropagation(); window.insertPackIntoMeal('${mealKey}', '${pk.id}')" class="px-3 py-2 rounded-xl bg-geaYellow text-geaNavy font-extrabold text-xs flex items-center gap-1.5 shrink-0 active:scale-95 transition">
                     <i class="fa-solid fa-plus text-[10px]"></i>
                     <span>Añadir</span>
                   </button>
@@ -5941,7 +6003,7 @@
       const tokens = q.split(/\s+/).filter(Boolean);
       return sorted
         .filter(f => {
-          const hay = normalizeSearchText(`${f.name} ${f.cat}`);
+          const hay = normalizeSearchText(f.name);
           return tokens.every(t => hay.includes(t));
         })
         .slice(0, limit);
@@ -9292,6 +9354,8 @@
 
           bySignature.set(`pack:${pk.id}`, {
             kind: 'pack',
+            packId: pk.id,
+            packImageUrl: pk.imageUrl || '',
             title: pk.name,
             originSlot: '',
             lastDate: '',
@@ -9606,7 +9670,7 @@
           : 'bg-geaYellow/15 text-geaYellow border border-geaYellow/30';
 
         const metaBadge = cand.kind === 'pack'
-          ? `<span class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-sky-500/15 text-sky-300 border border-sky-400/30">Plato · ${escapeHtml(cand.title)}</span>`
+          ? `<span class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-sky-500/15 text-sky-300 border border-sky-400/30 inline-flex items-center gap-1.5">${cand.packImageUrl ? `<img src="${escapeHtml(cand.packImageUrl)}" alt="" class="w-4 h-4 rounded object-cover" onerror="this.classList.add('hidden')" />` : '<i class="fa-solid fa-bowl-food text-[9px]"></i>'}<span>Plato · ${escapeHtml(cand.title)}</span></span>`
           : `<span class="text-[10px] font-mono text-slate-400">${escapeHtml(getMealSlotLabel(cand.originSlot))} · ${escapeHtml(formatRelativeDateES(cand.lastDate) || formatDateDDMM(cand.lastDate))}${cand.count > 1 ? ` · <strong class="text-slate-200">×${cand.count}</strong>` : ''}</span>`;
 
         const itemsRowsHtml = cand.items.map(it => {
@@ -11133,7 +11197,7 @@
         if (slotKey === 'pre' && isFastSugarBlockedInPre(f.name)) return false;
         if (curCat !== 'Todos' && f.cat !== curCat) return false;
         if (!tokens.length) return true;
-        const hay = normalizeSearchText(`${f.name} ${f.cat}`);
+        const hay = normalizeSearchText(f.name);
         return tokens.every(t => hay.includes(t));
       });
 
@@ -11395,7 +11459,7 @@
       if (state.showHiddenBasics) {
         const filteredHidden = hiddenList.filter(f => {
           if (!tokens.length) return true;
-          const hay = normalizeSearchText(`${f.name} ${f.cat}`);
+          const hay = normalizeSearchText(f.name);
           return tokens.every(t => hay.includes(t));
         });
         document.getElementById('pantryFoodsList').innerHTML = `
@@ -11430,7 +11494,7 @@
         const matchCat = state.selectedCategory === 'Todos' || f.cat === state.selectedCategory;
         if (!matchCat) return false;
         if (!tokens.length) return true;
-        const hay = normalizeSearchText(`${f.name} ${f.cat}`);
+        const hay = normalizeSearchText(f.name);
         return tokens.every(t => hay.includes(t));
       });
 
@@ -12411,19 +12475,22 @@
         const k = calcConsistentKcal(round1(p), round1(c), round1(g), kFallback);
 
         return `
-          <div class="gea-card rounded-2xl p-3 space-y-1.5">
-            <div class="flex items-start justify-between gap-2">
-              <div class="min-w-0">
-                <h4 class="font-bold text-[13.5px] sm:text-sm text-white leading-snug truncate">${escapeHtml(pk.name)}</h4>
-                <p class="text-xs font-mono text-geaYellow mt-0.5">
-                  ${round1(p)}P · ${round1(c)}C · ${round1(g)}G · <strong>${round0(k)} kcal</strong>
-                </p>
+          <div onclick="window.openPackDetailModal('${pk.id}')" class="gea-card rounded-2xl p-3 space-y-2 cursor-pointer hover:border-geaYellow/35 transition">
+            <div class="flex items-center justify-between gap-2.5">
+              <div class="flex items-center gap-2.5 min-w-0 flex-1">
+                ${renderPackThumbHtml(pk, 'w-[3.75rem] h-[3.75rem]')}
+                <div class="min-w-0 flex-1">
+                  <h4 class="font-bold text-[13.5px] sm:text-sm text-white leading-snug gea-clamp-2">${escapeHtml(pk.name)}</h4>
+                  <p class="text-xs font-mono text-geaYellow mt-0.5 truncate">
+                    ${round1(p)}P · ${round1(c)}C · ${round1(g)}G · <strong>${round0(k)} kcal</strong>
+                  </p>
+                </div>
               </div>
-              <div class="flex items-center gap-1 shrink-0">
-                <button onclick="window.openPackEditorModal('${pk.id}')" aria-label="Editar plato" class="w-8 h-8 rounded-xl bg-white/[0.08] hover:bg-white/15 text-geaYellow flex items-center justify-center active:scale-95">
+              <div class="flex items-center gap-1 shrink-0" onclick="event.stopPropagation()">
+                <button type="button" onclick="window.openPackEditorModal('${pk.id}')" aria-label="Editar plato" class="w-8 h-8 rounded-xl bg-white/[0.08] hover:bg-white/15 text-geaYellow flex items-center justify-center active:scale-95">
                   <i class="fa-solid fa-pen text-xs"></i>
                 </button>
-                <button onclick="window.deletePack('${pk.id}')" aria-label="Eliminar plato" class="w-8 h-8 rounded-xl bg-geaRed/15 hover:bg-geaRed/25 text-geaRed flex items-center justify-center active:scale-95">
+                <button type="button" onclick="window.deletePack('${pk.id}')" aria-label="Eliminar plato" class="w-8 h-8 rounded-xl bg-geaRed/15 hover:bg-geaRed/25 text-geaRed flex items-center justify-center active:scale-95">
                   <i class="fa-solid fa-trash text-xs"></i>
                 </button>
               </div>
@@ -12438,9 +12505,224 @@
       window.renderPantryPacks();
     }
 
-    window.openPackEditorModal = function(packId = null) {
+    window.openPackDetailModal = function(packId, mealKey = null) {
+      const pk = state.packs.find(x => x.id === packId);
+      if (!pk) return;
+
+      const t = calcDraftPackTotals(pk.items || []);
+      const totalGrams = round0((pk.items || []).reduce((acc, it) => acc + (Number(it.grams) || 0), 0));
+      const slot = mealKey ? MEAL_SLOTS.find(s => s.key === mealKey) : null;
+      const imgUrl = String(pk.imageUrl || '').trim();
+
+      let projectionHtml = '';
+      if (slot) {
+        const rec = ensureDayRecord(state.currentDate);
+        const phase = getPhaseById(rec.phaseId);
+        const dayTotals = calcDayTotals(rec);
+        const projP = round1(dayTotals.p + t.p);
+        const projC = round1(dayTotals.c + t.c);
+        const projG = round1(dayTotals.g + t.g);
+        const projKcal = round0(projP * 4 + projC * 4 + projG * 9 + (dayTotals.extraKcal || 0));
+        projectionHtml = `
+          <div class="p-3 rounded-2xl bg-[#040B1A]/90 border border-white/10">
+            ${renderDayProjectionInnerHtml({ p: projP, c: projC, g: projG, kcal: projKcal }, phase, 'Así quedaría tu día')}
+          </div>
+        `;
+      }
+
+      const rowsHtml = (pk.items || []).length === 0
+        ? '<p class="text-xs text-slate-400 italic py-4 text-center">Este plato no tiene ingredientes.</p>'
+        : (pk.items || []).map(it => {
+            const fd = findFoodById(it.foodId);
+            const factor = (Number(it.grams) || 0) / 100;
+            const ip = fd ? round1(fd.p * factor) : 0;
+            const ic = fd ? round1(fd.c * factor) : 0;
+            const ig = fd ? round1(fd.g * factor) : 0;
+            const ik = fd ? calcConsistentKcal(ip, ic, ig, fd.kcal * factor) : 0;
+            return `
+              <div class="py-2.5 flex items-center justify-between gap-2.5 text-xs">
+                <div class="flex items-center gap-2.5 min-w-0 flex-1">
+                  ${fd ? renderFoodThumbHtml(fd, 'w-10 h-10') : renderPackThumbHtml(null, 'w-10 h-10')}
+                  <div class="min-w-0 flex-1">
+                    <div class="font-semibold text-white leading-snug gea-clamp-2">${escapeHtml(fd ? fd.name : it.foodId)}</div>
+                    <div class="text-[10.5px] font-mono text-slate-400 mt-0.5 truncate">
+                      ${ip}P<span class="text-slate-600 mx-0.5">·</span>${ic}C<span class="text-slate-600 mx-0.5">·</span>${ig}G<span class="text-slate-600 mx-0.5">·</span><span class="text-geaYellow font-semibold">${ik} kcal</span>
+                    </div>
+                  </div>
+                </div>
+                <span class="px-2.5 py-1 rounded-lg bg-[#001842] border border-geaYellow/35 font-mono text-xs font-bold text-geaYellow shrink-0">${round1(it.grams)}g</span>
+              </div>
+            `;
+          }).join('');
+
+      window.openModal(
+        `<span class="inline-flex items-center gap-1.5 min-w-0"><i class="fa-solid fa-bowl-food text-geaYellow shrink-0"></i><span class="truncate">${escapeHtml(pk.name)}</span></span>`,
+        `
+        <div class="space-y-3">
+          ${slot ? `
+            <div class="flex items-center justify-between">
+              <button type="button" onclick="window.openAddPackToMealModal('${slot.key}')" class="text-[11px] font-bold text-slate-300 hover:text-geaYellow flex items-center gap-1.5">
+                <i class="fa-solid fa-arrow-left text-[10px] text-geaYellow"></i>
+                <span>Volver a Platos (${escapeHtml(slot.label)})</span>
+              </button>
+              <span class="text-[10.5px] font-mono text-slate-400">${totalGrams}g totales</span>
+            </div>
+          ` : ''}
+
+          ${imgUrl ? `
+            <div class="w-full max-h-64 aspect-square sm:aspect-[4/3] rounded-2xl bg-[#040B1A] border border-white/15 overflow-hidden flex items-center justify-center shadow-lg">
+              <img src="${escapeHtml(imgUrl)}" alt="${escapeHtml(pk.name)}" class="w-full h-full object-cover" onerror="this.parentElement.classList.add('hidden')" />
+            </div>
+          ` : `
+            <div class="p-3 rounded-2xl bg-[#040B1A]/85 border border-dashed border-white/15 flex items-center justify-between gap-2.5">
+              <div class="flex items-center gap-2.5 min-w-0">
+                <div class="w-10 h-10 rounded-xl bg-white/[0.06] text-sky-300/80 flex items-center justify-center shrink-0">
+                  <i class="fa-solid fa-camera text-sm"></i>
+                </div>
+                <span class="text-xs text-slate-400 leading-snug">Sin foto todavía en este plato</span>
+              </div>
+              <button type="button" onclick="window.openPackEditorModal('${pk.id}', ${slot ? `'${slot.key}'` : 'null'})" class="px-2.5 py-1.5 rounded-xl bg-white/10 hover:bg-white/15 border border-geaYellow/35 text-[11px] font-bold text-geaYellow shrink-0 active:scale-95">
+                Subir foto
+              </button>
+            </div>
+          `}
+
+          <div class="p-3 rounded-2xl bg-[#040B1A] border border-white/10">
+            <div class="flex items-center justify-between gap-2 mb-2">
+              <span class="text-[10.5px] uppercase tracking-wider font-bold text-slate-400">Macros del plato</span>
+              <span class="text-[11px] font-mono text-slate-400">${(pk.items || []).length} ingr. · ${totalGrams}g</span>
+            </div>
+            <div class="grid grid-cols-4 gap-1.5 text-center font-mono text-xs">
+              <div class="p-2 rounded-xl bg-white/[0.04]">
+                <div class="text-[10px] text-slate-400">Prot</div>
+                <div class="font-extrabold text-white mt-0.5">${t.p}g</div>
+              </div>
+              <div class="p-2 rounded-xl bg-white/[0.04]">
+                <div class="text-[10px] text-slate-400">Carbos</div>
+                <div class="font-extrabold text-white mt-0.5">${t.c}g</div>
+              </div>
+              <div class="p-2 rounded-xl bg-white/[0.04]">
+                <div class="text-[10px] text-slate-400">Grasas</div>
+                <div class="font-extrabold text-white mt-0.5">${t.g}g</div>
+              </div>
+              <div class="p-2 rounded-xl bg-geaYellow/10 border border-geaYellow/25">
+                <div class="text-[10px] text-geaYellow">Kcal</div>
+                <div class="font-extrabold text-geaYellow mt-0.5">${t.kcal}</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="p-3 rounded-2xl bg-[#040B1A] border border-white/10">
+            <div class="text-[10.5px] uppercase tracking-wider font-bold text-slate-400 pb-1.5 border-b border-white/[0.06]">Desglose de ingredientes</div>
+            <div class="divide-y divide-white/[0.07] max-h-60 overflow-y-auto pr-0.5">
+              ${rowsHtml}
+            </div>
+          </div>
+
+          ${projectionHtml}
+
+          ${slot ? `
+            <div class="flex gap-2 pt-0.5">
+              <button type="button" onclick="window.insertPackIntoMeal('${slot.key}', '${pk.id}')" class="flex-1 py-3 rounded-xl bg-geaYellow text-geaNavy font-extrabold text-xs sm:text-sm flex items-center justify-center gap-1.5 active:scale-[0.99] transition">
+                <i class="fa-solid fa-plus text-xs"></i>
+                <span>Añadir a ${escapeHtml(slot.label)}</span>
+              </button>
+              <button type="button" onclick="window.openPackEditorModal('${pk.id}', '${slot.key}')" class="px-3.5 py-3 rounded-xl bg-white/10 hover:bg-white/15 border border-white/15 text-geaYellow font-bold text-xs flex items-center justify-center gap-1.5 shrink-0 active:scale-95 transition" title="Editar plato">
+                <i class="fa-solid fa-pen text-xs"></i>
+                <span>Editar</span>
+              </button>
+            </div>
+          ` : `
+            <div class="flex gap-2 pt-0.5">
+              <button type="button" onclick="window.openPackEditorModal('${pk.id}')" class="flex-1 py-2.5 rounded-xl bg-geaYellow text-geaNavy font-extrabold text-xs sm:text-sm flex items-center justify-center gap-1.5 active:scale-[0.99] transition">
+                <i class="fa-solid fa-pen text-xs"></i>
+                <span>Editar Plato</span>
+              </button>
+              <button type="button" onclick="window.deletePack('${pk.id}', true)" class="px-4 py-2.5 rounded-xl bg-geaRed/20 hover:bg-geaRed/30 text-geaRed font-bold text-xs flex items-center justify-center gap-1.5 shrink-0 active:scale-95 transition">
+                <i class="fa-solid fa-trash-can text-xs"></i>
+                <span>Eliminar</span>
+              </button>
+            </div>
+          `}
+        </div>
+        `
+      );
+    };
+
+    window.previewDraftPackPhoto = function() {
+      const url = String(window._packEditorImgState?.previewUrl || '').trim();
+      if (!url) {
+        document.getElementById('packEditThumbFileInput')?.click();
+        return;
+      }
+      const liveName = (document.getElementById('packDraftName')?.value || window._draftPack?.name || 'Foto del plato').trim();
+      window.openSubModal(
+        `<span class="inline-flex items-center gap-1.5"><i class="fa-solid fa-image text-geaYellow"></i><span class="truncate">${escapeHtml(liveName || 'Foto del plato')}</span></span>`,
+        `
+        <div class="space-y-3">
+          <div class="w-full aspect-square rounded-2xl bg-[#040B1A] border border-white/15 overflow-hidden flex items-center justify-center">
+            <img src="${escapeHtml(url)}" alt="${escapeHtml(liveName)}" class="w-full h-full object-cover" />
+          </div>
+          <button type="button" onclick="window.closeSubModal()" class="w-full py-2.5 rounded-xl bg-white/10 hover:bg-white/15 border border-white/15 text-white font-extrabold text-xs flex items-center justify-center gap-1.5 active:scale-[0.99]">
+            <i class="fa-solid fa-check text-geaGreen"></i>
+            <span>Cerrar vista previa</span>
+          </button>
+        </div>
+        `
+      );
+    };
+
+    window.handlePackThumbFileSelected = async function(event) {
+      const file = event.target?.files?.[0];
+      if (!file) return;
+      try {
+        const thumbBlob = await createFoodSquareThumbBlob(file, 480, 0.82);
+        const reader = new FileReader();
+        reader.onload = () => {
+          const dataUrl = reader.result;
+          window._packEditorImgState = {
+            previewUrl: dataUrl,
+            pendingSource: thumbBlob,
+            removeImage: false
+          };
+          const box = document.getElementById('packEditThumbBox');
+          if (box) box.innerHTML = `<img src="${dataUrl}" alt="Foto del plato" class="w-full h-full object-cover" />`;
+          const sub = document.getElementById('packEditThumbSub');
+          if (sub) sub.textContent = 'Pulsa la miniatura para ampliar';
+          document.getElementById('packEditThumbRemoveBtn')?.classList.remove('hidden');
+        };
+        reader.readAsDataURL(thumbBlob);
+      } catch (err) {
+        showToast(err.message || 'No se pudo procesar la foto', 'error');
+      } finally {
+        if (event.target) event.target.value = '';
+      }
+    };
+
+    window.clearPackEditorThumb = function() {
+      window._packEditorImgState = {
+        previewUrl: '',
+        pendingSource: null,
+        removeImage: true
+      };
+      const box = document.getElementById('packEditThumbBox');
+      if (box) box.innerHTML = '<i class="fa-solid fa-bowl-food text-sm text-sky-300/80"></i>';
+      const sub = document.getElementById('packEditThumbSub');
+      if (sub) sub.textContent = 'Opcional · Cámara o galería';
+      document.getElementById('packEditThumbRemoveBtn')?.classList.add('hidden');
+    };
+
+    window.openPackEditorModal = function(packId = null, returnMealKey = null) {
       const existing = packId ? state.packs.find(x => x.id === packId) : null;
-      window._draftPack = existing ? structuredClone(existing) : { id: '', name: '', items: [] };
+      window._draftPack = existing
+        ? structuredClone({ ...existing, imageUrl: existing.imageUrl || '' })
+        : { id: '', name: '', imageUrl: '', items: [] };
+      window._packEditorImgState = {
+        previewUrl: existing?.imageUrl || '',
+        pendingSource: null,
+        removeImage: false
+      };
+      window._packEditorReturnMealKey = returnMealKey || null;
       window._initialDraftPackSnapshot = serializePackDraftSnapshot(window._draftPack);
       window._draftPackCategory = 'Todos';
       renderPackEditorModalContent();
@@ -12465,11 +12747,35 @@
 
     function renderPackEditorModalContent() {
       const pk = window._draftPack;
+      const initialPreview = window._packEditorImgState?.previewUrl || '';
 
       window.openModal(
         `<i class="fa-solid fa-bowl-food text-geaYellow mr-1.5"></i> ${pk.id ? 'Editar Plato' : 'Nuevo Plato'}`,
         `
         <div class="gap-2.5">
+          <div class="p-2.5 rounded-2xl bg-[#040B1A] border border-white/10 flex items-center justify-between gap-3 shrink-0">
+            <div class="flex items-center gap-2.5 min-w-0">
+              <button id="packEditThumbBox" type="button" onclick="window.previewDraftPackPhoto()" title="Ver o subir foto del plato" class="w-12 h-12 rounded-xl bg-[#001842] border border-white/15 hover:border-geaYellow/45 overflow-hidden shrink-0 flex items-center justify-center active:scale-95 transition">
+                ${initialPreview
+                  ? `<img src="${escapeHtml(initialPreview)}" alt="Foto del plato" class="w-full h-full object-cover" />`
+                  : '<i class="fa-solid fa-bowl-food text-sm text-sky-300/80"></i>'}
+              </button>
+              <div class="min-w-0">
+                <div class="text-xs font-bold text-white truncate">Foto del plato</div>
+                <div id="packEditThumbSub" class="text-[10.5px] text-slate-400 truncate">${initialPreview ? 'Pulsa la miniatura para ampliar' : 'Opcional · Cámara o galería'}</div>
+              </div>
+            </div>
+            <div class="flex items-center gap-1.5 shrink-0">
+              <input id="packEditThumbFileInput" type="file" accept="image/*" class="hidden" onchange="window.handlePackThumbFileSelected(event)" />
+              <button type="button" onclick="document.getElementById('packEditThumbFileInput').click()" class="px-2.5 py-1.5 rounded-xl bg-white/10 hover:bg-white/15 border border-geaYellow/35 text-[11px] font-bold text-geaYellow active:scale-95">
+                <i class="fa-solid fa-camera mr-1 text-[10px]"></i>Foto
+              </button>
+              <button id="packEditThumbRemoveBtn" type="button" onclick="window.clearPackEditorThumb()" class="${initialPreview ? '' : 'hidden '}w-8 h-8 rounded-xl bg-geaRed/15 hover:bg-geaRed/25 text-geaRed flex items-center justify-center active:scale-95" title="Quitar foto">
+                <i class="fa-solid fa-trash-can text-[11px]"></i>
+              </button>
+            </div>
+          </div>
+
           <div class="shrink-0">
             <label for="packDraftName" class="text-xs text-slate-300 block mb-1">Nombre del Plato</label>
             <input id="packDraftName" oninput="window._draftPack.name=this.value" type="text" value="${escapeHtml(pk.name)}" placeholder="Ej. Cena Salmón + Tallarines" class="w-full px-3 py-2.5 rounded-xl bg-[#040B1A] border border-white/15 text-xs text-white focus:border-geaYellow focus:outline-none" />
@@ -12490,7 +12796,7 @@
             <span>Añadir ingrediente</span>
           </button>
 
-          <button type="button" onclick="window.saveDraftPack()" class="w-full py-3 rounded-xl bg-geaYellow text-geaNavy font-extrabold text-xs sm:text-sm flex items-center justify-center gap-1.5 shrink-0 active:scale-[0.99] transition">
+          <button id="packDraftSaveBtn" type="button" onclick="window.saveDraftPack()" class="w-full py-3 rounded-xl bg-geaYellow text-geaNavy font-extrabold text-xs sm:text-sm flex items-center justify-center gap-1.5 shrink-0 active:scale-[0.99] transition disabled:opacity-60">
             <i class="fa-solid fa-floppy-disk"></i>
             <span>Guardar Plato</span>
           </button>
@@ -12636,7 +12942,7 @@
       const matches = getAllVisibleFoods().filter(f => {
         if (curCat !== 'Todos' && f.cat !== curCat) return false;
         if (!tokens.length) return true;
-        const hay = normalizeSearchText(`${f.name} ${f.cat}`);
+        const hay = normalizeSearchText(f.name);
         return tokens.every(t => hay.includes(t));
       });
 
@@ -12741,35 +13047,84 @@
       );
     };
 
-    window.saveDraftPack = function() {
+    window.saveDraftPack = async function() {
       const pk = window._draftPack;
+      if (!pk) return;
       pk.name = (document.getElementById('packDraftName')?.value || pk.name || '').trim();
       if (!pk.name || pk.items.length === 0) {
         showToast('Indica nombre y al menos 1 ingrediente', 'error');
         return;
       }
-      if (pk.id) {
-        const idx = state.packs.findIndex(x => x.id === pk.id);
-        if (idx >= 0) state.packs[idx] = pk;
-      } else {
-        pk.id = 'pk_' + Date.now();
-        state.packs.push(pk);
+
+      const btn = document.getElementById('packDraftSaveBtn');
+      if (btn) {
+        btn.disabled = true;
+        btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i><span>Guardando...</span>';
       }
-      state.packs = sortByNameES(state.packs);
-      window.closeModal();
-      scheduleSave('config');
-      renderDespensa();
-      showToast('Plato guardado');
+
+      const isExisting = !!pk.id;
+      const packId = pk.id || ('pk_' + Date.now());
+      const prevPack = isExisting ? state.packs.find(x => x.id === packId) : null;
+      const imgSt = window._packEditorImgState;
+      const returnMealKey = window._packEditorReturnMealKey || null;
+      let finalImageUrl = prevPack?.imageUrl || pk.imageUrl || '';
+
+      try {
+        if (imgSt?.removeImage) {
+          finalImageUrl = '';
+          if (prevPack?.imageUrl) {
+            removeFoodImageFromStorage(packId, prevPack.imageUrl, false);
+          }
+        } else if (imgSt?.pendingSource) {
+          const uploaded = await uploadFoodImageToStorage(packId, imgSt.pendingSource, '', false, 480);
+          if (uploaded) finalImageUrl = uploaded;
+        }
+
+        pk.id = packId;
+        pk.imageUrl = finalImageUrl;
+
+        if (isExisting) {
+          const idx = state.packs.findIndex(x => x.id === packId);
+          if (idx >= 0) state.packs[idx] = pk;
+          else state.packs.push(pk);
+        } else {
+          state.packs.push(pk);
+        }
+        state.packs = sortByNameES(state.packs);
+
+        scheduleSave('config');
+        renderDespensa();
+
+        if (returnMealKey) {
+          window._draftPack = null;
+          window._packEditorImgState = null;
+          window._packEditorReturnMealKey = null;
+          window._initialDraftPackSnapshot = '';
+          window.openPackDetailModal(packId, returnMealKey);
+        } else {
+          window.closeModal();
+        }
+        showToast('Plato guardado');
+      } finally {
+        if (btn && document.body.contains(btn)) {
+          btn.disabled = false;
+          btn.innerHTML = '<i class="fa-solid fa-floppy-disk"></i><span>Guardar Plato</span>';
+        }
+      }
     };
 
-    window.deletePack = function(packId) {
+    window.deletePack = function(packId, fromModal = false) {
       const pack = state.packs.find(x => x.id === packId);
       if (!pack) return;
       window.askConfirm(
         'Eliminar plato',
         `¿Seguro que quieres eliminar el plato «${pack.name}»?`,
         () => {
+          if (pack.imageUrl) {
+            removeFoodImageFromStorage(packId, pack.imageUrl, false);
+          }
           state.packs = state.packs.filter(x => x.id !== packId);
+          if (fromModal) window.closeModal();
           scheduleSave('config');
           renderDespensa();
           showToast('Plato eliminado');
