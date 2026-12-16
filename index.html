@@ -2009,9 +2009,10 @@
         heightCm: null,
         weightKg: null,
         activityLevel: 'moderate',
-        strengthDays: '4-5',
+        strengthDays: '4',
         extraSport: false,
-        extraSportName: 'Día de Deporte',
+        extraSportName: 'Pádel',
+        extraSports: [],
         onboardingStatus: 'pending'
       },
       roadmap: [],
@@ -2067,9 +2068,10 @@
         heightCm: null,
         weightKg: null,
         activityLevel: 'moderate',
-        strengthDays: '4-5',
+        strengthDays: '4',
         extraSport: false,
-        extraSportName: 'Día de Deporte',
+        extraSportName: 'Pádel',
+        extraSports: [],
         onboardingStatus: 'pending'
       };
       window._onboardingCheckedThisSession = false;
@@ -2084,6 +2086,38 @@
       state.calendarNeedsInitialScroll = true;
       state.calendarSheetOpen = false;
       state.calendarSheetMealsOpen = false;
+    }
+
+    function normalizeStrengthDays(rawVal) {
+      const s = String(rawVal ?? '').trim();
+      if (s === '2-3') return '3';
+      if (s === '4-5') return '4';
+      if (/^[0-7]$/.test(s)) return s;
+      const n = Number(s);
+      if (Number.isFinite(n) && s !== '' && n >= 0 && n <= 7) return String(Math.round(n));
+      return '4';
+    }
+
+    function normalizeExtraSportsList(rawList, fallbackSingleName = '') {
+      const list = Array.isArray(rawList) ? rawList : [];
+      const seen = new Set();
+      const out = [];
+      for (const item of list) {
+        const rawName = typeof item === 'string' ? item : (item?.name || '');
+        const cleanName = String(rawName || '').trim().slice(0, 42);
+        if (!cleanName) continue;
+        const key = normalizeSearchText(cleanName);
+        if (seen.has(key)) continue;
+        seen.add(key);
+        const intensity = (typeof item === 'object' && item?.intensity === 'moderate') ? 'moderate' : 'high';
+        out.push({ name: cleanName, intensity });
+        if (out.length >= 6) break;
+      }
+      if (out.length === 0 && fallbackSingleName) {
+        const cleanFb = String(fallbackSingleName).trim().slice(0, 42);
+        if (cleanFb) out.push({ name: cleanFb, intensity: 'high' });
+      }
+      return out;
     }
 
     function normalizeProfileBiometrics(profileRow = null, weightPlanObj = null, localCacheObj = null) {
@@ -2109,14 +2143,19 @@
       const rawAct = row.activity_level || wpBio.activityLevel || loc.activityLevel || 'moderate';
       const activityLevel = ['sedentary', 'moderate', 'active'].includes(rawAct) ? rawAct : 'moderate';
 
-      const rawStr = row.strength_days || wpBio.strengthDays || loc.strengthDays || '4-5';
-      const strengthDays = ['2-3', '4-5', '6'].includes(rawStr) ? rawStr : '4-5';
+      const rawStr = row.strength_days ?? wpBio.strengthDays ?? loc.strengthDays ?? '4';
+      const strengthDays = normalizeStrengthDays(rawStr);
 
       const extraSportVal = row.extra_sport !== undefined && row.extra_sport !== null
         ? !!row.extra_sport
         : (wpBio.extraSport !== undefined ? !!wpBio.extraSport : !!loc.extraSport);
 
-      const extraSportName = String(wpBio.extraSportName || loc.extraSportName || 'Día de Deporte').trim() || 'Día de Deporte';
+      const legacyName = String(wpBio.extraSportName || loc.extraSportName || 'Pádel').trim() || 'Pádel';
+      const rawSportsArr = Array.isArray(wpBio.extraSports)
+        ? wpBio.extraSports
+        : (Array.isArray(loc.extraSports) ? loc.extraSports : []);
+      const extraSports = normalizeExtraSportsList(rawSportsArr, extraSportVal ? legacyName : '');
+      const extraSportName = extraSports[0]?.name || legacyName;
 
       const rawStatus = row.onboarding_status || wpBio.onboardingStatus || loc.onboardingStatus || 'pending';
       const onboardingStatus = ['pending', 'completed', 'dismissed'].includes(rawStatus) ? rawStatus : 'pending';
@@ -2130,6 +2169,7 @@
         strengthDays,
         extraSport: extraSportVal,
         extraSportName,
+        extraSports,
         onboardingStatus
       };
     }
@@ -3687,8 +3727,8 @@
         height_cm: merged.heightCm ? Number(merged.heightCm) : null,
         weight_kg: merged.weightKg ? Number(merged.weightKg) : null,
         activity_level: merged.activityLevel || 'moderate',
-        strength_days: merged.strengthDays || '4-5',
-        extra_sport: !!merged.extraSport,
+        strength_days: normalizeStrengthDays(merged.strengthDays),
+        extra_sport: !!(merged.extraSport && merged.extraSports?.length > 0),
         onboarding_status: merged.onboardingStatus || 'pending',
         weight_plan: nextWeightPlan,
         updated_at: nowIso
@@ -6978,6 +7018,65 @@
       });
     };
 
+    window.togglePrefExtraSport = function(checked) {
+      window._prefDraftExtraSport = !!checked;
+      if (window._prefDraftExtraSport && (!Array.isArray(window._prefDraftExtraSports) || window._prefDraftExtraSports.length === 0)) {
+        window._prefDraftExtraSports = [{ name: state.profileBiometrics?.extraSportName || 'Pádel', intensity: 'high' }];
+      }
+      const box = document.getElementById('prefBioExtraSportsBox');
+      if (box) box.classList.toggle('hidden', !window._prefDraftExtraSport);
+      window.renderPrefExtraSportsList();
+    };
+
+    window.updatePrefExtraSportRow = function(idx, field, val) {
+      if (!Array.isArray(window._prefDraftExtraSports) || !window._prefDraftExtraSports[idx]) return;
+      if (field === 'name') {
+        window._prefDraftExtraSports[idx].name = String(val || '');
+      } else if (field === 'intensity') {
+        window._prefDraftExtraSports[idx].intensity = val === 'moderate' ? 'moderate' : 'high';
+      }
+    };
+
+    window.addPrefExtraSportRow = function(prefillName = '') {
+      if (!Array.isArray(window._prefDraftExtraSports)) window._prefDraftExtraSports = [];
+      if (window._prefDraftExtraSports.length >= 6) {
+        showToast('Máximo 6 deportes extra', 'error');
+        return;
+      }
+      window._prefDraftExtraSports.push({ name: prefillName, intensity: 'high' });
+      window.renderPrefExtraSportsList();
+    };
+
+    window.removePrefExtraSportRow = function(idx) {
+      if (!Array.isArray(window._prefDraftExtraSports)) return;
+      window._prefDraftExtraSports.splice(idx, 1);
+      if (window._prefDraftExtraSports.length === 0) {
+        window._prefDraftExtraSport = false;
+        const chk = document.getElementById('prefBioExtraSport');
+        if (chk) chk.checked = false;
+        document.getElementById('prefBioExtraSportsBox')?.classList.add('hidden');
+      }
+      window.renderPrefExtraSportsList();
+    };
+
+    window.renderPrefExtraSportsList = function() {
+      const container = document.getElementById('prefBioExtraSportsRows');
+      if (!container) return;
+      const list = Array.isArray(window._prefDraftExtraSports) ? window._prefDraftExtraSports : [];
+      container.innerHTML = list.map((sp, idx) => `
+        <div class="flex items-center gap-1.5">
+          <input type="text" value="${escapeHtml(sp.name)}" oninput="window.updatePrefExtraSportRow(${idx}, 'name', this.value)" placeholder="Ej. Pádel, Running..." class="flex-1 min-w-0 h-8 px-2.5 rounded-lg bg-[#040B1A] border border-white/15 text-xs text-white focus:border-geaYellow focus:outline-none" />
+          <select onchange="window.updatePrefExtraSportRow(${idx}, 'intensity', this.value)" class="h-8 px-2 rounded-lg bg-[#040B1A] border border-white/15 text-[11px] text-slate-200 focus:border-geaYellow focus:outline-none shrink-0">
+            <option value="high" ${sp.intensity !== 'moderate' ? 'selected' : ''}>Alto (+90')</option>
+            <option value="moderate" ${sp.intensity === 'moderate' ? 'selected' : ''}>Medio (~60')</option>
+          </select>
+          <button type="button" onclick="window.removePrefExtraSportRow(${idx})" title="Quitar deporte" class="w-8 h-8 rounded-lg bg-geaRed/15 hover:bg-geaRed/25 text-geaRed flex items-center justify-center shrink-0 active:scale-90">
+            <i class="fa-solid fa-xmark text-xs"></i>
+          </button>
+        </div>
+      `).join('');
+    };
+
     function readPreferencesBiometricsForm() {
       const curYr = new Date().getFullYear();
       const sex = window._prefDraftSex || state.profileBiometrics?.sex || '';
@@ -6985,8 +7084,12 @@
       const rawH = Number(document.getElementById('prefBioHeight')?.value || 0);
       const rawW = Number(document.getElementById('prefBioWeight')?.value || 0);
       const activityLevel = document.getElementById('prefBioActivity')?.value || 'moderate';
-      const strengthDays = document.getElementById('prefBioStrength')?.value || '4-5';
-      const extraSport = !!document.getElementById('prefBioExtraSport')?.checked;
+      const strengthDays = normalizeStrengthDays(document.getElementById('prefBioStrength')?.value ?? '4');
+      const rawChecked = !!document.getElementById('prefBioExtraSport')?.checked;
+      const cleanedSports = rawChecked
+        ? normalizeExtraSportsList(window._prefDraftExtraSports || [])
+        : [];
+      const extraSport = rawChecked && cleanedSports.length > 0;
 
       if (sex !== 'male' && sex !== 'female') {
         return { error: 'Selecciona tu sexo fisiológico (Hombre o Mujer).' };
@@ -7000,6 +7103,9 @@
       if (!Number.isFinite(rawW) || rawW < 35 || rawW > 250) {
         return { error: 'Indica un peso válido en kg (35–250).' };
       }
+      if (rawChecked && cleanedSports.length === 0) {
+        return { error: 'Escribe el nombre de al menos un deporte extra o desmarca la casilla.' };
+      }
 
       return {
         data: {
@@ -7010,6 +7116,8 @@
           activityLevel,
           strengthDays,
           extraSport,
+          extraSports: cleanedSports,
+          extraSportName: cleanedSports[0]?.name || 'Pádel',
           onboardingStatus: 'completed'
         }
       };
@@ -7060,8 +7168,10 @@
       const rawH = Number(document.getElementById('prefBioHeight')?.value || 0);
       const rawW = Number(document.getElementById('prefBioWeight')?.value || 0);
       const activityLevel = document.getElementById('prefBioActivity')?.value || state.profileBiometrics?.activityLevel || 'moderate';
-      const strengthDays = document.getElementById('prefBioStrength')?.value || state.profileBiometrics?.strengthDays || '4-5';
-      const extraSport = !!document.getElementById('prefBioExtraSport')?.checked;
+      const strengthDays = normalizeStrengthDays(document.getElementById('prefBioStrength')?.value ?? state.profileBiometrics?.strengthDays ?? '4');
+      const rawChecked = !!document.getElementById('prefBioExtraSport')?.checked;
+      const cleanedSports = rawChecked ? normalizeExtraSportsList(window._prefDraftExtraSports || [], 'Pádel') : [];
+      const extraSport = rawChecked && cleanedSports.length > 0;
 
       const curYr = new Date().getFullYear();
       const validAll = (sex === 'male' || sex === 'female')
@@ -7077,7 +7187,9 @@
           weightKg: round1(rawW),
           activityLevel,
           strengthDays,
-          extraSport
+          extraSport,
+          extraSports: cleanedSports,
+          extraSportName: cleanedSports[0]?.name || 'Pádel'
         });
         window.openRoadmapWizardModal({ isOnboarding: false, startStep: 3 });
       } else {
@@ -7094,7 +7206,12 @@
       const bio = state.profileBiometrics || {};
       const effWeight = getEffectiveUserWeightKg() ?? (bio.weightKg || '');
       const bioReady = hasCompletedBiometrics();
+      const normStrDays = normalizeStrengthDays(bio.strengthDays ?? '4');
       window._prefDraftSex = bio.sex || '';
+      window._prefDraftExtraSport = !!bio.extraSport;
+      window._prefDraftExtraSports = (Array.isArray(bio.extraSports) && bio.extraSports.length > 0)
+        ? bio.extraSports.map(s => ({ ...s }))
+        : (bio.extraSport ? [{ name: bio.extraSportName || 'Pádel', intensity: 'high' }] : []);
 
       window.openModal(
         '<i class="fa-solid fa-sliders text-geaYellow mr-1.5"></i> Preferencias',
@@ -7155,17 +7272,26 @@
               <div class="min-w-0">
                 <label for="prefBioStrength" class="text-[10.5px] text-slate-300 block mb-1 truncate">Fuerza / semana</label>
                 <select id="prefBioStrength" class="w-full h-9 px-2 rounded-xl bg-[#040B1A] border border-white/15 text-xs text-white focus:border-geaYellow focus:outline-none">
-                  <option value="2-3" ${bio.strengthDays === '2-3' ? 'selected' : ''}>2–3 días / sem</option>
-                  <option value="4-5" ${(!bio.strengthDays || bio.strengthDays === '4-5') ? 'selected' : ''}>4–5 días / sem</option>
-                  <option value="6" ${bio.strengthDays === '6' ? 'selected' : ''}>6 días / sem</option>
+                  ${['0', '1', '2', '3', '4', '5', '6', '7'].map(d => `
+                    <option value="${d}" ${normStrDays === d ? 'selected' : ''}>${d === '0' ? '0 días (sin fuerza)' : d === '1' ? '1 día / sem' : `${d} días / sem`}</option>
+                  `).join('')}
                 </select>
               </div>
             </div>
 
-            <label class="flex items-center gap-2 px-2.5 py-2 rounded-xl bg-[#001842]/55 border border-white/10 cursor-pointer">
-              <input id="prefBioExtraSport" type="checkbox" ${bio.extraSport ? 'checked' : ''} class="w-4 h-4 accent-yellow-400 shrink-0" />
-              <span class="text-[11px] text-slate-200 leading-snug">Deporte extra de alto gasto (pádel, running, fútbol...)</span>
-            </label>
+            <div class="rounded-xl bg-[#001842]/55 border border-white/10 p-2.5 space-y-2">
+              <label class="flex items-center gap-2 cursor-pointer">
+                <input id="prefBioExtraSport" type="checkbox" ${bio.extraSport ? 'checked' : ''} onchange="window.togglePrefExtraSport(this.checked)" class="w-4 h-4 accent-yellow-400 shrink-0" />
+                <span class="text-[11px] text-slate-200 leading-snug">Deportes extra de alto gasto (pádel, running, fútbol...)</span>
+              </label>
+              <div id="prefBioExtraSportsBox" class="${bio.extraSport ? '' : 'hidden '}space-y-1.5 pt-1 border-t border-white/[0.08]">
+                <div id="prefBioExtraSportsRows" class="space-y-1.5"></div>
+                <button type="button" onclick="window.addPrefExtraSportRow()" class="w-full py-1.5 rounded-lg bg-white/[0.05] hover:bg-white/10 border border-dashed border-geaYellow/40 text-[11px] font-bold text-geaYellow flex items-center justify-center gap-1 active:scale-95">
+                  <i class="fa-solid fa-plus text-[9.5px]"></i>
+                  <span>Añadir otro deporte</span>
+                </button>
+              </div>
+            </div>
 
             <div class="grid grid-cols-2 gap-2 pt-0.5">
               <button id="prefBioSaveBtn" type="button" onclick="window.saveBiometricsFromPreferencesModal()" class="py-2 px-3 rounded-xl bg-geaYellow text-geaNavy font-extrabold text-xs flex items-center justify-center gap-1.5 active:scale-95 transition">
@@ -7243,6 +7369,7 @@
         `
       );
       updateThemeSelectorUI();
+      window.renderPrefExtraSportsList();
     };
 
     window.returnFromGroqSettings = function(returnTarget = '') {
@@ -14184,6 +14311,8 @@
     // 9B. MOTOR FISIOLÓGICO DETERMINISTA & ASISTENTE 12 MESES
     // ---------------------------------------------------------
 
+    const EXTRA_SPORT_SUGGESTIONS = ['Pádel', 'Running', 'Fútbol', 'Ciclismo', 'CrossFit', 'Boxeo'];
+
     function isoAddDaysLocal(isoStr, deltaDays) {
       const [y, m, d] = String(isoStr).slice(0, 10).split('-').map(Number);
       const dt = new Date(y, m - 1, d + deltaDays);
@@ -14209,6 +14338,30 @@
 
     function roundTo5(val) {
       return Math.round((Number(val) || 0) / 5) * 5;
+    }
+
+    function makeUniquePhaseCode(label, usedCodesSet) {
+      const clean = String(label || '')
+        .replace(/^D[ií]a\s+de\s+/i, '')
+        .normalize('NFD')
+        .replace(/[̀-ͯ]/g, '')
+        .replace(/[^A-Za-z0-9]/g, '')
+        .toUpperCase();
+      const candidates = [];
+      if (clean.length >= 1) candidates.push(clean.slice(0, 1));
+      if (clean.length >= 2) candidates.push(clean.slice(0, 2));
+      const consonants = clean[0] ? (clean[0] + clean.slice(1).replace(/[AEIOU]/g, '')) : '';
+      if (consonants.length >= 2) candidates.push(consonants.slice(0, 2));
+      if (clean.length >= 3) candidates.push(clean.slice(0, 3));
+      for (let i = 1; i <= 9; i++) candidates.push(`S${i}`);
+
+      for (const cand of candidates) {
+        if (cand && !usedCodesSet.has(cand)) {
+          usedCodesSet.add(cand);
+          return cand;
+        }
+      }
+      return 'E';
     }
 
     function computeSuggestedFirstTargetWeight(wiz) {
@@ -14237,24 +14390,39 @@
       const birthYear = Math.max(1930, Math.min(refY - 12, Number(wiz.birthYear) || (refY - 30)));
       const age = Math.max(16, Math.min(90, refY - birthYear));
       const activity = ['sedentary', 'moderate', 'active'].includes(wiz.activityLevel) ? wiz.activityLevel : 'moderate';
-      const strengthDays = ['2-3', '4-5', '6'].includes(wiz.strengthDays) ? wiz.strengthDays : '4-5';
-      const extraSport = !!wiz.extraSport;
-      const extraSportLabel = String(wiz.extraSportName || 'Día de Deporte').trim() || 'Día de Deporte';
+      const strengthDaysStr = normalizeStrengthDays(wiz.strengthDays);
+      const trainDaysNum = Number(strengthDaysStr);
+
+      const activeSports = wiz.extraSport
+        ? normalizeExtraSportsList(wiz.extraSports || [], wiz.extraSportName || 'Pádel')
+        : [];
+      const hasExtraSports = activeSports.length > 0;
+
       const goal = ['muscle', 'fat_loss', 'recomp'].includes(wiz.goalType) ? wiz.goalType : 'muscle';
       const pace = ['conservative', 'optimal', 'ambitious'].includes(wiz.pace) ? wiz.pace : 'optimal';
+      const postCutGoal = wiz.postCutGoal === 'lean_bulk' ? 'lean_bulk' : 'maintain';
       const summerPeak = !!wiz.summerPeak;
       const customTarget = Number(wiz.customTargetWeight);
       const hasCustomTarget = Number.isFinite(customTarget) && customTarget >= 35 && customTarget <= 250;
 
-      // 1) Tasa Metabólica Basal (Mifflin-St Jeor) y gasto por tipo de día
+      // 1) Tasa Metabólica Basal (Mifflin-St Jeor) y gasto por tipo de día (0..7 días + múltiples deportes)
       const bmr = 10 * weightKg + 6.25 * heightCm - 5 * age + (sex === 'male' ? 5 : -161);
       const neatMult = activity === 'sedentary' ? 1.29 : activity === 'active' ? 1.56 : 1.41;
       const restMaint = bmr * neatMult;
 
-      const trainBurn = (sex === 'male' ? 285 : 225) + (strengthDays === '6' ? 35 : strengthDays === '4-5' ? 15 : 0);
-      const sportBurn = trainBurn + (sex === 'male' ? 200 : 165);
-      const trainDaysCount = strengthDays === '6' ? 6.0 : strengthDays === '4-5' ? 4.5 : 2.5;
-      const avgTdee = round0(restMaint + (trainBurn * trainDaysCount + (extraSport ? 185 : 0)) / 7);
+      const trainBurn = trainDaysNum === 0
+        ? 0
+        : ((sex === 'male' ? 270 : 215) + Math.max(0, trainDaysNum - 3) * 12);
+
+      const extraWeeklyKcal = activeSports.reduce((acc, sp, idx) => {
+        const singleSessionBurn = sp.intensity === 'moderate'
+          ? (sex === 'male' ? 280 : 225)
+          : (sex === 'male' ? 420 : 340);
+        const estSessionsPerWk = idx === 0 ? 1.25 : 0.85;
+        return acc + singleSessionBurn * estSessionsPerWk;
+      }, 0);
+
+      const avgTdee = round0(restMaint + (trainBurn * trainDaysNum + Math.min(1800, extraWeeklyKcal)) / 7);
 
       // 2) Tasa mensual y ajuste calórico según objetivo inicial
       let monthlyGain = 0;
@@ -14266,29 +14434,42 @@
       if (goal === 'muscle') {
         let ratePct = pace === 'conservative' ? 0.008 : pace === 'ambitious' ? 0.0145 : 0.0115;
         if (sex === 'female') ratePct *= 0.82;
-        monthlyGain = round1(Math.max(0.3, Math.min(1.4, weightKg * ratePct)));
+        if (trainDaysNum <= 1) ratePct *= 0.72;
+        monthlyGain = round1(Math.max(0.25, Math.min(1.4, weightKg * ratePct)));
         deltaLoad = pace === 'conservative' ? 200 : pace === 'ambitious' ? 360 : 280;
         deltaRest = pace === 'conservative' ? 40 : pace === 'ambitious' ? 140 : 80;
+        if (trainDaysNum === 0 && !hasExtraSports) {
+          deltaRest = round0((deltaLoad + deltaRest) * 0.5);
+        }
         firstPhaseType = 'Volumen';
       } else if (goal === 'fat_loss') {
         const wkPct = pace === 'conservative' ? 0.0045 : pace === 'ambitious' ? 0.0085 : 0.0065;
         monthlyLoss = round1(Math.max(1.0, Math.min(4.2, weightKg * wkPct * 4.345)));
         const avgDailyDef = (monthlyLoss * 7700) / 30.44;
         deltaLoad = -round0(Math.min(650, Math.max(280, avgDailyDef * 0.88)));
-        deltaRest = -round0(Math.min(750, Math.max(360, avgDailyDef * 1.12)));
+        deltaRest = -round0(Math.min(750, Math.max(350, avgDailyDef * (trainDaysNum === 0 && !hasExtraSports ? 1.0 : 1.12))));
         firstPhaseType = 'Definición';
       } else {
         deltaLoad = pace === 'conservative' ? 80 : pace === 'ambitious' ? 160 : 120;
-        deltaRest = -deltaLoad;
+        deltaRest = (trainDaysNum === 0 && !hasExtraSports) ? 0 : -deltaLoad;
         firstPhaseType = 'Mantenimiento';
       }
 
       // 3) Escalones diarios de macros (4P + 4C + 9G exactos)
       const refLeanAnchor = (heightCm - 100) * 1.12;
       const effWeightForMacros = weightKg > (heightCm - 100) * 1.18 ? Math.min(weightKg, Math.max(55, refLeanAnchor)) : weightKg;
-      let protFactor = firstPhaseType === 'Definición' ? 2.28 : 2.22;
+
+      let protFactor;
+      if (trainDaysNum === 0 && !hasExtraSports) {
+        protFactor = firstPhaseType === 'Definición' ? 1.95 : 1.82;
+      } else if (trainDaysNum === 0 && hasExtraSports) {
+        protFactor = firstPhaseType === 'Definición' ? 2.12 : 2.00;
+      } else {
+        protFactor = firstPhaseType === 'Definición' ? 2.28 : 2.22;
+      }
       if (sex === 'female') protFactor -= 0.16;
-      const protG = roundTo5(Math.max(95, Math.min(230, effWeightForMacros * protFactor)));
+
+      const protG = roundTo5(Math.max(90, Math.min(230, effWeightForMacros * protFactor)));
       const minFloorKcal = sex === 'female' ? 1320 : 1620;
 
       const makeDayPhase = (code, name, rawTargetKcal, fatFactor, isRest) => {
@@ -14309,29 +14490,36 @@
         };
       };
 
-      const strengthPhaseName = extraSport ? 'Día de Fuerza' : 'Día de Entreno';
-      const rawFirstChar = (extraSportLabel.replace(/^Día\s+de\s+/i, '')[0] || 'P').toUpperCase();
-      const sportCode = rawFirstChar === 'F' || rawFirstChar === 'D' ? 'P' : rawFirstChar;
-
       const generatedPhases = [];
-      if (firstPhaseType === 'Volumen') {
-        generatedPhases.push(makeDayPhase('F', strengthPhaseName, restMaint + trainBurn + deltaLoad, 0.82, false));
-        if (extraSport) {
-          generatedPhases.push(makeDayPhase(sportCode, extraSportLabel, restMaint + sportBurn + deltaLoad, 0.75, false));
-        }
-        generatedPhases.push(makeDayPhase('D', 'Descanso Activo', restMaint + deltaRest, 0.90, true));
-      } else if (firstPhaseType === 'Definición') {
-        generatedPhases.push(makeDayPhase('F', strengthPhaseName, restMaint + trainBurn + deltaLoad, 0.80, false));
-        if (extraSport) {
-          generatedPhases.push(makeDayPhase(sportCode, extraSportLabel, restMaint + sportBurn + deltaLoad * 0.85, 0.78, false));
-        }
-        generatedPhases.push(makeDayPhase('D', 'Descanso Activo', restMaint + deltaRest, 0.88, true));
+      const usedCodes = new Set();
+
+      if (trainDaysNum === 0 && !hasExtraSports) {
+        usedCodes.add('B');
+        const baseFatF = firstPhaseType === 'Definición' ? 0.88 : firstPhaseType === 'Volumen' ? 0.90 : 0.92;
+        generatedPhases.push(makeDayPhase('B', 'Día Base', restMaint + deltaRest, baseFatF, true));
       } else {
-        generatedPhases.push(makeDayPhase('F', strengthPhaseName, restMaint + trainBurn + deltaLoad, 0.85, false));
-        if (extraSport) {
-          generatedPhases.push(makeDayPhase(sportCode, extraSportLabel, restMaint + sportBurn + deltaLoad, 0.80, false));
+        usedCodes.add('D');
+        if (trainDaysNum > 0) {
+          usedCodes.add('F');
+          const strengthPhaseName = hasExtraSports ? 'Día de Fuerza' : 'Día de Entreno';
+          const strFatF = firstPhaseType === 'Definición' ? 0.80 : firstPhaseType === 'Volumen' ? 0.82 : 0.85;
+          generatedPhases.push(makeDayPhase('F', strengthPhaseName, restMaint + trainBurn + deltaLoad, strFatF, false));
         }
-        generatedPhases.push(makeDayPhase('D', 'Descanso Activo', restMaint + deltaRest, 0.94, true));
+
+        activeSports.forEach(sp => {
+          const spCode = makeUniquePhaseCode(sp.name, usedCodes);
+          const spBurn = sp.intensity === 'moderate'
+            ? (Math.max(trainBurn, sex === 'male' ? 290 : 230) + (sex === 'male' ? 85 : 70))
+            : (Math.max(trainBurn, sex === 'male' ? 290 : 230) + (sex === 'male' ? 195 : 160));
+          const spFatF = sp.intensity === 'moderate'
+            ? (firstPhaseType === 'Definición' ? 0.79 : firstPhaseType === 'Volumen' ? 0.79 : 0.82)
+            : (firstPhaseType === 'Definición' ? 0.76 : firstPhaseType === 'Volumen' ? 0.75 : 0.78);
+          const spDelta = firstPhaseType === 'Definición' ? deltaLoad * 0.85 : deltaLoad;
+          generatedPhases.push(makeDayPhase(spCode, sp.name, restMaint + spBurn + spDelta, spFatF, false));
+        });
+
+        const restFatF = firstPhaseType === 'Definición' ? 0.88 : firstPhaseType === 'Volumen' ? 0.90 : 0.94;
+        generatedPhases.push(makeDayPhase('D', 'Descanso Activo', restMaint + deltaRest, restFatF, true));
       }
 
       // 4) Periodización encadenada a 12 meses (sin solapes)
@@ -14429,27 +14617,29 @@
           s1End,
           weightKg,
           s1TargetW,
-          'Déficit calórico sostenible con alta ingesta proteica para blindar masa muscular.'
+          'Déficit calórico sostenible con alta ingesta proteica para preservar la masa muscular.'
         );
 
         const remLoss = round1(clampedTotalLoss - maxBlock1Loss);
         const s2Start = isoAddDaysLocal(s1End, 1);
-        const rawS2End = isoAddDaysLocal(s2Start, remLoss >= 1.4 ? 27 : 55);
-        const s2End = rawS2End < horizonEndIso ? rawS2End : horizonEndIso;
 
-        pushStage(
-          'Mantenimiento',
-          'Fase 2 · Mantenimiento / Diet Break',
-          s2Start,
-          s2End,
-          s1TargetW,
-          s1TargetW,
-          'Pausa normocalórica estratégica para restaurar glucógeno, entorno hormonal y adherencia.'
-        );
+        if (remLoss >= 1.4) {
+          // Pérdida amplia dividida en 2 bloques seguros con Diet Break intermedio
+          const rawS2End = isoAddDaysLocal(s2Start, 27);
+          const s2End = rawS2End < horizonEndIso ? rawS2End : horizonEndIso;
 
-        const s3Start = isoAddDaysLocal(s2End, 1);
-        if (isoDaysBetween(s3Start, horizonEndIso) >= 22) {
-          if (remLoss >= 1.4) {
+          pushStage(
+            'Mantenimiento',
+            'Fase 2 · Pausa Metabólica (Diet Break)',
+            s2Start,
+            s2End,
+            s1TargetW,
+            s1TargetW,
+            'Pausa normocalórica estratégica de 4 semanas para restaurar glucógeno, entorno hormonal y adherencia.'
+          );
+
+          const s3Start = isoAddDaysLocal(s2End, 1);
+          if (isoDaysBetween(s3Start, horizonEndIso) >= 22) {
             const b3Rate = Math.max(1.0, monthlyLoss * 0.9);
             const b3Days = Math.max(35, Math.min(98, Math.round((remLoss / b3Rate) * 30.44)));
             const rawS3End = isoAddDaysLocal(s3Start, b3Days);
@@ -14469,28 +14659,70 @@
 
             const s4Start = isoAddDaysLocal(s3End, 1);
             if (isoDaysBetween(s4Start, horizonEndIso) >= 22) {
+              if (postCutGoal === 'lean_bulk') {
+                const remMonths = Math.max(1, isoDaysBetween(s4Start, horizonEndIso) / 30.44);
+                const leanRate = round1(Math.max(0.3, s3TargetW * (sex === 'female' ? 0.0065 : 0.0085)));
+                const s4TargetW = round1(s3TargetW + leanRate * remMonths);
+                pushStage(
+                  'Volumen',
+                  'Fase 4 · Volumen Magro Post-Definición',
+                  s4Start,
+                  horizonEndIso,
+                  s3TargetW,
+                  s4TargetW,
+                  'Construcción muscular controlada tras completar el objetivo de definición.'
+                );
+              } else {
+                pushStage(
+                  'Mantenimiento',
+                  'Fase 4 · Consolidación y Mantenimiento',
+                  s4Start,
+                  horizonEndIso,
+                  s3TargetW,
+                  s3TargetW,
+                  'Mantenimiento activo para consolidar el nuevo peso alcanzado sin efecto rebote.'
+                );
+              }
+            }
+          }
+        } else if (isoDaysBetween(s2Start, horizonEndIso) >= 15) {
+          // Objetivo alcanzado en el primer bloque: por defecto pasa directamente a mantener el nuevo peso
+          if (postCutGoal === 'lean_bulk') {
+            const rawS2End = isoAddDaysLocal(s2Start, 27);
+            const s2End = rawS2End < horizonEndIso ? rawS2End : horizonEndIso;
+            pushStage(
+              'Mantenimiento',
+              'Fase 2 · Consolidación Post-Definición',
+              s2Start,
+              s2End,
+              s1TargetW,
+              s1TargetW,
+              'Estabilización normocalórica de 4 semanas antes de iniciar superávit muscular.'
+            );
+            const s3Start = isoAddDaysLocal(s2End, 1);
+            if (isoDaysBetween(s3Start, horizonEndIso) >= 22) {
+              const remMonths = Math.max(1, isoDaysBetween(s3Start, horizonEndIso) / 30.44);
+              const leanRate = round1(Math.max(0.3, s1TargetW * (sex === 'female' ? 0.0068 : 0.0088)));
+              const s3TargetW = round1(s1TargetW + leanRate * remMonths);
               pushStage(
-                'Mantenimiento',
-                'Fase 4 · Consolidación Final',
-                s4Start,
+                'Volumen',
+                'Fase 3 · Volumen Magro Controlado',
+                s3Start,
                 horizonEndIso,
+                s1TargetW,
                 s3TargetW,
-                s3TargetW,
-                'Mantenimiento activo para consolidar la nueva composición corporal sin efecto rebote.'
+                'Construcción muscular limpia aprovechando la sensibilidad insulínica post-definición.'
               );
             }
           } else {
-            const remMonths = Math.max(1, isoDaysBetween(s3Start, horizonEndIso) / 30.44);
-            const leanRate = round1(Math.max(0.3, s1TargetW * (sex === 'female' ? 0.0068 : 0.0088)));
-            const s3TargetW = round1(s1TargetW + leanRate * remMonths);
             pushStage(
-              'Volumen',
-              'Fase 3 · Volumen Magro Post-Definición',
-              s3Start,
+              'Mantenimiento',
+              'Fase 2 · Consolidación y Mantenimiento',
+              s2Start,
               horizonEndIso,
               s1TargetW,
-              s3TargetW,
-              'Construcción muscular limpia aprovechando la sensibilidad insulínica post-definición.'
+              s1TargetW,
+              'Estabilización metabólica y mantenimiento sostenible del nuevo peso alcanzado sin efecto rebote.'
             );
           }
         }
@@ -14600,6 +14832,10 @@
       const initialStep = (opts.startStep && opts.startStep >= 1 && opts.startStep <= 3) ? opts.startStep : 1;
       const hasPastStages = (state.roadmap || []).some(s => s.endDate < getLocalISODate());
 
+      const initSports = (Array.isArray(bio.extraSports) && bio.extraSports.length > 0)
+        ? bio.extraSports.map(s => ({ ...s }))
+        : [{ name: bio.extraSportName || 'Pádel', intensity: 'high' }];
+
       window._roadmapWizardState = {
         isOnboarding,
         step: initialStep,
@@ -14608,11 +14844,13 @@
         heightCm: bio.heightCm || '',
         weightKg: effWeight || '',
         activityLevel: bio.activityLevel || 'moderate',
-        strengthDays: bio.strengthDays || '4-5',
+        strengthDays: normalizeStrengthDays(bio.strengthDays ?? '4'),
         extraSport: !!bio.extraSport,
-        extraSportName: bio.extraSportName || 'Día de Pádel',
+        extraSportName: initSports[0]?.name || 'Pádel',
+        extraSports: initSports,
         goalType: 'muscle',
         pace: 'optimal',
+        postCutGoal: 'maintain',
         customTargetWeight: '',
         summerPeak: defaultSummer,
         applyDailyPhases: true,
@@ -14631,7 +14869,11 @@
     window.setWizardField = function(field, value, rerender = false) {
       const st = window._roadmapWizardState;
       if (!st) return;
+      captureCurrentWizardInputs();
       st[field] = value;
+      if (field === 'extraSport' && value === true && (!Array.isArray(st.extraSports) || st.extraSports.length === 0)) {
+        st.extraSports = [{ name: st.extraSportName || 'Pádel', intensity: 'high' }];
+      }
       if (field === 'goalType' && st.customTargetWeight !== '') {
         st.customTargetWeight = '';
       }
@@ -14648,6 +14890,55 @@
       }
     };
 
+    window.updateWizardExtraSportRow = function(idx, field, val) {
+      const st = window._roadmapWizardState;
+      if (!st || !Array.isArray(st.extraSports) || !st.extraSports[idx]) return;
+      if (field === 'name') {
+        st.extraSports[idx].name = String(val || '');
+        if (idx === 0 && st.extraSports[0].name.trim()) {
+          st.extraSportName = st.extraSports[0].name.trim();
+        }
+      } else if (field === 'intensity') {
+        st.extraSports[idx].intensity = val === 'moderate' ? 'moderate' : 'high';
+      }
+    };
+
+    window.addWizardExtraSportRow = function(prefillName = '') {
+      const st = window._roadmapWizardState;
+      if (!st) return;
+      captureCurrentWizardInputs();
+      if (!Array.isArray(st.extraSports)) st.extraSports = [];
+      if (st.extraSports.length >= 6) {
+        showToast('Puedes añadir hasta 6 deportes extra', 'error');
+        return;
+      }
+      const defaultIntensity = /^(?:running|ciclismo)$/i.test(prefillName) ? 'moderate' : 'high';
+      if (st.extraSports.length === 1 && !String(st.extraSports[0].name || '').trim() && prefillName) {
+        st.extraSports[0] = { name: prefillName, intensity: defaultIntensity };
+      } else {
+        st.extraSports.push({ name: prefillName, intensity: defaultIntensity });
+      }
+      st.extraSport = true;
+      window.renderRoadmapWizardStep();
+      if (!prefillName) {
+        requestAnimationFrame(() => {
+          const lastIdx = st.extraSports.length - 1;
+          document.getElementById(`wizExtraSportName_${lastIdx}`)?.focus();
+        });
+      }
+    };
+
+    window.removeWizardExtraSportRow = function(idx) {
+      const st = window._roadmapWizardState;
+      if (!st || !Array.isArray(st.extraSports)) return;
+      captureCurrentWizardInputs();
+      st.extraSports.splice(idx, 1);
+      if (st.extraSports.length === 0) {
+        st.extraSport = false;
+      }
+      window.renderRoadmapWizardStep();
+    };
+
     function captureCurrentWizardInputs() {
       const st = window._roadmapWizardState;
       if (!st) return;
@@ -14658,9 +14949,16 @@
         if (byEl) st.birthYear = byEl.value.trim();
         if (hEl) st.heightCm = hEl.value.trim();
         if (wEl) st.weightKg = wEl.value.trim();
-      } else if (st.step === 2) {
-        const spNameEl = document.getElementById('wizExtraSportNameInput');
-        if (spNameEl) st.extraSportName = spNameEl.value.trim() || 'Día de Deporte';
+      } else if (st.step === 2 && st.extraSport && Array.isArray(st.extraSports)) {
+        st.extraSports.forEach((sp, idx) => {
+          const nmEl = document.getElementById(`wizExtraSportName_${idx}`);
+          const intEl = document.getElementById(`wizExtraSportInt_${idx}`);
+          if (nmEl) sp.name = nmEl.value;
+          if (intEl) sp.intensity = intEl.value === 'moderate' ? 'moderate' : 'high';
+        });
+        if (st.extraSports[0]?.name?.trim()) {
+          st.extraSportName = st.extraSports[0].name.trim();
+        }
       } else if (st.step === 3) {
         const ctEl = document.getElementById('wizCustomTargetInput');
         const sumEl = document.getElementById('wizSummerPeakCheck');
@@ -14698,6 +14996,17 @@
           document.getElementById('wizWeightInput')?.focus();
           return;
         }
+      }
+
+      if (nextStep > 2 && st.step === 2 && st.extraSport) {
+        const cleaned = normalizeExtraSportsList(st.extraSports || []);
+        if (cleaned.length === 0) {
+          showToast('Indica al menos un deporte extra o selecciona «No»', 'error');
+          document.getElementById('wizExtraSportName_0')?.focus();
+          return;
+        }
+        st.extraSports = cleaned;
+        st.extraSportName = cleaned[0].name;
       }
 
       if (nextStep === 4) {
@@ -14772,8 +15081,22 @@
     window.removeWizardDraftStage = function(sIdx) {
       const gen = window._roadmapWizardState?.generated;
       if (!gen || gen.stages.length <= 1) return;
-      gen.stages.splice(sIdx, 1);
-      window.renderRoadmapWizardStep();
+      const stg = gen.stages[sIdx];
+      if (!stg) return;
+      const stageTitle = String(stg.title || `Etapa ${sIdx + 1}`).trim() || `Etapa ${sIdx + 1}`;
+      const rangeInfo = (stg.startDate && stg.endDate)
+        ? ` (${formatDateDDMMYYYY(stg.startDate)} – ${formatDateDDMMYYYY(stg.endDate)})`
+        : '';
+
+      window.askConfirm(
+        'Eliminar etapa sugerida',
+        `¿Seguro que quieres quitar «${stageTitle}»${rangeInfo} de tu Hoja de Ruta sugerida?`,
+        () => {
+          gen.stages.splice(sIdx, 1);
+          window.renderRoadmapWizardStep();
+          showToast('Etapa eliminada del borrador');
+        }
+      );
     };
 
     window.addWizardDraftStage = function() {
@@ -14887,6 +15210,17 @@
       }
 
       if (st.step === 2) {
+        const curStrDays = normalizeStrengthDays(st.strengthDays);
+        const strengthSummaryText = curStrDays === '0'
+          ? '0 días (sin fuerza)'
+          : curStrDays === '1'
+          ? '1 día / sem'
+          : `${curStrDays} días / sem`;
+
+        const sportsRows = Array.isArray(st.extraSports) ? st.extraSports : [];
+        const existingNormNames = new Set(sportsRows.map(s => normalizeSearchText(s.name || '')));
+        const availableChips = EXTRA_SPORT_SUGGESTIONS.filter(s => !existingNormNames.has(normalizeSearchText(s)));
+
         root.innerHTML = `
           ${stepperHtml}
 
@@ -14915,37 +15249,68 @@
           </div>
 
           <div>
-            <label class="text-xs font-bold text-slate-200 block mb-1.5">Días de entrenamiento de fuerza / semana</label>
-            <div class="grid grid-cols-3 gap-2">
-              ${[
-                { key: '2-3', label: '2–3 días' },
-                { key: '4-5', label: '4–5 días' },
-                { key: '6', label: '6 días' }
-              ].map(opt => `
-                <button type="button" onclick="window.setWizardField('strengthDays', '${opt.key}', true)" class="py-2 rounded-xl border text-xs font-extrabold transition active:scale-95 ${
-                  st.strengthDays === opt.key
-                    ? 'bg-geaYellow text-geaNavy border-geaYellow'
-                    : 'bg-[#040B1A] text-slate-300 border-white/15'
-                }">${opt.label}</button>
+            <div class="flex items-center justify-between gap-2 mb-1.5">
+              <label class="text-xs font-bold text-slate-200">Días de entrenamiento de fuerza / semana</label>
+              <span class="text-[11px] font-mono font-bold text-geaYellow shrink-0">${strengthSummaryText}</span>
+            </div>
+            <div class="grid grid-cols-8 gap-1">
+              ${['0', '1', '2', '3', '4', '5', '6', '7'].map(d => `
+                <button type="button" onclick="window.setWizardField('strengthDays', '${d}', true)" class="h-10 rounded-xl border font-mono text-xs font-extrabold transition active:scale-95 ${
+                  curStrDays === d
+                    ? 'bg-geaYellow text-geaNavy border-geaYellow shadow-sm'
+                    : 'bg-[#040B1A] text-slate-300 border-white/15 hover:border-geaYellow/45'
+                }">${d}</button>
               `).join('')}
             </div>
           </div>
 
-          <div class="p-3 rounded-2xl bg-[#040B1A]/90 border border-white/10 space-y-2">
+          <div class="p-3 rounded-2xl bg-[#040B1A]/90 border border-white/10 space-y-2.5">
             <div class="flex items-center justify-between gap-2">
               <div class="min-w-0">
-                <div class="text-xs font-bold text-white">¿Deporte extra de alto gasto?</div>
-                <div class="text-[10.5px] text-slate-400">Pádel, fútbol, running... crea una 3.ª fase de recarga</div>
+                <div class="text-xs font-bold text-white">¿Deportes extra de alto gasto?</div>
+                <div class="text-[10.5px] text-slate-400">Añade uno o varios (pádel, fútbol, running...) para crear sus fases diarias</div>
               </div>
               <div class="grid grid-cols-2 gap-1 p-0.5 rounded-lg bg-[#001842] border border-white/10 shrink-0">
                 <button type="button" onclick="window.setWizardField('extraSport', false, true)" class="px-2.5 py-1 rounded-md text-[11px] font-bold ${!st.extraSport ? 'bg-geaYellow text-geaNavy' : 'text-slate-300'}">No</button>
                 <button type="button" onclick="window.setWizardField('extraSport', true, true)" class="px-2.5 py-1 rounded-md text-[11px] font-bold ${st.extraSport ? 'bg-geaYellow text-geaNavy' : 'text-slate-300'}">Sí</button>
               </div>
             </div>
+
             ${st.extraSport ? `
-              <div class="pt-1">
-                <label for="wizExtraSportNameInput" class="text-[10.5px] text-slate-300 block mb-1">Nombre de esa fase diaria</label>
-                <input id="wizExtraSportNameInput" type="text" value="${escapeHtml(st.extraSportName)}" placeholder="Ej. Día de Pádel" class="w-full h-9 px-3 rounded-xl bg-[#001842] border border-geaYellow/35 text-xs text-white focus:border-geaYellow focus:outline-none" />
+              <div class="space-y-2 pt-1.5 border-t border-white/[0.08]">
+                <div class="flex items-center justify-between text-[10.5px] text-slate-300">
+                  <span>Deportes / fases de recarga (${sportsRows.length})</span>
+                  <span class="text-slate-400">Duración / gasto</span>
+                </div>
+                <div class="space-y-1.5">
+                  ${sportsRows.map((sp, idx) => `
+                    <div class="flex items-center gap-1.5">
+                      <input id="wizExtraSportName_${idx}" type="text" value="${escapeHtml(sp.name)}" oninput="window.updateWizardExtraSportRow(${idx}, 'name', this.value)" placeholder="Ej. Pádel, Running, Fútbol..." class="flex-1 min-w-0 h-9 px-3 rounded-xl bg-[#001842] border border-geaYellow/35 text-xs text-white focus:border-geaYellow focus:outline-none" />
+                      <select id="wizExtraSportInt_${idx}" onchange="window.updateWizardExtraSportRow(${idx}, 'intensity', this.value)" class="h-9 px-2 rounded-xl bg-[#001842] border border-white/15 text-[11px] font-semibold text-slate-200 focus:border-geaYellow focus:outline-none shrink-0">
+                        <option value="high" ${sp.intensity !== 'moderate' ? 'selected' : ''}>Alto (+90')</option>
+                        <option value="moderate" ${sp.intensity === 'moderate' ? 'selected' : ''}>Medio (~60')</option>
+                      </select>
+                      <button type="button" onclick="window.removeWizardExtraSportRow(${idx})" title="Quitar deporte" class="w-9 h-9 rounded-xl bg-geaRed/15 hover:bg-geaRed/25 text-geaRed flex items-center justify-center shrink-0 active:scale-90">
+                        <i class="fa-solid fa-trash-can text-[11px]"></i>
+                      </button>
+                    </div>
+                  `).join('')}
+                </div>
+
+                ${availableChips.length > 0 ? `
+                  <div class="flex flex-wrap gap-1.5 pt-0.5">
+                    ${availableChips.map(chip => `
+                      <button type="button" onclick="window.addWizardExtraSportRow('${chip}')" class="px-2.5 py-1 rounded-lg bg-white/[0.06] hover:bg-white/12 border border-white/10 text-[10.5px] font-semibold text-slate-300 hover:text-white active:scale-95 transition">
+                        + ${chip}
+                      </button>
+                    `).join('')}
+                  </div>
+                ` : ''}
+
+                <button type="button" onclick="window.addWizardExtraSportRow('')" class="w-full py-2 rounded-xl bg-white/[0.05] hover:bg-white/10 border border-dashed border-geaYellow/40 text-[11px] font-extrabold text-geaYellow flex items-center justify-center gap-1.5 active:scale-[0.99]">
+                  <i class="fa-solid fa-plus text-[10px]"></i>
+                  <span>Añadir otro deporte</span>
+                </button>
               </div>
             ` : ''}
           </div>
@@ -14974,7 +15339,7 @@
             <div class="grid gap-2">
               ${[
                 { key: 'muscle', icon: 'fa-dumbbell', title: 'Ganar masa muscular', desc: 'Volumen magro controlado seguido de recorte para limpiar grasa.' },
-                { key: 'fat_loss', icon: 'fa-fire-flame-simple', title: 'Perder grasa corporal', desc: 'Definición por bloques con pausa metabólica preservando músculo.' },
+                { key: 'fat_loss', icon: 'fa-fire-flame-simple', title: 'Perder grasa corporal', desc: 'Definición sostenible y consolidación en mantenimiento sin efecto rebote.' },
                 { key: 'recomp', icon: 'fa-scale-balanced', title: 'Mantener peso / Recomposición', desc: 'Ciclado calórico para subir marcas y mejorar composición en tu peso.' }
               ].map(opt => {
                 const active = st.goalType === opt.key;
@@ -15022,19 +15387,41 @@
           ${st.goalType !== 'recomp' ? `
             <div class="p-3 rounded-2xl bg-[#040B1A]/90 border border-white/10 space-y-1.5">
               <div class="flex items-center justify-between gap-2">
-                <label for="wizCustomTargetInput" class="text-xs font-bold text-white">Peso meta 1.ª etapa (opcional)</label>
+                <label for="wizCustomTargetInput" class="text-xs font-bold text-white">${st.goalType === 'fat_loss' ? 'Peso objetivo final (opcional)' : 'Peso meta 1.ª etapa (opcional)'}</label>
                 <span id="wizSuggestedWeightHint" class="text-[10.5px] font-mono text-geaYellow">Sugerido: ~${sugWeight} kg</span>
               </div>
               <input id="wizCustomTargetInput" type="number" inputmode="decimal" step="0.1" min="35" max="250" value="${escapeHtml(String(st.customTargetWeight))}" placeholder="Auto (~${sugWeight} kg)" oninput="window.setWizardField('customTargetWeight', this.value, false)" class="w-full h-9 px-3 rounded-xl bg-[#001842] border border-white/15 font-mono text-xs text-white focus:border-geaYellow focus:outline-none" />
             </div>
           ` : ''}
 
-          ${st.goalType !== 'fat_loss' ? `
+          ${st.goalType === 'fat_loss' ? `
+            <div class="p-3 rounded-2xl bg-[#040B1A]/90 border border-white/10 space-y-2">
+              <label class="text-xs font-bold text-white block">Al alcanzar tu peso objetivo</label>
+              <div class="grid grid-cols-2 gap-1.5">
+                <button type="button" onclick="window.setWizardField('postCutGoal', 'maintain', true)" class="py-2 px-2.5 rounded-xl border text-left transition active:scale-95 ${
+                  st.postCutGoal !== 'lean_bulk'
+                    ? 'bg-geaYellow text-geaNavy border-geaYellow shadow-sm'
+                    : 'bg-[#001842]/70 text-slate-300 border-white/15'
+                }">
+                  <div class="text-[11.5px] font-extrabold leading-tight">Mantener el peso</div>
+                  <div class="text-[10px] mt-0.5 ${st.postCutGoal !== 'lean_bulk' ? 'text-geaNavy/80 font-semibold' : 'text-slate-400'}">Consolidar sin subir</div>
+                </button>
+                <button type="button" onclick="window.setWizardField('postCutGoal', 'lean_bulk', true)" class="py-2 px-2.5 rounded-xl border text-left transition active:scale-95 ${
+                  st.postCutGoal === 'lean_bulk'
+                    ? 'bg-geaYellow text-geaNavy border-geaYellow shadow-sm'
+                    : 'bg-[#001842]/70 text-slate-300 border-white/15'
+                }">
+                  <div class="text-[11.5px] font-extrabold leading-tight">Iniciar Volumen</div>
+                  <div class="text-[10px] mt-0.5 ${st.postCutGoal === 'lean_bulk' ? 'text-geaNavy/80 font-semibold' : 'text-slate-400'}">Ganar músculo después</div>
+                </button>
+              </div>
+            </div>
+          ` : `
             <label class="flex items-center gap-2.5 p-2.5 rounded-xl bg-[#040B1A]/90 border border-white/10 cursor-pointer">
               <input id="wizSummerPeakCheck" type="checkbox" ${st.summerPeak ? 'checked' : ''} onchange="window.setWizardField('summerPeak', this.checked, false)" class="w-4 h-4 accent-yellow-400 shrink-0" />
               <span class="text-xs text-slate-200 leading-snug">Ajustar calendario para llegar definido a verano (julio)</span>
             </label>
-          ` : ''}
+          `}
 
           <div class="grid grid-cols-[auto_1fr] gap-2 pt-1">
             <button type="button" onclick="window.goRoadmapWizardStep(2)" class="px-4 py-3 rounded-xl bg-white/10 hover:bg-white/15 text-slate-200 font-bold text-xs flex items-center gap-1.5 active:scale-95">
@@ -15081,7 +15468,7 @@
                 <span>Configurar Fases diarias de macros</span>
               </div>
               <div class="text-[10.5px] text-slate-400 mt-0.5 leading-snug">
-                ${hasExistingPhases ? 'Sustituirá tus escalones actuales en la pestaña Hoy (puedes retocar gramos aquí).' : 'Creará tus escalones de carga y descanso listos para usar en Hoy.'}
+                ${hasExistingPhases ? 'Sustituirá tus escalones actuales en la pestaña Hoy (puedes retocar nombres y gramos aquí).' : 'Creará tus escalones diarios listos para usar en Hoy.'}
               </div>
             </div>
             <input type="checkbox" ${st.applyDailyPhases ? 'checked' : ''} onchange="window.setWizardField('applyDailyPhases', this.checked, true)" class="w-4 h-4 accent-yellow-400 mt-0.5 shrink-0" />
@@ -15092,7 +15479,7 @@
               ${gen.phases.map((ph, pIdx) => `
                 <div class="p-2.5 rounded-xl bg-[#001842]/70 border border-white/10 space-y-1.5">
                   <div class="flex items-center justify-between gap-2">
-                    <input type="text" value="${escapeHtml(ph.name)}" oninput="window.updateWizardDraftPhaseMacro(${pIdx}, 'name', this.value)" class="bg-transparent text-xs font-extrabold text-white focus:outline-none border-b border-transparent focus:border-geaYellow min-w-0 flex-1" />
+                    <input type="text" value="${escapeHtml(ph.name)}" oninput="window.updateWizardDraftPhaseMacro(${pIdx}, 'name', this.value)" class="h-8 px-2.5 rounded-lg bg-[#040B1A]/85 border border-white/10 text-xs font-extrabold text-white focus:outline-none focus:border-geaYellow min-w-0 flex-1" />
                     <span id="wizPhaseKcal_${pIdx}" class="text-xs font-mono font-extrabold text-geaYellow shrink-0">${ph.kcal} kcal</span>
                   </div>
                   <div class="grid grid-cols-3 gap-1.5 text-[10.5px] font-mono">
@@ -15126,7 +15513,7 @@
                 <i class="fa-solid fa-flag-checkered text-geaYellow text-[11px]"></i>
                 <span>Hoja de Ruta (12 meses)</span>
               </div>
-              <div class="text-[10.5px] text-slate-400 mt-0.5">Revisa o edita fechas y pesos antes de confirmar</div>
+              <div class="text-[10.5px] text-slate-400 mt-0.5">Revisa o edita títulos, fechas y pesos antes de confirmar</div>
             </div>
           </div>
 
@@ -15137,25 +15524,37 @@
             </div>
           ` : ''}
 
-          <div class="space-y-2">
+          <div class="space-y-2.5">
             ${gen.stages.map((stg, sIdx) => {
               const borderSt = getRoadmapBorderStyle(stg.phaseType);
               const r = Number(stg.monthlyRate || 0);
               return `
-                <div class="p-2.5 rounded-xl bg-[#001842]/70 border border-white/10 border-l-4 ${borderSt.border} space-y-2">
-                  <div class="flex items-center gap-1.5">
-                    <input type="text" value="${escapeHtml(stg.title)}" oninput="window.updateWizardDraftStageField(${sIdx}, 'title', this.value)" class="flex-1 min-w-0 h-8 px-2 rounded-lg bg-[#040B1A] border border-white/10 text-xs font-bold text-white focus:border-geaYellow focus:outline-none" />
-                    <select onchange="window.updateWizardDraftStageField(${sIdx}, 'phaseType', this.value)" class="h-8 px-2 rounded-lg bg-[#040B1A] border border-white/15 text-[11px] font-semibold text-white focus:border-geaYellow focus:outline-none">
-                      ${WEIGHT_PHASES.map(wp => `<option value="${wp}" ${stg.phaseType === wp ? 'selected' : ''}>${wp}</option>`).join('')}
-                    </select>
-                    ${gen.stages.length > 1 ? `
-                      <button type="button" onclick="window.removeWizardDraftStage(${sIdx})" title="Quitar etapa" class="w-8 h-8 rounded-lg bg-geaRed/15 hover:bg-geaRed/25 text-geaRed flex items-center justify-center shrink-0 active:scale-90">
-                        <i class="fa-solid fa-trash-can text-[10px]"></i>
-                      </button>
-                    ` : ''}
+                <div class="p-3 rounded-xl bg-[#001842]/70 border border-white/10 border-l-4 ${borderSt.border} space-y-2">
+                  <div class="flex items-center justify-between gap-2">
+                    <div class="flex items-center gap-1.5 min-w-0">
+                      <span class="text-[10px] font-mono uppercase tracking-wider font-extrabold text-slate-400 shrink-0">Etapa ${sIdx + 1}</span>
+                      <select onchange="window.updateWizardDraftStageField(${sIdx}, 'phaseType', this.value)" class="h-7 px-2 rounded-lg bg-[#040B1A] border border-white/15 text-[11px] font-semibold text-white focus:border-geaYellow focus:outline-none">
+                        ${WEIGHT_PHASES.map(wp => `<option value="${wp}" ${stg.phaseType === wp ? 'selected' : ''}>${wp}</option>`).join('')}
+                      </select>
+                    </div>
+                    <div class="flex items-center gap-1.5 shrink-0">
+                      <span id="wizStageRateBadge_${sIdx}" class="h-7 px-2 rounded-lg bg-white/[0.05] border border-white/[0.08] font-mono text-[10.5px] font-bold text-slate-200 flex items-center justify-center whitespace-nowrap">
+                        ${r >= 0 ? '+' : ''}${r} kg/mes
+                      </span>
+                      ${gen.stages.length > 1 ? `
+                        <button type="button" onclick="window.removeWizardDraftStage(${sIdx})" title="Eliminar etapa" aria-label="Eliminar etapa" class="w-7 h-7 rounded-lg bg-geaRed/15 hover:bg-geaRed/25 text-geaRed flex items-center justify-center shrink-0 active:scale-90">
+                          <i class="fa-solid fa-trash-can text-[10px]"></i>
+                        </button>
+                      ` : ''}
+                    </div>
                   </div>
 
-                  <div class="grid grid-cols-2 gap-1.5">
+                  <div>
+                    <span class="text-[9.5px] text-slate-400 block mb-0.5">Nombre de la etapa</span>
+                    <input type="text" value="${escapeHtml(stg.title)}" oninput="window.updateWizardDraftStageField(${sIdx}, 'title', this.value)" placeholder="Ej. Fase 1 · Definición Principal" class="w-full h-9 px-3 rounded-lg bg-[#040B1A] border border-white/15 text-xs sm:text-[13px] font-bold text-white focus:border-geaYellow focus:outline-none" />
+                  </div>
+
+                  <div class="grid grid-cols-2 gap-2">
                     <div class="min-w-0 overflow-hidden">
                       <span class="text-[9.5px] text-slate-400 block mb-0.5">Inicio</span>
                       <input type="date" value="${stg.startDate}" oninput="window.updateWizardDraftStageField(${sIdx}, 'startDate', this.value)" class="gea-date-input !h-8 px-1.5 rounded-lg bg-[#040B1A] border border-white/10 text-[11px] font-mono text-white focus:border-geaYellow focus:outline-none" />
@@ -15166,17 +15565,14 @@
                     </div>
                   </div>
 
-                  <div class="grid grid-cols-3 gap-1.5 items-end">
+                  <div class="grid grid-cols-2 gap-2">
                     <div>
-                      <span class="text-[9.5px] text-slate-400 block mb-0.5">Inicio (kg)</span>
-                      <input type="number" step="0.1" value="${stg.startWeight ?? ''}" oninput="window.updateWizardDraftStageField(${sIdx}, 'startWeight', this.value)" class="w-full h-8 px-2 rounded-lg bg-[#040B1A] border border-white/10 font-mono text-xs text-white text-center focus:border-geaYellow focus:outline-none" />
+                      <span class="text-[9.5px] text-slate-400 block mb-0.5">Peso inicio (kg)</span>
+                      <input type="number" step="0.1" value="${stg.startWeight ?? ''}" oninput="window.updateWizardDraftStageField(${sIdx}, 'startWeight', this.value)" class="w-full h-8 px-2.5 rounded-lg bg-[#040B1A] border border-white/10 font-mono text-xs text-white text-center focus:border-geaYellow focus:outline-none" />
                     </div>
                     <div>
-                      <span class="text-[9.5px] text-slate-400 block mb-0.5">Meta (kg)</span>
-                      <input type="number" step="0.1" value="${stg.targetWeight ?? ''}" oninput="window.updateWizardDraftStageField(${sIdx}, 'targetWeight', this.value)" class="w-full h-8 px-2 rounded-lg bg-[#040B1A] border border-geaYellow/40 font-mono text-xs font-bold text-geaYellow text-center focus:border-geaYellow focus:outline-none" />
-                    </div>
-                    <div id="wizStageRateBadge_${sIdx}" class="h-8 px-2 rounded-lg bg-white/[0.04] border border-white/[0.07] font-mono text-[11px] font-bold text-slate-200 flex items-center justify-center whitespace-nowrap">
-                      ${r >= 0 ? '+' : ''}${r} kg/mes
+                      <span class="text-[9.5px] text-slate-400 block mb-0.5">Peso meta (kg)</span>
+                      <input type="number" step="0.1" value="${stg.targetWeight ?? ''}" oninput="window.updateWizardDraftStageField(${sIdx}, 'targetWeight', this.value)" class="w-full h-8 px-2.5 rounded-lg bg-[#040B1A] border border-geaYellow/40 font-mono text-xs font-bold text-geaYellow text-center focus:border-geaYellow focus:outline-none" />
                     </div>
                   </div>
                 </div>
@@ -15257,15 +15653,17 @@
       }
 
       try {
+        const cleanedSports = st.extraSport ? normalizeExtraSportsList(st.extraSports || [], st.extraSportName || 'Pádel') : [];
         await persistProfileBiometricsCloud({
           sex: st.sex,
           birthYear: Number(st.birthYear),
           heightCm: round1(st.heightCm),
           weightKg: round1(st.weightKg),
           activityLevel: st.activityLevel,
-          strengthDays: st.strengthDays,
-          extraSport: !!st.extraSport,
-          extraSportName: st.extraSportName || 'Día de Deporte',
+          strengthDays: normalizeStrengthDays(st.strengthDays),
+          extraSport: !!(st.extraSport && cleanedSports.length > 0),
+          extraSports: cleanedSports,
+          extraSportName: cleanedSports[0]?.name || 'Pádel',
           onboardingStatus: 'completed'
         });
 
@@ -15280,14 +15678,21 @@
 
         if (st.applyDailyPhases && Array.isArray(gen.phases) && gen.phases.length > 0) {
           const ts = Date.now();
+          const usedCodesConfirm = new Set();
           state.phases = gen.phases.map((ph, idx) => {
             const p = Math.max(0, round0(ph.p));
             const c = Math.max(0, round0(ph.c));
             const g = Math.max(0, round0(ph.g));
             const nm = String(ph.name || `Fase ${idx + 1}`).trim();
+            let cd = String(ph.code || '').toUpperCase().slice(0, 3);
+            if (!cd || usedCodesConfirm.has(cd)) {
+              cd = makeUniquePhaseCode(nm, usedCodesConfirm);
+            } else {
+              usedCodesConfirm.add(cd);
+            }
             return {
               id: `ph_auto_${ts}_${idx}`,
-              code: String(ph.code || nm.replace(/^Día\s+de\s+/i, '')[0] || 'F').toUpperCase().slice(0, 3),
+              code: cd,
               name: nm,
               p,
               c,
