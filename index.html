@@ -1252,10 +1252,16 @@
               </h2>
               <p class="text-[11px] text-slate-400 leading-tight mt-0.5">Marca tu meta en <button type="button" onclick="window.switchTab('peso')" class="text-geaYellow font-semibold hover:underline">Progreso → Peso</button>.</p>
             </div>
-            <button type="button" onclick="window.openRoadmapEditorModal()" class="h-8 px-3 rounded-xl bg-geaYellow text-geaNavy font-extrabold text-xs flex items-center gap-1.5 shrink-0 active:scale-95">
-              <i class="fa-solid fa-plus text-[10px]"></i>
-              <span>Nueva Etapa</span>
-            </button>
+            <div class="flex items-center gap-1.5 shrink-0">
+              <button type="button" onclick="window.openRoadmapWizardModal({ isOnboarding: false })" title="Autogenerar Hoja de Ruta y Fases" class="h-8 px-2.5 rounded-xl bg-white/[0.08] hover:bg-white/15 border border-geaYellow/40 text-geaYellow font-extrabold text-xs flex items-center gap-1.5 shrink-0 active:scale-95 transition">
+                <i class="fa-solid fa-wand-magic-sparkles text-[10px]"></i>
+                <span>Autogenerar</span>
+              </button>
+              <button type="button" onclick="window.openRoadmapEditorModal()" class="h-8 px-3 rounded-xl bg-geaYellow text-geaNavy font-extrabold text-xs flex items-center gap-1.5 shrink-0 active:scale-95">
+                <i class="fa-solid fa-plus text-[10px]"></i>
+                <span>Nueva Etapa</span>
+              </button>
+            </div>
           </div>
 
           <div id="roadmapList" class="space-y-2 text-xs"></div>
@@ -1879,13 +1885,13 @@
       const norm = txt.replace(',', '.');
       const low = norm.toLowerCase();
 
-      if (/(?:pc|peso\s*corporal|corporal|bw|bodyweight|libre)/.test(low) || /^lastre/.test(low)) {
+      if (/\b(?:pc|peso\s*corporal|corporal|bw|bodyweight|libre)\b/.test(low) || /^lastre\b/.test(low)) {
         const mNum = low.match(/([+-]?\d+(?:\.\d+)?)/);
         const w = mNum ? Math.abs(parseFloat(mNum[1])) : 0;
         return { weightKg: Math.round(w * 100) / 100, loadMode: 'bodyweight' };
       }
 
-      const mPair = low.match(/2\s*[x×*]\s*(\d+(?:\.\d+)?)/);
+      const mPair = low.match(/\b2\s*[x×*]\s*(\d+(?:\.\d+)?)/);
       if (mPair) {
         return { weightKg: Math.round(parseFloat(mPair[1]) * 100) / 100, loadMode: 'each_hand' };
       }
@@ -1993,9 +1999,21 @@
       },
 
       profileName: '',
+      hasProfileRow: false,
       isAdmin: false,
       groqVisionModel: 'qwen/qwen3.8-27b',
       weightPlan: null,
+      profileBiometrics: {
+        sex: '',
+        birthYear: null,
+        heightCm: null,
+        weightKg: null,
+        activityLevel: 'moderate',
+        strengthDays: '4-5',
+        extraSport: false,
+        extraSportName: 'Día de Deporte',
+        onboardingStatus: 'pending'
+      },
       roadmap: [],
       phases: [],
       foods: [],
@@ -2039,9 +2057,22 @@
       state.exercises = [];
       state.exerciseLogs = [];
       state.profileName = '';
+      state.hasProfileRow = false;
       state.isAdmin = false;
       state.groqVisionModel = 'qwen/qwen3.8-27b';
       state.weightPlan = null;
+      state.profileBiometrics = {
+        sex: '',
+        birthYear: null,
+        heightCm: null,
+        weightKg: null,
+        activityLevel: 'moderate',
+        strengthDays: '4-5',
+        extraSport: false,
+        extraSportName: 'Día de Deporte',
+        onboardingStatus: 'pending'
+      };
+      window._onboardingCheckedThisSession = false;
       state.roadmap = [];
       state.days = {};
       state.calendarWeekMonIso = '';
@@ -2053,6 +2084,69 @@
       state.calendarNeedsInitialScroll = true;
       state.calendarSheetOpen = false;
       state.calendarSheetMealsOpen = false;
+    }
+
+    function normalizeProfileBiometrics(profileRow = null, weightPlanObj = null, localCacheObj = null) {
+      const wpBio = (weightPlanObj?.user_biometrics && typeof weightPlanObj.user_biometrics === 'object')
+        ? weightPlanObj.user_biometrics
+        : {};
+      const loc = (localCacheObj && typeof localCacheObj === 'object') ? localCacheObj : {};
+      const row = (profileRow && typeof profileRow === 'object') ? profileRow : {};
+
+      const rawSex = row.sex || wpBio.sex || loc.sex || '';
+      const sex = (rawSex === 'male' || rawSex === 'female') ? rawSex : '';
+
+      const rawBy = Number(row.birth_year ?? wpBio.birthYear ?? loc.birthYear ?? 0);
+      const curYr = new Date().getFullYear();
+      const birthYear = (Number.isFinite(rawBy) && rawBy >= 1930 && rawBy <= curYr - 12) ? Math.round(rawBy) : null;
+
+      const rawH = Number(row.height_cm ?? wpBio.heightCm ?? loc.heightCm ?? 0);
+      const heightCm = (Number.isFinite(rawH) && rawH >= 110 && rawH <= 240) ? round1(rawH) : null;
+
+      const rawW = Number(row.weight_kg ?? wpBio.weightKg ?? loc.weightKg ?? 0);
+      const weightKg = (Number.isFinite(rawW) && rawW >= 30 && rawW <= 260) ? round1(rawW) : null;
+
+      const rawAct = row.activity_level || wpBio.activityLevel || loc.activityLevel || 'moderate';
+      const activityLevel = ['sedentary', 'moderate', 'active'].includes(rawAct) ? rawAct : 'moderate';
+
+      const rawStr = row.strength_days || wpBio.strengthDays || loc.strengthDays || '4-5';
+      const strengthDays = ['2-3', '4-5', '6'].includes(rawStr) ? rawStr : '4-5';
+
+      const extraSportVal = row.extra_sport !== undefined && row.extra_sport !== null
+        ? !!row.extra_sport
+        : (wpBio.extraSport !== undefined ? !!wpBio.extraSport : !!loc.extraSport);
+
+      const extraSportName = String(wpBio.extraSportName || loc.extraSportName || 'Día de Deporte').trim() || 'Día de Deporte';
+
+      const rawStatus = row.onboarding_status || wpBio.onboardingStatus || loc.onboardingStatus || 'pending';
+      const onboardingStatus = ['pending', 'completed', 'dismissed'].includes(rawStatus) ? rawStatus : 'pending';
+
+      return {
+        sex,
+        birthYear,
+        heightCm,
+        weightKg,
+        activityLevel,
+        strengthDays,
+        extraSport: extraSportVal,
+        extraSportName,
+        onboardingStatus
+      };
+    }
+
+    function getEffectiveUserWeightKg() {
+      if (Array.isArray(state.weights) && state.weights.length > 0) {
+        const latest = [...state.weights].sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')))[0];
+        if (latest && Number(latest.weight) > 0) return round1(latest.weight);
+      }
+      const bioW = Number(state.profileBiometrics?.weightKg || 0);
+      return bioW > 0 ? round1(bioW) : null;
+    }
+
+    function hasCompletedBiometrics() {
+      const bio = state.profileBiometrics || {};
+      const w = getEffectiveUserWeightKg();
+      return !!(bio.sex && bio.birthYear && bio.heightCm && w);
     }
 
     function getEffectiveBasicFoods(includeHidden = false) {
@@ -2538,7 +2632,7 @@
       const cleanMsg = sanitizeUserMessage(msg, 'No se pudo completar la operación.');
       const isError = variant === 'error' || (
         variant === null &&
-        /^(?:error|sin conexi[oó]n|no se pud[oa]|no disponible|aviso:|ya existe otro|debe quedar|se mantiene activa|aseg[uú]rate de|configura tu)/i.test(cleanMsg)
+        /^(?:error\b|sin conexi[oó]n\b|no se pud[oa]|no disponible\b|aviso:|ya existe otro\b|debe quedar\b|se mantiene activa\b|aseg[uú]rate de\b|configura tu\b)/i.test(cleanMsg)
       );
 
       textEl.textContent = cleanMsg;
@@ -2761,6 +2855,7 @@
     let saveQueue = Promise.resolve();
     let authHandling = false;
     let hasNewTables = true;
+    let hasSupplementsTable = true;
     let hasRoadmapTable = true;
     let hasBasicFoodsTable = true;
     let hasAppSettingsTable = true;
@@ -2880,13 +2975,27 @@
         if (profileRes.error) {
           throwCloudError(profileRes, 'No se pudo leer el perfil');
         }
+        let localBioCache = null;
+        try {
+          const rawLocalBio = localStorage.getItem('gea_biometrics_' + currentUser.id);
+          if (rawLocalBio) localBioCache = JSON.parse(rawLocalBio);
+        } catch (_) {}
+
         if (profileRes.data) {
+          state.hasProfileRow = true;
           state.profileName = profileRes.data.display_name || '';
           state.isAdmin = !!profileRes.data.is_admin;
           state.weightPlan = profileRes.data.weight_plan || null;
         } else {
+          state.hasProfileRow = false;
           state.isAdmin = false;
+          state.weightPlan = null;
         }
+        state.profileBiometrics = normalizeProfileBiometrics(
+          profileRes.data,
+          profileRes.data?.weight_plan,
+          localBioCache
+        );
 
         const [
           suppRes,
@@ -2922,21 +3031,13 @@
         }
         try { localStorage.removeItem('gea_groq_vision_model'); } catch (_) {}
 
-        const v2Results = [suppRes, catRes, routinesRes, routineItemsRes, exLogsRes];
-        const missingV2 = v2Results.some(r => isMissingTableError(r.error));
-        const fatalV2 = v2Results.find(r => r.error && !isMissingTableError(r.error));
-        if (fatalV2) throwCloudError(fatalV2, 'No se pudo leer entrenamiento');
-
-        if (missingV2) {
-          hasNewTables = false;
+        // 1) Suplementos (independiente para no bloquear nunca el login)
+        if (suppRes.error) {
+          console.warn('Aviso leyendo gea_supplements:', suppRes.error);
+          hasSupplementsTable = false;
           state.supplements = [];
-          state.exerciseCatalog = [];
-          state.routines = [];
-          state.routineItems = [];
-          state.exercises = [];
-          state.exerciseLogs = [];
         } else {
-          hasNewTables = true;
+          hasSupplementsTable = true;
           let savedSuppPrefs = Array.isArray(profileRes.data?.weight_plan?.supplements_prefs)
             ? profileRes.data.weight_plan.supplements_prefs
             : null;
@@ -2971,7 +3072,21 @@
               };
             })
             .sort((a, b) => a.position - b.position);
+        }
 
+        // 2) Tablas de Entreno (Inventario + Rutinas + Marcas) desacopladas del arranque crítico
+        const trainingResults = [catRes, routinesRes, routineItemsRes, exLogsRes];
+        const trainingErr = trainingResults.find(r => r.error);
+        if (trainingErr) {
+          console.warn('Aviso leyendo tablas de Entreno:', trainingErr.error);
+          hasNewTables = false;
+          state.exerciseCatalog = [];
+          state.routines = [];
+          state.routineItems = [];
+          state.exercises = [];
+          state.exerciseLogs = [];
+        } else {
+          hasNewTables = true;
           state.exerciseCatalog = sortByNameES((catRes.data || [])
             .filter(r => !r.is_archived)
             .map(r => {
@@ -3047,25 +3162,22 @@
           state.exercises = [];
         }
 
-        // Cargar Hoja de Ruta desde public.gea_roadmap
+        // 3) Cargar Hoja de Ruta desde public.gea_roadmap (sin bloquear login si falta permiso)
         if (roadmapRes.error) {
-          if (isMissingTableError(roadmapRes.error)) {
-            hasRoadmapTable = false;
-            const wp = profileRes.data?.weight_plan;
-            state.roadmap = wp?.startDate && wp?.goalDate ? [{
-              id: 'rm_legacy',
-              phaseType: 'Volumen',
-              title: 'Fase 2 · Volumen Magro',
-              startDate: wp.startDate,
-              endDate: wp.goalDate,
-              startWeight: Number(wp.startWeight || 70.5),
-              targetWeight: Number(wp.goalWeight || 77.5),
-              monthlyRate: Number(wp.monthlyTarget || 0.9),
-              description: ''
-            }] : [];
-          } else {
-            throwCloudError(roadmapRes, 'No se pudo leer la Hoja de Ruta');
-          }
+          console.warn('Aviso leyendo gea_roadmap:', roadmapRes.error);
+          hasRoadmapTable = false;
+          const wp = profileRes.data?.weight_plan;
+          state.roadmap = wp?.startDate && wp?.goalDate ? [{
+            id: 'rm_legacy',
+            phaseType: 'Volumen',
+            title: 'Fase 2 · Volumen Magro',
+            startDate: wp.startDate,
+            endDate: wp.goalDate,
+            startWeight: Number(wp.startWeight || 70.5),
+            targetWeight: Number(wp.goalWeight || 77.5),
+            monthlyRate: Number(wp.monthlyTarget || 0.9),
+            description: ''
+          }] : [];
         } else {
           hasRoadmapTable = true;
           state.roadmap = (roadmapRes.data || [])
@@ -3253,6 +3365,11 @@
         cloudReady = true;
         renderAll();
         setAuthScreen(false);
+        setTimeout(() => {
+          if (typeof window.maybeOpenInitialOnboardingModal === 'function') {
+            window.maybeOpenInitialOnboardingModal();
+          }
+        }, 120);
         return true;
       } catch (error) {
         console.error('Error cargando datos:', error);
@@ -3459,13 +3576,26 @@
         supplements_prefs: supplementsPrefs,
         hidden_basics: hiddenBasicsClean,
         basic_grams: basicGramsClean,
-        peri_config: periConfigClean
+        peri_config: periConfigClean,
+        user_biometrics: { ...(state.profileBiometrics || {}) }
       };
       state.weightPlan = nextWeightPlan;
-      await supabase
-        .from('gea_profiles')
-        .update({ weight_plan: nextWeightPlan, updated_at: nowIso })
-        .eq('user_id', userId);
+      if (state.hasProfileRow) {
+        await supabase
+          .from('gea_profiles')
+          .update({ weight_plan: nextWeightPlan, updated_at: nowIso })
+          .eq('user_id', userId);
+      } else {
+        const insRes = await supabase
+          .from('gea_profiles')
+          .upsert({
+            user_id: userId,
+            display_name: state.profileName || (currentUser.email || '').split('@')[0] || 'Atleta',
+            weight_plan: nextWeightPlan,
+            updated_at: nowIso
+          }, { onConflict: 'user_id' });
+        if (!insRes.error) state.hasProfileRow = true;
+      }
 
       const phaseRows = state.phases.map(row => ({
         user_id: userId, id: row.id, code: row.code, name: row.name,
@@ -3519,7 +3649,7 @@
       await deleteStale('gea_phases', existingPhases, new Set(state.phases.map(r => r.id)));
       await deleteStale('gea_weights', existingWeights, new Set(state.weights.map(r => r.id)));
 
-      if (hasNewTables) {
+      if (hasSupplementsTable) {
         const existingSupps = await selectAll('gea_supplements', 'id');
         const suppRows = state.supplements.map((s, idx) => ({
           user_id: userId, id: s.id, position: idx + 1, name: s.name, timing: s.timing || '', updated_at: nowIso
@@ -3527,6 +3657,72 @@
         if (suppRows.length) throwCloudError(await supabase.from('gea_supplements').upsert(suppRows), 'Error guardando suplementos');
         await deleteStale('gea_supplements', existingSupps, new Set(state.supplements.map(s => s.id)));
       }
+    }
+
+    async function persistProfileBiometricsCloud(bioPatch = {}) {
+      if (!currentUser) return false;
+      const userId = currentUser.id;
+      const nowIso = new Date().toISOString();
+
+      const merged = normalizeProfileBiometrics(
+        null,
+        { user_biometrics: { ...(state.profileBiometrics || {}), ...(bioPatch || {}) } },
+        null
+      );
+      state.profileBiometrics = merged;
+
+      try {
+        localStorage.setItem('gea_biometrics_' + userId, JSON.stringify(merged));
+      } catch (_) {}
+
+      const nextWeightPlan = {
+        ...(state.weightPlan && typeof state.weightPlan === 'object' ? state.weightPlan : {}),
+        user_biometrics: { ...merged }
+      };
+      state.weightPlan = nextWeightPlan;
+
+      const explicitPayload = {
+        sex: merged.sex || null,
+        birth_year: merged.birthYear ? Number(merged.birthYear) : null,
+        height_cm: merged.heightCm ? Number(merged.heightCm) : null,
+        weight_kg: merged.weightKg ? Number(merged.weightKg) : null,
+        activity_level: merged.activityLevel || 'moderate',
+        strength_days: merged.strengthDays || '4-5',
+        extra_sport: !!merged.extraSport,
+        onboarding_status: merged.onboardingStatus || 'pending',
+        weight_plan: nextWeightPlan,
+        updated_at: nowIso
+      };
+
+      const defaultDisplayName = state.profileName || (currentUser.email || '').split('@')[0] || 'Atleta';
+
+      let res;
+      if (state.hasProfileRow) {
+        res = await supabase.from('gea_profiles').update(explicitPayload).eq('user_id', userId);
+      } else {
+        res = await supabase
+          .from('gea_profiles')
+          .upsert({ user_id: userId, display_name: defaultDisplayName, ...explicitPayload }, { onConflict: 'user_id' });
+      }
+
+      if (res.error && /column|schema cache|PGRST204/i.test(res.error.message || '')) {
+        console.warn('Columnas explícitas de biometría pendientes en gea_profiles; guardando respaldo en weight_plan:', res.error);
+        const fallbackPayload = { weight_plan: nextWeightPlan, updated_at: nowIso };
+        if (state.hasProfileRow) {
+          res = await supabase.from('gea_profiles').update(fallbackPayload).eq('user_id', userId);
+        } else {
+          res = await supabase
+            .from('gea_profiles')
+            .upsert({ user_id: userId, display_name: defaultDisplayName, ...fallbackPayload }, { onConflict: 'user_id' });
+        }
+      }
+
+      if (res.error) {
+        console.error('Error guardando biometría en gea_profiles:', res.error);
+        return false;
+      }
+      state.hasProfileRow = true;
+      return true;
     }
 
     async function persistRoadmapCloud() {
@@ -4105,6 +4301,18 @@
         );
         return;
       }
+      if (window._roadmapWizardState?.isOnboarding && document.getElementById('roadmapWizardRoot')) {
+        window.askConfirm(
+          'Configurar por tu cuenta',
+          '¿Prefieres omitir el asistente inicial? Guardaremos tu elección para no volver a preguntarte al iniciar sesión (podrás abrirlo cuando quieras en Preferencias o en Hoja de Ruta).',
+          () => {
+            window.dismissOnboardingWizard();
+          },
+          'Ir por mi cuenta',
+          'fa-check'
+        );
+        return;
+      }
       window.closeModal();
     };
 
@@ -4114,6 +4322,7 @@
       window._initialDraftPackSnapshot = '';
       window._draftRoutine = null;
       window._initialDraftRoutineSnapshot = '';
+      window._roadmapWizardState = null;
       document.getElementById('modalContent')?.classList.remove('modal-pack-editor', 'modal-routine-editor');
       document.getElementById('subModalOverlay')?.classList.add('hidden');
       document.getElementById('modalOverlay').classList.add('hidden');
@@ -6758,16 +6967,218 @@
       });
     }
 
+    window.setPrefBioSex = function(sexVal) {
+      window._prefDraftSex = sexVal === 'female' ? 'female' : 'male';
+      ['male', 'female'].forEach(k => {
+        const btn = document.getElementById(`prefBioSexBtn_${k}`);
+        if (!btn) return;
+        btn.className = k === window._prefDraftSex
+          ? 'py-1.5 px-2 rounded-lg text-xs font-extrabold bg-geaYellow text-geaNavy shadow-sm flex items-center justify-center gap-1.5 transition active:scale-95'
+          : 'py-1.5 px-2 rounded-lg text-xs font-semibold text-slate-300 hover:text-white hover:bg-white/[0.06] flex items-center justify-center gap-1.5 transition active:scale-95';
+      });
+    };
+
+    function readPreferencesBiometricsForm() {
+      const curYr = new Date().getFullYear();
+      const sex = window._prefDraftSex || state.profileBiometrics?.sex || '';
+      const rawBy = Number(document.getElementById('prefBioBirthYear')?.value || 0);
+      const rawH = Number(document.getElementById('prefBioHeight')?.value || 0);
+      const rawW = Number(document.getElementById('prefBioWeight')?.value || 0);
+      const activityLevel = document.getElementById('prefBioActivity')?.value || 'moderate';
+      const strengthDays = document.getElementById('prefBioStrength')?.value || '4-5';
+      const extraSport = !!document.getElementById('prefBioExtraSport')?.checked;
+
+      if (sex !== 'male' && sex !== 'female') {
+        return { error: 'Selecciona tu sexo fisiológico (Hombre o Mujer).' };
+      }
+      if (!Number.isFinite(rawBy) || rawBy < 1930 || rawBy > curYr - 12) {
+        return { error: `Indica un año de nacimiento válido (1930–${curYr - 12}).` };
+      }
+      if (!Number.isFinite(rawH) || rawH < 120 || rawH > 235) {
+        return { error: 'Indica una altura válida en cm (120–235).' };
+      }
+      if (!Number.isFinite(rawW) || rawW < 35 || rawW > 250) {
+        return { error: 'Indica un peso válido en kg (35–250).' };
+      }
+
+      return {
+        data: {
+          sex,
+          birthYear: Math.round(rawBy),
+          heightCm: round1(rawH),
+          weightKg: round1(rawW),
+          activityLevel,
+          strengthDays,
+          extraSport,
+          onboardingStatus: 'completed'
+        }
+      };
+    }
+
+    window.saveBiometricsFromPreferencesModal = async function() {
+      const parsed = readPreferencesBiometricsForm();
+      if (parsed.error) {
+        showToast(parsed.error, 'error');
+        return;
+      }
+      const btn = document.getElementById('prefBioSaveBtn');
+      if (btn) {
+        btn.disabled = true;
+        btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i><span>Guardando...</span>';
+      }
+      try {
+        const ok = await persistProfileBiometricsCloud(parsed.data);
+        if (state.weights.length === 0 && parsed.data.weightKg > 0) {
+          const activeStage = getActiveRoadmapStage();
+          state.weights.push({
+            id: 'w_' + Date.now(),
+            date: getLocalISODate(),
+            weight: parsed.data.weightKg,
+            phase: activeStage?.phaseType || 'Volumen',
+            note: 'Peso inicial de perfil'
+          });
+          scheduleSave('config');
+        }
+        renderAll();
+        if (ok) {
+          showToast('Perfil biométrico guardado');
+          window.openAccountSettingsModal();
+        } else {
+          showToast('Guardado localmente. Revisa conexión con base de datos', 'error');
+        }
+      } finally {
+        if (btn) {
+          btn.disabled = false;
+          btn.innerHTML = '<i class="fa-solid fa-floppy-disk"></i><span>Guardar datos</span>';
+        }
+      }
+    };
+
+    window.launchWizardFromPreferences = async function() {
+      const sex = window._prefDraftSex || state.profileBiometrics?.sex || '';
+      const rawBy = Number(document.getElementById('prefBioBirthYear')?.value || 0);
+      const rawH = Number(document.getElementById('prefBioHeight')?.value || 0);
+      const rawW = Number(document.getElementById('prefBioWeight')?.value || 0);
+      const activityLevel = document.getElementById('prefBioActivity')?.value || state.profileBiometrics?.activityLevel || 'moderate';
+      const strengthDays = document.getElementById('prefBioStrength')?.value || state.profileBiometrics?.strengthDays || '4-5';
+      const extraSport = !!document.getElementById('prefBioExtraSport')?.checked;
+
+      const curYr = new Date().getFullYear();
+      const validAll = (sex === 'male' || sex === 'female')
+        && rawBy >= 1930 && rawBy <= curYr - 12
+        && rawH >= 120 && rawH <= 235
+        && rawW >= 35 && rawW <= 250;
+
+      if (validAll) {
+        await persistProfileBiometricsCloud({
+          sex,
+          birthYear: Math.round(rawBy),
+          heightCm: round1(rawH),
+          weightKg: round1(rawW),
+          activityLevel,
+          strengthDays,
+          extraSport
+        });
+        window.openRoadmapWizardModal({ isOnboarding: false, startStep: 3 });
+      } else {
+        window.openRoadmapWizardModal({ isOnboarding: false, startStep: 1 });
+      }
+    };
+
     window.openAccountSettingsModal = function() {
       const hasKey = !!getGroqApiKey();
       const modelName = getGroqVisionModel();
       const email = currentUser?.email || 'Sesión activa';
       const displayName = state.profileName || 'Usuario';
 
+      const bio = state.profileBiometrics || {};
+      const effWeight = getEffectiveUserWeightKg() ?? (bio.weightKg || '');
+      const bioReady = hasCompletedBiometrics();
+      window._prefDraftSex = bio.sex || '';
+
       window.openModal(
         '<i class="fa-solid fa-sliders text-geaYellow mr-1.5"></i> Preferencias',
         `
         <div class="space-y-3">
+          <!-- PERFIL BIOMÉTRICO -->
+          <div class="p-3 rounded-2xl bg-[#040B1A]/90 border border-white/10 space-y-2.5">
+            <div class="flex items-center justify-between gap-2">
+              <div class="flex items-center gap-2.5 min-w-0">
+                <div class="w-8 h-8 rounded-xl bg-geaYellow/15 border border-geaYellow/35 flex items-center justify-center text-geaYellow shrink-0">
+                  <i class="fa-solid fa-id-card-clip text-xs"></i>
+                </div>
+                <div class="min-w-0">
+                  <div class="flex items-center gap-1.5">
+                    <span class="text-xs font-extrabold text-white leading-tight">Perfil Biométrico</span>
+                    <span class="text-[9.5px] font-mono font-bold px-1.5 py-0.5 rounded ${bioReady ? 'bg-geaGreen/15 text-geaGreen border border-geaGreen/30' : 'bg-geaAmber/15 text-amber-300 border border-geaAmber/30'}">${bioReady ? 'Calibrado' : 'Incompleto'}</span>
+                  </div>
+                  <div class="text-[10.5px] text-slate-400 truncate mt-0.5">Base para autogenerar Hoja de Ruta y Fases</div>
+                </div>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-2 gap-1 p-1 rounded-xl bg-[#001842]/70 border border-white/10">
+              <button id="prefBioSexBtn_male" type="button" onclick="window.setPrefBioSex('male')" class="py-1.5 px-2 rounded-lg text-xs ${bio.sex === 'male' ? 'font-extrabold bg-geaYellow text-geaNavy shadow-sm' : 'font-semibold text-slate-300 hover:text-white hover:bg-white/[0.06]'} flex items-center justify-center gap-1.5 transition active:scale-95">
+                <i class="fa-solid fa-mars text-[11px]"></i>
+                <span>Hombre</span>
+              </button>
+              <button id="prefBioSexBtn_female" type="button" onclick="window.setPrefBioSex('female')" class="py-1.5 px-2 rounded-lg text-xs ${bio.sex === 'female' ? 'font-extrabold bg-geaYellow text-geaNavy shadow-sm' : 'font-semibold text-slate-300 hover:text-white hover:bg-white/[0.06]'} flex items-center justify-center gap-1.5 transition active:scale-95">
+                <i class="fa-solid fa-venus text-[11px]"></i>
+                <span>Mujer</span>
+              </button>
+            </div>
+
+            <div class="grid grid-cols-3 gap-2">
+              <div class="min-w-0">
+                <label for="prefBioBirthYear" class="text-[10.5px] text-slate-300 block mb-1 truncate">Año nac.</label>
+                <input id="prefBioBirthYear" type="number" inputmode="numeric" min="1930" max="2015" placeholder="1994" value="${bio.birthYear ?? ''}" class="w-full h-9 px-2.5 rounded-xl bg-[#040B1A] border border-white/15 font-mono text-xs text-white text-center focus:border-geaYellow focus:outline-none" />
+              </div>
+              <div class="min-w-0">
+                <label for="prefBioHeight" class="text-[10.5px] text-slate-300 block mb-1 truncate">Altura (cm)</label>
+                <input id="prefBioHeight" type="number" inputmode="decimal" step="0.5" min="120" max="235" placeholder="178" value="${bio.heightCm ?? ''}" class="w-full h-9 px-2.5 rounded-xl bg-[#040B1A] border border-white/15 font-mono text-xs text-white text-center focus:border-geaYellow focus:outline-none" />
+              </div>
+              <div class="min-w-0">
+                <label for="prefBioWeight" class="text-[10.5px] text-slate-300 block mb-1 truncate">Peso (kg)</label>
+                <input id="prefBioWeight" type="number" inputmode="decimal" step="0.1" min="35" max="250" placeholder="73.2" value="${effWeight}" class="w-full h-9 px-2.5 rounded-xl bg-[#040B1A] border border-geaYellow/40 font-mono text-xs font-bold text-geaYellow text-center focus:border-geaYellow focus:outline-none" />
+              </div>
+            </div>
+
+            <div class="grid grid-cols-2 gap-2">
+              <div class="min-w-0">
+                <label for="prefBioActivity" class="text-[10.5px] text-slate-300 block mb-1 truncate">Actividad diaria</label>
+                <select id="prefBioActivity" class="w-full h-9 px-2 rounded-xl bg-[#040B1A] border border-white/15 text-xs text-white focus:border-geaYellow focus:outline-none">
+                  <option value="sedentary" ${bio.activityLevel === 'sedentary' ? 'selected' : ''}>Sedentario (&lt;7k pasos)</option>
+                  <option value="moderate" ${(!bio.activityLevel || bio.activityLevel === 'moderate') ? 'selected' : ''}>Moderado (7k–11k)</option>
+                  <option value="active" ${bio.activityLevel === 'active' ? 'selected' : ''}>Activo (&gt;11k pasos)</option>
+                </select>
+              </div>
+              <div class="min-w-0">
+                <label for="prefBioStrength" class="text-[10.5px] text-slate-300 block mb-1 truncate">Fuerza / semana</label>
+                <select id="prefBioStrength" class="w-full h-9 px-2 rounded-xl bg-[#040B1A] border border-white/15 text-xs text-white focus:border-geaYellow focus:outline-none">
+                  <option value="2-3" ${bio.strengthDays === '2-3' ? 'selected' : ''}>2–3 días / sem</option>
+                  <option value="4-5" ${(!bio.strengthDays || bio.strengthDays === '4-5') ? 'selected' : ''}>4–5 días / sem</option>
+                  <option value="6" ${bio.strengthDays === '6' ? 'selected' : ''}>6 días / sem</option>
+                </select>
+              </div>
+            </div>
+
+            <label class="flex items-center gap-2 px-2.5 py-2 rounded-xl bg-[#001842]/55 border border-white/10 cursor-pointer">
+              <input id="prefBioExtraSport" type="checkbox" ${bio.extraSport ? 'checked' : ''} class="w-4 h-4 accent-yellow-400 shrink-0" />
+              <span class="text-[11px] text-slate-200 leading-snug">Deporte extra de alto gasto (pádel, running, fútbol...)</span>
+            </label>
+
+            <div class="grid grid-cols-2 gap-2 pt-0.5">
+              <button id="prefBioSaveBtn" type="button" onclick="window.saveBiometricsFromPreferencesModal()" class="py-2 px-3 rounded-xl bg-geaYellow text-geaNavy font-extrabold text-xs flex items-center justify-center gap-1.5 active:scale-95 transition">
+                <i class="fa-solid fa-floppy-disk text-[11px]"></i>
+                <span>Guardar datos</span>
+              </button>
+              <button type="button" onclick="window.launchWizardFromPreferences()" class="py-2 px-3 rounded-xl bg-white/10 hover:bg-white/15 border border-geaYellow/35 text-geaYellow font-extrabold text-xs flex items-center justify-center gap-1.5 active:scale-95 transition">
+                <i class="fa-solid fa-wand-magic-sparkles text-[11px]"></i>
+                <span>Autogenerar plan</span>
+              </button>
+            </div>
+          </div>
+
           <div class="p-3 rounded-2xl bg-[#040B1A]/90 border border-white/10 space-y-2.5">
             <div class="flex items-center gap-2.5 min-w-0">
               <div class="w-8 h-8 rounded-xl bg-geaYellow/15 border border-geaYellow/35 flex items-center justify-center text-geaYellow shrink-0">
@@ -13515,9 +13926,24 @@
 
       if (!sorted.length) {
         container.innerHTML = `
-          <div class="gea-card rounded-2xl p-4 text-center space-y-2">
-            <p class="text-xs text-slate-300 font-semibold">Sin etapas en tu Hoja de Ruta.</p>
-            <p class="text-[11px] text-slate-400">Pulsa «Nueva Etapa» para definir tus periodos de Volumen, Definición, Mini-cut o Mantenimiento.</p>
+          <div class="gea-card rounded-2xl p-5 text-center space-y-3">
+            <div class="w-11 h-11 rounded-2xl bg-geaYellow/15 border border-geaYellow/35 text-geaYellow flex items-center justify-center mx-auto">
+              <i class="fa-solid fa-wand-magic-sparkles text-base"></i>
+            </div>
+            <div class="space-y-1">
+              <p class="text-xs sm:text-sm text-white font-extrabold">Sin etapas en tu Hoja de Ruta</p>
+              <p class="text-[11px] text-slate-400 leading-relaxed">Autogenera tus próximos 12 meses y escalones diarios de macros en 30 segundos o crea una etapa manual.</p>
+            </div>
+            <div class="flex flex-wrap items-center justify-center gap-2 pt-0.5">
+              <button type="button" onclick="window.openRoadmapWizardModal({ isOnboarding: false })" class="px-4 py-2.5 rounded-xl bg-geaYellow text-geaNavy font-extrabold text-xs inline-flex items-center gap-1.5 active:scale-95 transition">
+                <i class="fa-solid fa-wand-magic-sparkles text-[10px]"></i>
+                <span>Autogenerar Hoja de Ruta (12m)</span>
+              </button>
+              <button type="button" onclick="window.openRoadmapEditorModal()" class="px-3.5 py-2.5 rounded-xl bg-white/10 hover:bg-white/15 border border-white/15 text-slate-200 font-bold text-xs inline-flex items-center gap-1.5 active:scale-95 transition">
+                <i class="fa-solid fa-plus text-[10px] text-geaYellow"></i>
+                <span>Manual</span>
+              </button>
+            </div>
           </div>
         `;
         return;
@@ -13752,6 +14178,1158 @@
           showToast('Etapa eliminada de la Hoja de Ruta');
         }
       );
+    };
+
+    // ---------------------------------------------------------
+    // 9B. MOTOR FISIOLÓGICO DETERMINISTA & ASISTENTE 12 MESES
+    // ---------------------------------------------------------
+
+    function isoAddDaysLocal(isoStr, deltaDays) {
+      const [y, m, d] = String(isoStr).slice(0, 10).split('-').map(Number);
+      const dt = new Date(y, m - 1, d + deltaDays);
+      return getLocalISODate(dt);
+    }
+
+    function isoAddMonthsLocal(isoStr, deltaMonths) {
+      const [y, m, d] = String(isoStr).slice(0, 10).split('-').map(Number);
+      const targetYear = y + Math.floor((m - 1 + deltaMonths) / 12);
+      const targetMonth = ((m - 1 + deltaMonths) % 12 + 12) % 12;
+      const maxDay = new Date(targetYear, targetMonth + 1, 0).getDate();
+      const dt = new Date(targetYear, targetMonth, Math.min(d, maxDay));
+      return getLocalISODate(dt);
+    }
+
+    function isoDaysBetween(startIso, endIso) {
+      const [y1, m1, d1] = String(startIso).slice(0, 10).split('-').map(Number);
+      const [y2, m2, d2] = String(endIso).slice(0, 10).split('-').map(Number);
+      const t1 = new Date(y1, m1 - 1, d1).getTime();
+      const t2 = new Date(y2, m2 - 1, d2).getTime();
+      return Math.round((t2 - t1) / 86400000);
+    }
+
+    function roundTo5(val) {
+      return Math.round((Number(val) || 0) / 5) * 5;
+    }
+
+    function computeSuggestedFirstTargetWeight(wiz) {
+      const w = Number(wiz.weightKg) || 73;
+      const sex = wiz.sex === 'female' ? 'female' : 'male';
+      const pace = wiz.pace || 'optimal';
+      if (wiz.goalType === 'muscle') {
+        let pct = pace === 'conservative' ? 0.008 : pace === 'ambitious' ? 0.0145 : 0.0115;
+        if (sex === 'female') pct *= 0.82;
+        const rate = Math.max(0.3, Math.min(1.4, w * pct));
+        return round1(w + rate * 6.5);
+      }
+      if (wiz.goalType === 'fat_loss') {
+        const dropPct = pace === 'conservative' ? 0.06 : pace === 'ambitious' ? 0.10 : 0.08;
+        return round1(Math.max(40, w * (1 - dropPct)));
+      }
+      return round1(w);
+    }
+
+    function buildPhysiologicalSeasonPlan(wiz) {
+      const refIso = getLocalISODate();
+      const [refY, refM] = refIso.split('-').map(Number);
+      const sex = wiz.sex === 'female' ? 'female' : 'male';
+      const weightKg = Math.max(35, Math.min(250, Number(wiz.weightKg) || 73));
+      const heightCm = Math.max(120, Math.min(235, Number(wiz.heightCm) || 175));
+      const birthYear = Math.max(1930, Math.min(refY - 12, Number(wiz.birthYear) || (refY - 30)));
+      const age = Math.max(16, Math.min(90, refY - birthYear));
+      const activity = ['sedentary', 'moderate', 'active'].includes(wiz.activityLevel) ? wiz.activityLevel : 'moderate';
+      const strengthDays = ['2-3', '4-5', '6'].includes(wiz.strengthDays) ? wiz.strengthDays : '4-5';
+      const extraSport = !!wiz.extraSport;
+      const extraSportLabel = String(wiz.extraSportName || 'Día de Deporte').trim() || 'Día de Deporte';
+      const goal = ['muscle', 'fat_loss', 'recomp'].includes(wiz.goalType) ? wiz.goalType : 'muscle';
+      const pace = ['conservative', 'optimal', 'ambitious'].includes(wiz.pace) ? wiz.pace : 'optimal';
+      const summerPeak = !!wiz.summerPeak;
+      const customTarget = Number(wiz.customTargetWeight);
+      const hasCustomTarget = Number.isFinite(customTarget) && customTarget >= 35 && customTarget <= 250;
+
+      // 1) Tasa Metabólica Basal (Mifflin-St Jeor) y gasto por tipo de día
+      const bmr = 10 * weightKg + 6.25 * heightCm - 5 * age + (sex === 'male' ? 5 : -161);
+      const neatMult = activity === 'sedentary' ? 1.29 : activity === 'active' ? 1.56 : 1.41;
+      const restMaint = bmr * neatMult;
+
+      const trainBurn = (sex === 'male' ? 285 : 225) + (strengthDays === '6' ? 35 : strengthDays === '4-5' ? 15 : 0);
+      const sportBurn = trainBurn + (sex === 'male' ? 200 : 165);
+      const trainDaysCount = strengthDays === '6' ? 6.0 : strengthDays === '4-5' ? 4.5 : 2.5;
+      const avgTdee = round0(restMaint + (trainBurn * trainDaysCount + (extraSport ? 185 : 0)) / 7);
+
+      // 2) Tasa mensual y ajuste calórico según objetivo inicial
+      let monthlyGain = 0;
+      let monthlyLoss = 0;
+      let deltaLoad = 0;
+      let deltaRest = 0;
+      let firstPhaseType = 'Volumen';
+
+      if (goal === 'muscle') {
+        let ratePct = pace === 'conservative' ? 0.008 : pace === 'ambitious' ? 0.0145 : 0.0115;
+        if (sex === 'female') ratePct *= 0.82;
+        monthlyGain = round1(Math.max(0.3, Math.min(1.4, weightKg * ratePct)));
+        deltaLoad = pace === 'conservative' ? 200 : pace === 'ambitious' ? 360 : 280;
+        deltaRest = pace === 'conservative' ? 40 : pace === 'ambitious' ? 140 : 80;
+        firstPhaseType = 'Volumen';
+      } else if (goal === 'fat_loss') {
+        const wkPct = pace === 'conservative' ? 0.0045 : pace === 'ambitious' ? 0.0085 : 0.0065;
+        monthlyLoss = round1(Math.max(1.0, Math.min(4.2, weightKg * wkPct * 4.345)));
+        const avgDailyDef = (monthlyLoss * 7700) / 30.44;
+        deltaLoad = -round0(Math.min(650, Math.max(280, avgDailyDef * 0.88)));
+        deltaRest = -round0(Math.min(750, Math.max(360, avgDailyDef * 1.12)));
+        firstPhaseType = 'Definición';
+      } else {
+        deltaLoad = pace === 'conservative' ? 80 : pace === 'ambitious' ? 160 : 120;
+        deltaRest = -deltaLoad;
+        firstPhaseType = 'Mantenimiento';
+      }
+
+      // 3) Escalones diarios de macros (4P + 4C + 9G exactos)
+      const refLeanAnchor = (heightCm - 100) * 1.12;
+      const effWeightForMacros = weightKg > (heightCm - 100) * 1.18 ? Math.min(weightKg, Math.max(55, refLeanAnchor)) : weightKg;
+      let protFactor = firstPhaseType === 'Definición' ? 2.28 : 2.22;
+      if (sex === 'female') protFactor -= 0.16;
+      const protG = roundTo5(Math.max(95, Math.min(230, effWeightForMacros * protFactor)));
+      const minFloorKcal = sex === 'female' ? 1320 : 1620;
+
+      const makeDayPhase = (code, name, rawTargetKcal, fatFactor, isRest) => {
+        const clampedTarget = Math.max(minFloorKcal, rawTargetKcal);
+        const minFat = sex === 'female' ? 42 : 48;
+        const fatG = roundTo5(Math.max(minFat, Math.min(95, effWeightForMacros * fatFactor)));
+        const remForCarbs = Math.max(85 * 4, clampedTarget - (protG * 4 + fatG * 9));
+        const carbG = roundTo5(remForCarbs / 4);
+        return {
+          code,
+          name,
+          p: protG,
+          c: carbG,
+          g: fatG,
+          kcal: protG * 4 + carbG * 4 + fatG * 9,
+          isRest: !!isRest,
+          isActive: true
+        };
+      };
+
+      const strengthPhaseName = extraSport ? 'Día de Fuerza' : 'Día de Entreno';
+      const rawFirstChar = (extraSportLabel.replace(/^Día\s+de\s+/i, '')[0] || 'P').toUpperCase();
+      const sportCode = rawFirstChar === 'F' || rawFirstChar === 'D' ? 'P' : rawFirstChar;
+
+      const generatedPhases = [];
+      if (firstPhaseType === 'Volumen') {
+        generatedPhases.push(makeDayPhase('F', strengthPhaseName, restMaint + trainBurn + deltaLoad, 0.82, false));
+        if (extraSport) {
+          generatedPhases.push(makeDayPhase(sportCode, extraSportLabel, restMaint + sportBurn + deltaLoad, 0.75, false));
+        }
+        generatedPhases.push(makeDayPhase('D', 'Descanso Activo', restMaint + deltaRest, 0.90, true));
+      } else if (firstPhaseType === 'Definición') {
+        generatedPhases.push(makeDayPhase('F', strengthPhaseName, restMaint + trainBurn + deltaLoad, 0.80, false));
+        if (extraSport) {
+          generatedPhases.push(makeDayPhase(sportCode, extraSportLabel, restMaint + sportBurn + deltaLoad * 0.85, 0.78, false));
+        }
+        generatedPhases.push(makeDayPhase('D', 'Descanso Activo', restMaint + deltaRest, 0.88, true));
+      } else {
+        generatedPhases.push(makeDayPhase('F', strengthPhaseName, restMaint + trainBurn + deltaLoad, 0.85, false));
+        if (extraSport) {
+          generatedPhases.push(makeDayPhase(sportCode, extraSportLabel, restMaint + sportBurn + deltaLoad, 0.80, false));
+        }
+        generatedPhases.push(makeDayPhase('D', 'Descanso Activo', restMaint + deltaRest, 0.94, true));
+      }
+
+      // 4) Periodización encadenada a 12 meses (sin solapes)
+      const horizonEndIso = isoAddDaysLocal(isoAddMonthsLocal(refIso, 12), -1);
+      const stages = [];
+
+      const pushStage = (phaseType, title, startIso, endIso, sW, tW, description) => {
+        const days = Math.max(1, isoDaysBetween(startIso, endIso));
+        const months = days / 30.44;
+        const rate = Math.abs(tW - sW) < 0.05 ? 0 : round1((tW - sW) / months);
+        stages.push({
+          id: 'rm_gen_' + (stages.length + 1) + '_' + Date.now(),
+          phaseType,
+          title,
+          startDate: startIso,
+          endDate: endIso,
+          startWeight: round1(sW),
+          targetWeight: round1(tW),
+          monthlyRate: rate,
+          description
+        });
+      };
+
+      if (goal === 'muscle') {
+        const julyYear = (refM < 4 || (refM === 4 && Number(refIso.slice(8, 10)) < 15)) ? refY : refY + 1;
+        const nextJuly10 = `${julyYear}-07-10`;
+        const cutStart = isoAddDaysLocal(nextJuly10, -70);
+        const daysToCut = isoDaysBetween(refIso, cutStart);
+
+        const s1End = (summerPeak && daysToCut >= 75 && daysToCut <= 295)
+          ? isoAddDaysLocal(cutStart, -1)
+          : isoAddDaysLocal(isoAddMonthsLocal(refIso, 8), -1);
+
+        const s1Months = Math.max(1, isoDaysBetween(refIso, s1End) / 30.44);
+        const s1TargetW = (hasCustomTarget && customTarget > weightKg)
+          ? round1(customTarget)
+          : round1(weightKg + monthlyGain * s1Months);
+
+        pushStage(
+          'Volumen',
+          'Fase 1 · Volumen Magro',
+          refIso,
+          s1End,
+          weightKg,
+          s1TargetW,
+          'Superávit calibrado priorizando progresión de cargas y control estricto del techo de grasas.'
+        );
+
+        const s2Start = isoAddDaysLocal(s1End, 1);
+        const rawS2End = isoAddDaysLocal(s2Start, 69);
+        const s2End = rawS2End < horizonEndIso ? rawS2End : horizonEndIso;
+        const s2Months = Math.max(0.8, isoDaysBetween(s2Start, s2End) / 30.44);
+        const cutMonthlyLoss = round1(Math.min(3.2, Math.max(1.5, s1TargetW * 0.006 * 4.345)));
+        const gainedKg = Math.max(1.6, s1TargetW - weightKg);
+        const cutDrop = Math.min(gainedKg * 0.72, cutMonthlyLoss * s2Months);
+        const s2TargetW = round1(s1TargetW - cutDrop);
+
+        pushStage(
+          isoDaysBetween(s2Start, s2End) >= 50 ? 'Definición' : 'Mini-cut',
+          summerPeak ? 'Fase 2 · Definición Pre-Verano' : 'Fase 2 · Mini-cut de Limpieza',
+          s2Start,
+          s2End,
+          s1TargetW,
+          s2TargetW,
+          'Recorte progresivo de grasa acumulada manteniendo proteína alta e intensidad de fuerza.'
+        );
+
+        const s3Start = isoAddDaysLocal(s2End, 1);
+        if (isoDaysBetween(s3Start, horizonEndIso) >= 22) {
+          pushStage(
+            'Mantenimiento',
+            'Fase 3 · Consolidación Magra',
+            s3Start,
+            horizonEndIso,
+            s2TargetW,
+            s2TargetW,
+            'Estabilización metabólica del nuevo tejido muscular ganado antes de la siguiente temporada.'
+          );
+        }
+      } else if (goal === 'fat_loss') {
+        const desiredTotalLoss = (hasCustomTarget && customTarget < weightKg)
+          ? (weightKg - customTarget)
+          : round1(weightKg * (pace === 'conservative' ? 0.06 : pace === 'ambitious' ? 0.10 : 0.08));
+        const clampedTotalLoss = Math.max(1.8, Math.min(weightKg * 0.22, desiredTotalLoss));
+
+        const maxBlock1Loss = Math.min(clampedTotalLoss, round1(weightKg * 0.095), round1(monthlyLoss * 3.1));
+        const b1Days = Math.max(35, Math.min(98, Math.round((maxBlock1Loss / monthlyLoss) * 30.44)));
+        const s1End = isoAddDaysLocal(refIso, b1Days);
+        const s1TargetW = round1(weightKg - maxBlock1Loss);
+
+        pushStage(
+          'Definición',
+          'Fase 1 · Definición Principal',
+          refIso,
+          s1End,
+          weightKg,
+          s1TargetW,
+          'Déficit calórico sostenible con alta ingesta proteica para blindar masa muscular.'
+        );
+
+        const remLoss = round1(clampedTotalLoss - maxBlock1Loss);
+        const s2Start = isoAddDaysLocal(s1End, 1);
+        const rawS2End = isoAddDaysLocal(s2Start, remLoss >= 1.4 ? 27 : 55);
+        const s2End = rawS2End < horizonEndIso ? rawS2End : horizonEndIso;
+
+        pushStage(
+          'Mantenimiento',
+          'Fase 2 · Mantenimiento / Diet Break',
+          s2Start,
+          s2End,
+          s1TargetW,
+          s1TargetW,
+          'Pausa normocalórica estratégica para restaurar glucógeno, entorno hormonal y adherencia.'
+        );
+
+        const s3Start = isoAddDaysLocal(s2End, 1);
+        if (isoDaysBetween(s3Start, horizonEndIso) >= 22) {
+          if (remLoss >= 1.4) {
+            const b3Rate = Math.max(1.0, monthlyLoss * 0.9);
+            const b3Days = Math.max(35, Math.min(98, Math.round((remLoss / b3Rate) * 30.44)));
+            const rawS3End = isoAddDaysLocal(s3Start, b3Days);
+            const s3End = rawS3End < horizonEndIso ? rawS3End : horizonEndIso;
+            const actualB3Months = Math.max(0.6, isoDaysBetween(s3Start, s3End) / 30.44);
+            const s3TargetW = round1(s1TargetW - Math.min(remLoss, b3Rate * actualB3Months));
+
+            pushStage(
+              'Definición',
+              'Fase 3 · Definición Tramo Final',
+              s3Start,
+              s3End,
+              s1TargetW,
+              s3TargetW,
+              'Segundo bloque de definición tras el reseteo metabólico hasta alcanzar el peso objetivo.'
+            );
+
+            const s4Start = isoAddDaysLocal(s3End, 1);
+            if (isoDaysBetween(s4Start, horizonEndIso) >= 22) {
+              pushStage(
+                'Mantenimiento',
+                'Fase 4 · Consolidación Final',
+                s4Start,
+                horizonEndIso,
+                s3TargetW,
+                s3TargetW,
+                'Mantenimiento activo para consolidar la nueva composición corporal sin efecto rebote.'
+              );
+            }
+          } else {
+            const remMonths = Math.max(1, isoDaysBetween(s3Start, horizonEndIso) / 30.44);
+            const leanRate = round1(Math.max(0.3, s1TargetW * (sex === 'female' ? 0.0068 : 0.0088)));
+            const s3TargetW = round1(s1TargetW + leanRate * remMonths);
+            pushStage(
+              'Volumen',
+              'Fase 3 · Volumen Magro Post-Definición',
+              s3Start,
+              horizonEndIso,
+              s1TargetW,
+              s3TargetW,
+              'Construcción muscular limpia aprovechando la sensibilidad insulínica post-definición.'
+            );
+          }
+        }
+      } else {
+        const julyYear = (refM < 5) ? refY : refY + 1;
+        const nextJuly10 = `${julyYear}-07-10`;
+        const miniCutStart = isoAddDaysLocal(nextJuly10, -49);
+        const daysToMiniCut = isoDaysBetween(refIso, miniCutStart);
+
+        if (summerPeak && daysToMiniCut >= 45 && daysToMiniCut <= 290) {
+          const s1End = isoAddDaysLocal(miniCutStart, -1);
+          pushStage(
+            'Mantenimiento',
+            'Fase 1 · Recomposición Corporal',
+            refIso,
+            s1End,
+            weightKg,
+            weightKg,
+            'Normocalórica con ciclado de hidratos entre días de carga y descanso para ganar fuerza.'
+          );
+
+          const s2End = nextJuly10 < horizonEndIso ? nextJuly10 : horizonEndIso;
+          const s2TargetW = round1(weightKg - Math.max(1.8, round1(weightKg * 0.035)));
+          pushStage(
+            'Mini-cut',
+            'Fase 2 · Afinado Pre-Verano',
+            miniCutStart,
+            s2End,
+            weightKg,
+            s2TargetW,
+            'Mini-cut táctico de 7 semanas para máxima definición estival sin comprometer masa magra.'
+          );
+
+          const s3Start = isoAddDaysLocal(s2End, 1);
+          if (isoDaysBetween(s3Start, horizonEndIso) >= 20) {
+            pushStage(
+              'Mantenimiento',
+              'Fase 3 · Mantenimiento y Rendimiento',
+              s3Start,
+              horizonEndIso,
+              s2TargetW,
+              s2TargetW,
+              'Consolidación del punto físico y progresión continua en cargas.'
+            );
+          }
+        } else {
+          const s1End = isoAddDaysLocal(isoAddMonthsLocal(refIso, 6), -1);
+          pushStage(
+            'Mantenimiento',
+            'Fase 1 · Recomposición y Fuerza',
+            refIso,
+            s1End,
+            weightKg,
+            weightKg,
+            'Normocalórica dinámica priorizando rendimiento y mejora progresiva del porcentaje graso.'
+          );
+          pushStage(
+            'Mantenimiento',
+            'Fase 2 · Consolidación Anual',
+            isoAddDaysLocal(s1End, 1),
+            horizonEndIso,
+            weightKg,
+            weightKg,
+            'Segundo semestre de mantenimiento activo adaptado al volumen de entrenamiento.'
+          );
+        }
+      }
+
+      return {
+        bmr: round0(bmr),
+        avgTdee,
+        phases: generatedPhases,
+        stages
+      };
+    }
+
+    window.maybeOpenInitialOnboardingModal = function() {
+      if (!currentUser || !cloudReady || window._onboardingCheckedThisSession) return;
+      const modalAlreadyOpen = !document.getElementById('modalOverlay')?.classList.contains('hidden');
+      if (modalAlreadyOpen) return;
+
+      const bio = state.profileBiometrics || {};
+      const alreadyHandled = bio.onboardingStatus === 'completed' || bio.onboardingStatus === 'dismissed';
+      const hasExistingRoadmap = Array.isArray(state.roadmap) && state.roadmap.length > 0;
+      const bioReady = hasCompletedBiometrics();
+
+      window._onboardingCheckedThisSession = true;
+      if (!bioReady && !hasExistingRoadmap && !alreadyHandled) {
+        window.openRoadmapWizardModal({ isOnboarding: true, startStep: 1 });
+      }
+    };
+
+    window.dismissOnboardingWizard = async function() {
+      window._roadmapWizardState = null;
+      window.closeModal();
+      await persistProfileBiometricsCloud({ onboardingStatus: 'dismissed' });
+      showToast('Configuración omitida. Disponible en Preferencias y Hoja de Ruta');
+    };
+
+    window.openRoadmapWizardModal = function(opts = {}) {
+      const isOnboarding = !!opts.isOnboarding;
+      const bio = state.profileBiometrics || {};
+      const effWeight = getEffectiveUserWeightKg() ?? (bio.weightKg || '');
+      const curMonth = new Date().getMonth() + 1;
+      const defaultSummer = curMonth >= 8 || curMonth <= 4;
+
+      const initialStep = (opts.startStep && opts.startStep >= 1 && opts.startStep <= 3) ? opts.startStep : 1;
+      const hasPastStages = (state.roadmap || []).some(s => s.endDate < getLocalISODate());
+
+      window._roadmapWizardState = {
+        isOnboarding,
+        step: initialStep,
+        sex: bio.sex || 'male',
+        birthYear: bio.birthYear || '',
+        heightCm: bio.heightCm || '',
+        weightKg: effWeight || '',
+        activityLevel: bio.activityLevel || 'moderate',
+        strengthDays: bio.strengthDays || '4-5',
+        extraSport: !!bio.extraSport,
+        extraSportName: bio.extraSportName || 'Día de Pádel',
+        goalType: 'muscle',
+        pace: 'optimal',
+        customTargetWeight: '',
+        summerPeak: defaultSummer,
+        applyDailyPhases: true,
+        replaceMode: hasPastStages ? 'keep_past' : 'replace_all',
+        generated: null
+      };
+
+      const title = isOnboarding
+        ? '<i class="fa-solid fa-wand-magic-sparkles text-geaYellow mr-1.5"></i> Configura tu Plan Anual'
+        : '<i class="fa-solid fa-wand-magic-sparkles text-geaYellow mr-1.5"></i> Autogenerar Hoja de Ruta';
+
+      window.openModal(title, '<div id="roadmapWizardRoot" class="space-y-3"></div>');
+      window.renderRoadmapWizardStep();
+    };
+
+    window.setWizardField = function(field, value, rerender = false) {
+      const st = window._roadmapWizardState;
+      if (!st) return;
+      st[field] = value;
+      if (field === 'goalType' && st.customTargetWeight !== '') {
+        st.customTargetWeight = '';
+      }
+      if (rerender) {
+        window.renderRoadmapWizardStep();
+      } else if (st.step === 3) {
+        const hintEl = document.getElementById('wizSuggestedWeightHint');
+        const inpEl = document.getElementById('wizCustomTargetInput');
+        if (hintEl || inpEl) {
+          const sug = computeSuggestedFirstTargetWeight(st);
+          if (hintEl) hintEl.textContent = `Sugerido: ~${sug} kg`;
+          if (inpEl) inpEl.placeholder = `Auto (~${sug} kg)`;
+        }
+      }
+    };
+
+    function captureCurrentWizardInputs() {
+      const st = window._roadmapWizardState;
+      if (!st) return;
+      if (st.step === 1) {
+        const byEl = document.getElementById('wizBirthYearInput');
+        const hEl = document.getElementById('wizHeightInput');
+        const wEl = document.getElementById('wizWeightInput');
+        if (byEl) st.birthYear = byEl.value.trim();
+        if (hEl) st.heightCm = hEl.value.trim();
+        if (wEl) st.weightKg = wEl.value.trim();
+      } else if (st.step === 2) {
+        const spNameEl = document.getElementById('wizExtraSportNameInput');
+        if (spNameEl) st.extraSportName = spNameEl.value.trim() || 'Día de Deporte';
+      } else if (st.step === 3) {
+        const ctEl = document.getElementById('wizCustomTargetInput');
+        const sumEl = document.getElementById('wizSummerPeakCheck');
+        if (ctEl) st.customTargetWeight = ctEl.value.trim();
+        if (sumEl) st.summerPeak = !!sumEl.checked;
+      }
+    }
+
+    window.goRoadmapWizardStep = function(nextStep) {
+      const st = window._roadmapWizardState;
+      if (!st) return;
+      captureCurrentWizardInputs();
+
+      const curYr = new Date().getFullYear();
+      if (nextStep > 1 && st.step === 1) {
+        const by = Number(st.birthYear);
+        const h = Number(st.heightCm);
+        const w = Number(st.weightKg);
+        if (st.sex !== 'male' && st.sex !== 'female') {
+          showToast('Selecciona tu sexo fisiológico', 'error');
+          return;
+        }
+        if (!Number.isFinite(by) || by < 1930 || by > curYr - 12) {
+          showToast(`Introduce un año de nacimiento válido (1930–${curYr - 12})`, 'error');
+          document.getElementById('wizBirthYearInput')?.focus();
+          return;
+        }
+        if (!Number.isFinite(h) || h < 120 || h > 235) {
+          showToast('Introduce tu altura en cm (120–235)', 'error');
+          document.getElementById('wizHeightInput')?.focus();
+          return;
+        }
+        if (!Number.isFinite(w) || w < 35 || w > 250) {
+          showToast('Introduce tu peso actual en kg (35–250)', 'error');
+          document.getElementById('wizWeightInput')?.focus();
+          return;
+        }
+      }
+
+      if (nextStep === 4) {
+        if (st.customTargetWeight !== '') {
+          const cw = Number(st.customTargetWeight);
+          if (!Number.isFinite(cw) || cw < 35 || cw > 250) {
+            showToast('El peso meta opcional debe estar entre 35 y 250 kg', 'error');
+            return;
+          }
+        }
+        st.generated = buildPhysiologicalSeasonPlan(st);
+      }
+
+      st.step = nextStep;
+      window.renderRoadmapWizardStep();
+      const bodyEl = document.getElementById('modalBody');
+      if (bodyEl) bodyEl.scrollTop = 0;
+    };
+
+    window.updateWizardDraftPhaseMacro = function(pIdx, field, rawVal) {
+      const gen = window._roadmapWizardState?.generated;
+      const ph = gen?.phases?.[pIdx];
+      if (!ph) return;
+      if (field === 'name') {
+        ph.name = String(rawVal || '').trim() || ph.name;
+        return;
+      }
+      const num = Math.max(0, round0(rawVal || 0));
+      if (field === 'p') ph.p = num;
+      if (field === 'c') ph.c = num;
+      if (field === 'g') ph.g = num;
+      ph.kcal = round0(ph.p * 4 + ph.c * 4 + ph.g * 9);
+      const kEl = document.getElementById(`wizPhaseKcal_${pIdx}`);
+      if (kEl) kEl.textContent = `${ph.kcal} kcal`;
+    };
+
+    window.updateWizardDraftStageField = function(sIdx, field, rawVal) {
+      const gen = window._roadmapWizardState?.generated;
+      const stg = gen?.stages?.[sIdx];
+      if (!stg) return;
+
+      if (field === 'title') {
+        stg.title = String(rawVal || '');
+      } else if (field === 'phaseType') {
+        stg.phaseType = WEIGHT_PHASES.includes(rawVal) ? rawVal : 'Volumen';
+      } else if (field === 'startDate') {
+        stg.startDate = rawVal;
+      } else if (field === 'endDate') {
+        stg.endDate = rawVal;
+      } else if (field === 'startWeight') {
+        const v = parseFloat(rawVal);
+        stg.startWeight = Number.isFinite(v) ? round1(v) : null;
+      } else if (field === 'targetWeight') {
+        const v = parseFloat(rawVal);
+        stg.targetWeight = Number.isFinite(v) ? round1(v) : null;
+      }
+
+      if (stg.startDate && stg.endDate && stg.startWeight !== null && stg.targetWeight !== null) {
+        const days = isoDaysBetween(stg.startDate, stg.endDate);
+        stg.monthlyRate = days > 0
+          ? (Math.abs(stg.targetWeight - stg.startWeight) < 0.05 ? 0 : round1(((stg.targetWeight - stg.startWeight) / days) * 30.44))
+          : 0;
+      }
+      const rateBadge = document.getElementById(`wizStageRateBadge_${sIdx}`);
+      if (rateBadge) {
+        const r = Number(stg.monthlyRate || 0);
+        rateBadge.textContent = `${r >= 0 ? '+' : ''}${r} kg/mes`;
+      }
+      document.getElementById('wizSummaryValidationErr')?.classList.add('hidden');
+    };
+
+    window.removeWizardDraftStage = function(sIdx) {
+      const gen = window._roadmapWizardState?.generated;
+      if (!gen || gen.stages.length <= 1) return;
+      gen.stages.splice(sIdx, 1);
+      window.renderRoadmapWizardStep();
+    };
+
+    window.addWizardDraftStage = function() {
+      const gen = window._roadmapWizardState?.generated;
+      if (!gen) return;
+      const last = gen.stages[gen.stages.length - 1];
+      const nextStart = last?.endDate ? isoAddDaysLocal(last.endDate, 1) : getLocalISODate();
+      const nextEnd = isoAddDaysLocal(isoAddMonthsLocal(nextStart, 2), -1);
+      const baseW = last?.targetWeight ?? (Number(window._roadmapWizardState?.weightKg) || 73);
+      gen.stages.push({
+        id: 'rm_gen_extra_' + Date.now(),
+        phaseType: 'Mantenimiento',
+        title: `Fase ${gen.stages.length + 1} · Nueva Etapa`,
+        startDate: nextStart,
+        endDate: nextEnd,
+        startWeight: baseW,
+        targetWeight: baseW,
+        monthlyRate: 0,
+        description: ''
+      });
+      window.renderRoadmapWizardStep();
+    };
+
+    window.renderRoadmapWizardStep = function() {
+      const root = document.getElementById('roadmapWizardRoot');
+      const st = window._roadmapWizardState;
+      if (!root || !st) return;
+
+      const stepLabels = ['1. Biometría', '2. Actividad', '3. Objetivo', '4. Resumen'];
+      const stepperHtml = `
+        <div class="grid grid-cols-4 gap-1 p-1 rounded-xl bg-[#040B1A] border border-white/10">
+          ${stepLabels.map((lbl, idx) => {
+            const sNum = idx + 1;
+            const active = st.step === sNum;
+            const done = st.step > sNum;
+            return `
+              <div class="py-1.5 px-1 rounded-lg text-center text-[10.5px] truncate transition ${
+                active
+                  ? 'bg-geaYellow text-geaNavy font-extrabold shadow-sm'
+                  : done
+                  ? 'text-geaGreen font-bold bg-geaGreen/10'
+                  : 'text-slate-400 font-semibold'
+              }">${lbl}</div>
+            `;
+          }).join('')}
+        </div>
+      `;
+
+      if (st.step === 1) {
+        root.innerHTML = `
+          ${stepperHtml}
+
+          <div class="p-3 rounded-2xl bg-geaYellow/10 border border-geaYellow/30 flex items-start gap-2.5">
+            <i class="fa-solid fa-circle-info text-geaYellow text-xs mt-0.5 shrink-0"></i>
+            <p class="text-[11.5px] text-slate-200 leading-relaxed">
+              Solicitamos estos datos para estimar tu metabolismo y <strong class="text-white">autogenerar tu Hoja de Ruta a 12 meses y tus fases diarias de macros</strong>. Puedes omitirlo si prefieres configurarlo por tu cuenta.
+            </p>
+          </div>
+
+          <div>
+            <label class="text-xs text-slate-300 block mb-1.5">Sexo fisiológico</label>
+            <div class="grid grid-cols-2 gap-2">
+              ${[
+                { key: 'male', label: 'Hombre', icon: 'fa-mars' },
+                { key: 'female', label: 'Mujer', icon: 'fa-venus' }
+              ].map(opt => `
+                <button type="button" onclick="window.setWizardField('sex', '${opt.key}', true)" class="py-2.5 px-3 rounded-xl border text-xs font-extrabold flex items-center justify-center gap-2 transition active:scale-95 ${
+                  st.sex === opt.key
+                    ? 'bg-geaYellow text-geaNavy border-geaYellow shadow-sm'
+                    : 'bg-[#040B1A] text-slate-200 border-white/15 hover:border-geaYellow/45'
+                }">
+                  <i class="fa-solid ${opt.icon}"></i>
+                  <span>${opt.label}</span>
+                </button>
+              `).join('')}
+            </div>
+          </div>
+
+          <div class="grid grid-cols-3 gap-2.5">
+            <div class="min-w-0">
+              <label for="wizBirthYearInput" class="text-xs text-slate-300 block mb-1 truncate">Año nac.</label>
+              <input id="wizBirthYearInput" type="number" inputmode="numeric" min="1930" max="2015" placeholder="1994" value="${escapeHtml(String(st.birthYear))}" class="w-full h-10 px-2.5 rounded-xl bg-[#040B1A] border border-white/15 font-mono text-xs text-white text-center focus:border-geaYellow focus:outline-none" />
+            </div>
+            <div class="min-w-0">
+              <label for="wizHeightInput" class="text-xs text-slate-300 block mb-1 truncate">Altura (cm)</label>
+              <input id="wizHeightInput" type="number" inputmode="decimal" step="0.5" min="120" max="235" placeholder="178" value="${escapeHtml(String(st.heightCm))}" class="w-full h-10 px-2.5 rounded-xl bg-[#040B1A] border border-white/15 font-mono text-xs text-white text-center focus:border-geaYellow focus:outline-none" />
+            </div>
+            <div class="min-w-0">
+              <label for="wizWeightInput" class="text-xs text-slate-300 block mb-1 truncate">Peso (kg)</label>
+              <input id="wizWeightInput" type="number" inputmode="decimal" step="0.1" min="35" max="250" placeholder="73.2" value="${escapeHtml(String(st.weightKg))}" class="w-full h-10 px-2.5 rounded-xl bg-[#040B1A] border border-geaYellow/45 font-mono text-xs font-bold text-geaYellow text-center focus:border-geaYellow focus:outline-none" />
+            </div>
+          </div>
+
+          <div class="space-y-2 pt-1">
+            <button type="button" onclick="window.goRoadmapWizardStep(2)" class="w-full py-3 rounded-xl bg-geaYellow text-geaNavy font-extrabold text-xs sm:text-sm flex items-center justify-center gap-2 active:scale-[0.99] transition">
+              <span>Siguiente: Actividad</span>
+              <i class="fa-solid fa-arrow-right text-xs"></i>
+            </button>
+            ${st.isOnboarding ? `
+              <button type="button" onclick="window.dismissOnboardingWizard()" class="w-full py-2.5 rounded-xl bg-white/[0.06] hover:bg-white/12 border border-white/10 text-slate-300 font-bold text-xs flex items-center justify-center gap-1.5 active:scale-[0.99] transition">
+                <span>Ahora no · Configurar por mi cuenta</span>
+              </button>
+            ` : `
+              <button type="button" onclick="window.closeModal()" class="w-full py-2 rounded-xl text-slate-400 hover:text-white font-semibold text-xs">
+                Cancelar
+              </button>
+            `}
+          </div>
+        `;
+        return;
+      }
+
+      if (st.step === 2) {
+        root.innerHTML = `
+          ${stepperHtml}
+
+          <div>
+            <label class="text-xs font-bold text-slate-200 block mb-1.5">Actividad diaria fuera del entreno</label>
+            <div class="grid gap-2">
+              ${[
+                { key: 'sedentary', title: 'Sedentario / Oficina', desc: 'Trabajo sentado o menos de 7.000 pasos diarios' },
+                { key: 'moderate', title: 'Moderado / Activo', desc: 'Movimiento diario mixto (7.000 – 11.000 pasos)' },
+                { key: 'active', title: 'Muy activo / Físico', desc: 'Trabajo de pie en movimiento o más de 11.000 pasos' }
+              ].map(opt => {
+                const active = st.activityLevel === opt.key;
+                return `
+                  <button type="button" onclick="window.setWizardField('activityLevel', '${opt.key}', true)" class="p-2.5 rounded-xl text-left border transition active:scale-[0.99] ${
+                    active ? 'bg-geaYellow/15 border-geaYellow' : 'bg-[#040B1A] border-white/10 hover:border-white/25'
+                  }">
+                    <div class="flex items-center justify-between">
+                      <span class="text-xs font-extrabold ${active ? 'text-geaYellow' : 'text-white'}">${opt.title}</span>
+                      ${active ? '<i class="fa-solid fa-circle-check text-geaYellow text-xs"></i>' : ''}
+                    </div>
+                    <div class="text-[11px] text-slate-400 mt-0.5">${opt.desc}</div>
+                  </button>
+                `;
+              }).join('')}
+            </div>
+          </div>
+
+          <div>
+            <label class="text-xs font-bold text-slate-200 block mb-1.5">Días de entrenamiento de fuerza / semana</label>
+            <div class="grid grid-cols-3 gap-2">
+              ${[
+                { key: '2-3', label: '2–3 días' },
+                { key: '4-5', label: '4–5 días' },
+                { key: '6', label: '6 días' }
+              ].map(opt => `
+                <button type="button" onclick="window.setWizardField('strengthDays', '${opt.key}', true)" class="py-2 rounded-xl border text-xs font-extrabold transition active:scale-95 ${
+                  st.strengthDays === opt.key
+                    ? 'bg-geaYellow text-geaNavy border-geaYellow'
+                    : 'bg-[#040B1A] text-slate-300 border-white/15'
+                }">${opt.label}</button>
+              `).join('')}
+            </div>
+          </div>
+
+          <div class="p-3 rounded-2xl bg-[#040B1A]/90 border border-white/10 space-y-2">
+            <div class="flex items-center justify-between gap-2">
+              <div class="min-w-0">
+                <div class="text-xs font-bold text-white">¿Deporte extra de alto gasto?</div>
+                <div class="text-[10.5px] text-slate-400">Pádel, fútbol, running... crea una 3.ª fase de recarga</div>
+              </div>
+              <div class="grid grid-cols-2 gap-1 p-0.5 rounded-lg bg-[#001842] border border-white/10 shrink-0">
+                <button type="button" onclick="window.setWizardField('extraSport', false, true)" class="px-2.5 py-1 rounded-md text-[11px] font-bold ${!st.extraSport ? 'bg-geaYellow text-geaNavy' : 'text-slate-300'}">No</button>
+                <button type="button" onclick="window.setWizardField('extraSport', true, true)" class="px-2.5 py-1 rounded-md text-[11px] font-bold ${st.extraSport ? 'bg-geaYellow text-geaNavy' : 'text-slate-300'}">Sí</button>
+              </div>
+            </div>
+            ${st.extraSport ? `
+              <div class="pt-1">
+                <label for="wizExtraSportNameInput" class="text-[10.5px] text-slate-300 block mb-1">Nombre de esa fase diaria</label>
+                <input id="wizExtraSportNameInput" type="text" value="${escapeHtml(st.extraSportName)}" placeholder="Ej. Día de Pádel" class="w-full h-9 px-3 rounded-xl bg-[#001842] border border-geaYellow/35 text-xs text-white focus:border-geaYellow focus:outline-none" />
+              </div>
+            ` : ''}
+          </div>
+
+          <div class="grid grid-cols-[auto_1fr] gap-2 pt-1">
+            <button type="button" onclick="window.goRoadmapWizardStep(1)" class="px-4 py-3 rounded-xl bg-white/10 hover:bg-white/15 text-slate-200 font-bold text-xs flex items-center gap-1.5 active:scale-95">
+              <i class="fa-solid fa-arrow-left text-[10px]"></i>
+              <span>Atrás</span>
+            </button>
+            <button type="button" onclick="window.goRoadmapWizardStep(3)" class="py-3 rounded-xl bg-geaYellow text-geaNavy font-extrabold text-xs sm:text-sm flex items-center justify-center gap-2 active:scale-[0.99]">
+              <span>Siguiente: Objetivo</span>
+              <i class="fa-solid fa-arrow-right text-xs"></i>
+            </button>
+          </div>
+        `;
+        return;
+      }
+
+      if (st.step === 3) {
+        const sugWeight = computeSuggestedFirstTargetWeight(st);
+        root.innerHTML = `
+          ${stepperHtml}
+
+          <div>
+            <label class="text-xs font-bold text-slate-200 block mb-1.5">¿Cuál es tu prioridad principal ahora?</label>
+            <div class="grid gap-2">
+              ${[
+                { key: 'muscle', icon: 'fa-dumbbell', title: 'Ganar masa muscular', desc: 'Volumen magro controlado seguido de recorte para limpiar grasa.' },
+                { key: 'fat_loss', icon: 'fa-fire-flame-simple', title: 'Perder grasa corporal', desc: 'Definición por bloques con pausa metabólica preservando músculo.' },
+                { key: 'recomp', icon: 'fa-scale-balanced', title: 'Mantener peso / Recomposición', desc: 'Ciclado calórico para subir marcas y mejorar composición en tu peso.' }
+              ].map(opt => {
+                const active = st.goalType === opt.key;
+                return `
+                  <button type="button" onclick="window.setWizardField('goalType', '${opt.key}', true)" class="p-3 rounded-2xl text-left border flex items-start gap-3 transition active:scale-[0.99] ${
+                    active ? 'bg-geaYellow/15 border-geaYellow' : 'bg-[#040B1A] border-white/10 hover:border-white/25'
+                  }">
+                    <span class="w-8 h-8 rounded-xl ${active ? 'bg-geaYellow text-geaNavy' : 'bg-white/10 text-geaYellow'} flex items-center justify-center shrink-0 mt-0.5">
+                      <i class="fa-solid ${opt.icon} text-xs"></i>
+                    </span>
+                    <div class="min-w-0 flex-1">
+                      <div class="flex items-center justify-between gap-2">
+                        <span class="text-xs font-extrabold ${active ? 'text-geaYellow' : 'text-white'}">${opt.title}</span>
+                        ${active ? '<i class="fa-solid fa-circle-check text-geaYellow text-xs"></i>' : ''}
+                      </div>
+                      <p class="text-[11px] text-slate-400 mt-0.5 leading-snug">${opt.desc}</p>
+                    </div>
+                  </button>
+                `;
+              }).join('')}
+            </div>
+          </div>
+
+          <div>
+            <label class="text-xs font-bold text-slate-200 block mb-1.5">Ritmo de progresión</label>
+            <div class="grid grid-cols-3 gap-1.5">
+              ${[
+                { key: 'conservative', title: 'Conservador', sub: 'Más suave' },
+                { key: 'optimal', title: 'Óptimo', sub: 'Recomendado' },
+                { key: 'ambitious', title: 'Intenso', sub: 'Exigente' }
+              ].map(opt => {
+                const active = st.pace === opt.key;
+                return `
+                  <button type="button" onclick="window.setWizardField('pace', '${opt.key}', true)" class="py-2 px-2 rounded-xl border text-center transition active:scale-95 ${
+                    active ? 'bg-geaYellow text-geaNavy border-geaYellow shadow-sm' : 'bg-[#040B1A] text-slate-300 border-white/15'
+                  }">
+                    <div class="text-xs font-extrabold">${opt.title}</div>
+                    <div class="text-[10px] ${active ? 'text-geaNavy/80 font-bold' : 'text-slate-400'}">${opt.sub}</div>
+                  </button>
+                `;
+              }).join('')}
+            </div>
+          </div>
+
+          ${st.goalType !== 'recomp' ? `
+            <div class="p-3 rounded-2xl bg-[#040B1A]/90 border border-white/10 space-y-1.5">
+              <div class="flex items-center justify-between gap-2">
+                <label for="wizCustomTargetInput" class="text-xs font-bold text-white">Peso meta 1.ª etapa (opcional)</label>
+                <span id="wizSuggestedWeightHint" class="text-[10.5px] font-mono text-geaYellow">Sugerido: ~${sugWeight} kg</span>
+              </div>
+              <input id="wizCustomTargetInput" type="number" inputmode="decimal" step="0.1" min="35" max="250" value="${escapeHtml(String(st.customTargetWeight))}" placeholder="Auto (~${sugWeight} kg)" oninput="window.setWizardField('customTargetWeight', this.value, false)" class="w-full h-9 px-3 rounded-xl bg-[#001842] border border-white/15 font-mono text-xs text-white focus:border-geaYellow focus:outline-none" />
+            </div>
+          ` : ''}
+
+          ${st.goalType !== 'fat_loss' ? `
+            <label class="flex items-center gap-2.5 p-2.5 rounded-xl bg-[#040B1A]/90 border border-white/10 cursor-pointer">
+              <input id="wizSummerPeakCheck" type="checkbox" ${st.summerPeak ? 'checked' : ''} onchange="window.setWizardField('summerPeak', this.checked, false)" class="w-4 h-4 accent-yellow-400 shrink-0" />
+              <span class="text-xs text-slate-200 leading-snug">Ajustar calendario para llegar definido a verano (julio)</span>
+            </label>
+          ` : ''}
+
+          <div class="grid grid-cols-[auto_1fr] gap-2 pt-1">
+            <button type="button" onclick="window.goRoadmapWizardStep(2)" class="px-4 py-3 rounded-xl bg-white/10 hover:bg-white/15 text-slate-200 font-bold text-xs flex items-center gap-1.5 active:scale-95">
+              <i class="fa-solid fa-arrow-left text-[10px]"></i>
+              <span>Atrás</span>
+            </button>
+            <button type="button" onclick="window.goRoadmapWizardStep(4)" class="py-3 rounded-xl bg-geaYellow text-geaNavy font-extrabold text-xs sm:text-sm flex items-center justify-center gap-2 active:scale-[0.99]">
+              <i class="fa-solid fa-wand-magic-sparkles text-xs"></i>
+              <span>Generar Resumen 12m</span>
+            </button>
+          </div>
+        `;
+        return;
+      }
+
+      // STEP 4: RESUMEN EDITABLE Y CONFIRMACIÓN
+      const gen = st.generated || buildPhysiologicalSeasonPlan(st);
+      st.generated = gen;
+      const hasExistingRoadmap = Array.isArray(state.roadmap) && state.roadmap.length > 0;
+      const hasExistingPhases = Array.isArray(state.phases) && state.phases.length > 0;
+
+      root.innerHTML = `
+        ${stepperHtml}
+
+        <!-- Resumen Metabólico -->
+        <div class="p-3 rounded-2xl bg-[#040B1A] border border-geaYellow/35 flex items-center justify-between gap-2">
+          <div class="min-w-0">
+            <div class="text-[10.5px] uppercase tracking-wider font-extrabold text-geaYellow">Estimación Metabólica</div>
+            <div class="text-xs font-mono text-white mt-0.5">
+              Basal: <strong>${gen.bmr} kcal</strong> · Mantenimiento: <strong class="text-geaYellow">${gen.avgTdee} kcal/día</strong>
+            </div>
+          </div>
+          <button type="button" onclick="window.goRoadmapWizardStep(3)" class="px-2.5 py-1.5 rounded-lg bg-white/10 hover:bg-white/15 text-[11px] font-bold text-slate-200 shrink-0 active:scale-95">
+            <i class="fa-solid fa-sliders text-[10px] text-geaYellow mr-1"></i>Ajustar
+          </button>
+        </div>
+
+        <!-- BLOQUE 1: ESCALONES DIARIOS DE MACROS -->
+        <div class="p-3 rounded-2xl bg-[#040B1A]/90 border border-white/10 space-y-2.5">
+          <label class="flex items-start justify-between gap-2.5 cursor-pointer">
+            <div class="min-w-0">
+              <div class="text-xs font-extrabold text-white flex items-center gap-1.5">
+                <i class="fa-solid fa-bullseye text-geaYellow text-[11px]"></i>
+                <span>Configurar Fases diarias de macros</span>
+              </div>
+              <div class="text-[10.5px] text-slate-400 mt-0.5 leading-snug">
+                ${hasExistingPhases ? 'Sustituirá tus escalones actuales en la pestaña Hoy (puedes retocar gramos aquí).' : 'Creará tus escalones de carga y descanso listos para usar en Hoy.'}
+              </div>
+            </div>
+            <input type="checkbox" ${st.applyDailyPhases ? 'checked' : ''} onchange="window.setWizardField('applyDailyPhases', this.checked, true)" class="w-4 h-4 accent-yellow-400 mt-0.5 shrink-0" />
+          </label>
+
+          ${st.applyDailyPhases ? `
+            <div class="space-y-2 pt-1 border-t border-white/[0.07]">
+              ${gen.phases.map((ph, pIdx) => `
+                <div class="p-2.5 rounded-xl bg-[#001842]/70 border border-white/10 space-y-1.5">
+                  <div class="flex items-center justify-between gap-2">
+                    <input type="text" value="${escapeHtml(ph.name)}" oninput="window.updateWizardDraftPhaseMacro(${pIdx}, 'name', this.value)" class="bg-transparent text-xs font-extrabold text-white focus:outline-none border-b border-transparent focus:border-geaYellow min-w-0 flex-1" />
+                    <span id="wizPhaseKcal_${pIdx}" class="text-xs font-mono font-extrabold text-geaYellow shrink-0">${ph.kcal} kcal</span>
+                  </div>
+                  <div class="grid grid-cols-3 gap-1.5 text-[10.5px] font-mono">
+                    <label class="px-2 py-1 rounded-lg bg-[#040B1A] border border-white/10 flex items-center justify-between gap-1">
+                      <span class="text-slate-400">P</span>
+                      <input type="number" min="40" max="350" value="${ph.p}" oninput="window.updateWizardDraftPhaseMacro(${pIdx}, 'p', this.value)" class="w-11 bg-transparent text-right font-bold text-white focus:outline-none" />
+                      <span class="text-slate-500">g</span>
+                    </label>
+                    <label class="px-2 py-1 rounded-lg bg-[#040B1A] border border-white/10 flex items-center justify-between gap-1">
+                      <span class="text-slate-400">C</span>
+                      <input type="number" min="30" max="800" value="${ph.c}" oninput="window.updateWizardDraftPhaseMacro(${pIdx}, 'c', this.value)" class="w-11 bg-transparent text-right font-bold text-white focus:outline-none" />
+                      <span class="text-slate-500">g</span>
+                    </label>
+                    <label class="px-2 py-1 rounded-lg bg-[#040B1A] border border-white/10 flex items-center justify-between gap-1">
+                      <span class="text-slate-400">G</span>
+                      <input type="number" min="25" max="180" value="${ph.g}" oninput="window.updateWizardDraftPhaseMacro(${pIdx}, 'g', this.value)" class="w-11 bg-transparent text-right font-bold text-white focus:outline-none" />
+                      <span class="text-slate-500">g</span>
+                    </label>
+                  </div>
+                </div>
+              `).join('')}
+            </div>
+          ` : ''}
+        </div>
+
+        <!-- BLOQUE 2: HOJA DE RUTA A 12 MESES -->
+        <div class="p-3 rounded-2xl bg-[#040B1A]/90 border border-white/10 space-y-2.5">
+          <div class="flex items-center justify-between gap-2">
+            <div>
+              <div class="text-xs font-extrabold text-white flex items-center gap-1.5">
+                <i class="fa-solid fa-flag-checkered text-geaYellow text-[11px]"></i>
+                <span>Hoja de Ruta (12 meses)</span>
+              </div>
+              <div class="text-[10.5px] text-slate-400 mt-0.5">Revisa o edita fechas y pesos antes de confirmar</div>
+            </div>
+          </div>
+
+          ${hasExistingRoadmap ? `
+            <div class="grid grid-cols-2 gap-1 p-1 rounded-xl bg-[#001842]/80 border border-white/10 text-[10.5px]">
+              <button type="button" onclick="window.setWizardField('replaceMode', 'keep_past', true)" class="py-1.5 px-2 rounded-lg font-bold transition ${st.replaceMode === 'keep_past' ? 'bg-geaYellow text-geaNavy' : 'text-slate-300'}">Conservar pasadas</button>
+              <button type="button" onclick="window.setWizardField('replaceMode', 'replace_all', true)" class="py-1.5 px-2 rounded-lg font-bold transition ${st.replaceMode === 'replace_all' ? 'bg-geaYellow text-geaNavy' : 'text-slate-300'}">Reemplazar todas</button>
+            </div>
+          ` : ''}
+
+          <div class="space-y-2">
+            ${gen.stages.map((stg, sIdx) => {
+              const borderSt = getRoadmapBorderStyle(stg.phaseType);
+              const r = Number(stg.monthlyRate || 0);
+              return `
+                <div class="p-2.5 rounded-xl bg-[#001842]/70 border border-white/10 border-l-4 ${borderSt.border} space-y-2">
+                  <div class="flex items-center gap-1.5">
+                    <input type="text" value="${escapeHtml(stg.title)}" oninput="window.updateWizardDraftStageField(${sIdx}, 'title', this.value)" class="flex-1 min-w-0 h-8 px-2 rounded-lg bg-[#040B1A] border border-white/10 text-xs font-bold text-white focus:border-geaYellow focus:outline-none" />
+                    <select onchange="window.updateWizardDraftStageField(${sIdx}, 'phaseType', this.value)" class="h-8 px-2 rounded-lg bg-[#040B1A] border border-white/15 text-[11px] font-semibold text-white focus:border-geaYellow focus:outline-none">
+                      ${WEIGHT_PHASES.map(wp => `<option value="${wp}" ${stg.phaseType === wp ? 'selected' : ''}>${wp}</option>`).join('')}
+                    </select>
+                    ${gen.stages.length > 1 ? `
+                      <button type="button" onclick="window.removeWizardDraftStage(${sIdx})" title="Quitar etapa" class="w-8 h-8 rounded-lg bg-geaRed/15 hover:bg-geaRed/25 text-geaRed flex items-center justify-center shrink-0 active:scale-90">
+                        <i class="fa-solid fa-trash-can text-[10px]"></i>
+                      </button>
+                    ` : ''}
+                  </div>
+
+                  <div class="grid grid-cols-2 gap-1.5">
+                    <div class="min-w-0 overflow-hidden">
+                      <span class="text-[9.5px] text-slate-400 block mb-0.5">Inicio</span>
+                      <input type="date" value="${stg.startDate}" oninput="window.updateWizardDraftStageField(${sIdx}, 'startDate', this.value)" class="gea-date-input !h-8 px-1.5 rounded-lg bg-[#040B1A] border border-white/10 text-[11px] font-mono text-white focus:border-geaYellow focus:outline-none" />
+                    </div>
+                    <div class="min-w-0 overflow-hidden">
+                      <span class="text-[9.5px] text-slate-400 block mb-0.5">Fin</span>
+                      <input type="date" value="${stg.endDate}" oninput="window.updateWizardDraftStageField(${sIdx}, 'endDate', this.value)" class="gea-date-input !h-8 px-1.5 rounded-lg bg-[#040B1A] border border-white/10 text-[11px] font-mono text-white focus:border-geaYellow focus:outline-none" />
+                    </div>
+                  </div>
+
+                  <div class="grid grid-cols-3 gap-1.5 items-end">
+                    <div>
+                      <span class="text-[9.5px] text-slate-400 block mb-0.5">Inicio (kg)</span>
+                      <input type="number" step="0.1" value="${stg.startWeight ?? ''}" oninput="window.updateWizardDraftStageField(${sIdx}, 'startWeight', this.value)" class="w-full h-8 px-2 rounded-lg bg-[#040B1A] border border-white/10 font-mono text-xs text-white text-center focus:border-geaYellow focus:outline-none" />
+                    </div>
+                    <div>
+                      <span class="text-[9.5px] text-slate-400 block mb-0.5">Meta (kg)</span>
+                      <input type="number" step="0.1" value="${stg.targetWeight ?? ''}" oninput="window.updateWizardDraftStageField(${sIdx}, 'targetWeight', this.value)" class="w-full h-8 px-2 rounded-lg bg-[#040B1A] border border-geaYellow/40 font-mono text-xs font-bold text-geaYellow text-center focus:border-geaYellow focus:outline-none" />
+                    </div>
+                    <div id="wizStageRateBadge_${sIdx}" class="h-8 px-2 rounded-lg bg-white/[0.04] border border-white/[0.07] font-mono text-[11px] font-bold text-slate-200 flex items-center justify-center whitespace-nowrap">
+                      ${r >= 0 ? '+' : ''}${r} kg/mes
+                    </div>
+                  </div>
+                </div>
+              `;
+            }).join('')}
+          </div>
+
+          <button type="button" onclick="window.addWizardDraftStage()" class="w-full py-2 rounded-xl bg-white/[0.05] hover:bg-white/10 border border-dashed border-geaYellow/40 text-[11px] font-extrabold text-geaYellow flex items-center justify-center gap-1.5 active:scale-[0.99]">
+            <i class="fa-solid fa-plus text-[10px]"></i>
+            <span>Añadir etapa adicional</span>
+          </button>
+        </div>
+
+        <div id="wizSummaryValidationErr" class="hidden p-2.5 rounded-xl bg-geaRed/15 border border-geaRed/40 text-xs text-red-200 leading-relaxed"></div>
+
+        <button id="wizConfirmSubmitBtn" type="button" onclick="window.confirmGeneratedRoadmapAndPhases()" class="w-full py-3 rounded-xl bg-geaYellow text-geaNavy font-extrabold text-xs sm:text-sm flex items-center justify-center gap-2 shadow-md shadow-geaYellow/15 active:scale-[0.99] transition">
+          <i class="fa-solid fa-circle-check"></i>
+          <span>Confirmar Hoja de Ruta${st.applyDailyPhases ? ' y Fases' : ''}</span>
+        </button>
+      `;
+    };
+
+    window.confirmGeneratedRoadmapAndPhases = async function() {
+      const st = window._roadmapWizardState;
+      const gen = st?.generated;
+      if (!st || !gen) return;
+
+      const errEl = document.getElementById('wizSummaryValidationErr');
+      const showErr = (msg) => {
+        if (!errEl) {
+          showToast(msg, 'error');
+          return;
+        }
+        errEl.textContent = msg;
+        errEl.classList.remove('hidden');
+      };
+
+      const stages = [...(gen.stages || [])].map((s, idx) => ({
+        id: s.id || ('rm_' + Date.now() + '_' + idx),
+        phaseType: normalizeWeightPhase(s.phaseType || 'Volumen'),
+        title: String(s.title || '').trim() || `Etapa ${idx + 1}`,
+        startDate: s.startDate || '',
+        endDate: s.endDate || '',
+        startWeight: s.startWeight !== null && s.startWeight !== undefined && !Number.isNaN(Number(s.startWeight)) ? round1(s.startWeight) : null,
+        targetWeight: s.targetWeight !== null && s.targetWeight !== undefined && !Number.isNaN(Number(s.targetWeight)) ? round1(s.targetWeight) : null,
+        monthlyRate: s.monthlyRate !== null && s.monthlyRate !== undefined && !Number.isNaN(Number(s.monthlyRate)) ? round1(s.monthlyRate) : 0,
+        description: String(s.description || '').trim()
+      }));
+
+      if (!stages.length) {
+        showErr('Añade al menos una etapa en la Hoja de Ruta.');
+        return;
+      }
+
+      for (const s of stages) {
+        if (!s.startDate || !s.endDate) {
+          showErr(`Indica fecha de inicio y fin en «${s.title}».`);
+          return;
+        }
+        if (s.endDate < s.startDate) {
+          showErr(`La fecha de fin no puede ser anterior al inicio en «${s.title}».`);
+          return;
+        }
+      }
+
+      const sortedNew = [...stages].sort((a, b) => a.startDate.localeCompare(b.startDate));
+      for (let i = 0; i < sortedNew.length - 1; i++) {
+        if (sortedNew[i].endDate >= sortedNew[i + 1].startDate) {
+          showErr(`Las etapas «${sortedNew[i].title}» y «${sortedNew[i + 1].title}» se solapan en fechas. Ajusta el fin o inicio.`);
+          return;
+        }
+      }
+
+      const btn = document.getElementById('wizConfirmSubmitBtn');
+      if (btn) {
+        btn.disabled = true;
+        btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i><span>Guardando plan...</span>';
+      }
+
+      try {
+        await persistProfileBiometricsCloud({
+          sex: st.sex,
+          birthYear: Number(st.birthYear),
+          heightCm: round1(st.heightCm),
+          weightKg: round1(st.weightKg),
+          activityLevel: st.activityLevel,
+          strengthDays: st.strengthDays,
+          extraSport: !!st.extraSport,
+          extraSportName: st.extraSportName || 'Día de Deporte',
+          onboardingStatus: 'completed'
+        });
+
+        const firstStart = sortedNew[0].startDate;
+        const preservedPast = (st.replaceMode === 'keep_past' && Array.isArray(state.roadmap))
+          ? state.roadmap.filter(oldS => oldS.endDate < firstStart)
+          : [];
+
+        state.roadmap = [...preservedPast, ...sortedNew].sort((a, b) => a.startDate.localeCompare(b.startDate));
+        hasRoadmapTable = true;
+        scheduleSave('roadmap');
+
+        if (st.applyDailyPhases && Array.isArray(gen.phases) && gen.phases.length > 0) {
+          const ts = Date.now();
+          state.phases = gen.phases.map((ph, idx) => {
+            const p = Math.max(0, round0(ph.p));
+            const c = Math.max(0, round0(ph.c));
+            const g = Math.max(0, round0(ph.g));
+            const nm = String(ph.name || `Fase ${idx + 1}`).trim();
+            return {
+              id: `ph_auto_${ts}_${idx}`,
+              code: String(ph.code || nm.replace(/^Día\s+de\s+/i, '')[0] || 'F').toUpperCase().slice(0, 3),
+              name: nm,
+              p,
+              c,
+              g,
+              kcal: round0(p * 4 + c * 4 + g * 9),
+              isRest: !!ph.isRest,
+              isActive: true,
+              position: idx
+            };
+          });
+
+          const primaryPhaseId = state.phases[0].id;
+          const todayRec = ensureDayRecord(state.currentDate);
+          if (!state.phases.some(p => p.id === todayRec.phaseId)) {
+            todayRec.phaseId = primaryPhaseId;
+            scheduleSave('logs');
+          }
+        }
+
+        if (state.weights.length === 0 && Number(st.weightKg) > 0) {
+          state.weights.push({
+            id: 'w_' + Date.now(),
+            date: getLocalISODate(),
+            weight: round1(st.weightKg),
+            phase: sortedNew[0].phaseType || 'Volumen',
+            note: 'Peso inicial Hoja de Ruta'
+          });
+        }
+
+        scheduleSave('config');
+        window._roadmapWizardState = null;
+        window.closeModal();
+        renderAll();
+        showToast(st.applyDailyPhases ? 'Hoja de Ruta y Fases diarias configuradas' : 'Hoja de Ruta de 12 meses guardada');
+      } catch (err) {
+        console.error('Error confirmando plan autogenerado:', err);
+        showToast('No se pudo completar el guardado. Revisa tu conexión', 'error');
+        if (btn) {
+          btn.disabled = false;
+          btn.innerHTML = '<i class="fa-solid fa-circle-check"></i><span>Confirmar Hoja de Ruta</span>';
+        }
+      }
     };
 
     // =========================================================
