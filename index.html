@@ -196,7 +196,7 @@
       -moz-osx-font-smoothing: grayscale;
       overscroll-behavior-y: none;
       padding-top: calc(var(--safe-top) + 6px);
-      padding-bottom: calc(80px + var(--safe-bottom));
+      padding-bottom: calc(78px + var(--safe-bottom));
       transition: background-color 0.2s ease, color 0.2s ease;
     }
     .font-mono {
@@ -257,52 +257,28 @@
       border: 1px solid var(--border-card);
       box-shadow: var(--shadow-card);
     }
-    .hoy-sticky-date,
-    .gea-sticky-subnav {
-      position: sticky;
-      top: calc(var(--safe-top) + 6px);
-      z-index: 30;
+    .gea-tab-viewport:not(.hidden) {
+      display: flex;
+      flex-direction: column;
+      height: calc(100dvh - var(--safe-top) - var(--safe-bottom) - 100px);
+      overflow: hidden;
     }
-    .hoy-sticky-date::before,
-    .gea-sticky-subnav::before {
-      content: "";
-      position: absolute;
-      top: calc(-1 * (var(--safe-top) + 12px));
-      left: -0.625rem;
-      right: -0.625rem;
-      bottom: -0.625rem;
-      background: linear-gradient(
-        180deg,
-        var(--bg-app) 0%,
-        var(--bg-app) calc(100% - 12px),
-        transparent 100%
-      );
-      z-index: -1;
-      pointer-events: none;
+    .gea-tab-scroll-list {
+      flex: 1;
+      min-height: 0;
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      overscroll-behavior-y: contain;
+      padding-bottom: 4.5rem;
     }
-    @media (min-width: 640px) {
-      .hoy-sticky-date::before,
-      .gea-sticky-subnav::before {
-        left: -1rem;
-        right: -1rem;
-      }
+    .gea-tab-scroll-list.no-fab-clearance {
+      padding-bottom: 1rem;
     }
-    .hoy-sticky-date > .gea-card,
-    .gea-sticky-subnav > .gea-card,
-    .gea-sticky-subnav .gea-sticky-surface {
-      box-shadow: var(--shadow-card), 0 10px 24px -10px rgba(0, 0, 0, 0.52);
-    }
-    html[data-theme="light"] .hoy-sticky-date > .gea-card,
-    html[data-theme="light"] .gea-sticky-subnav > .gea-card,
-    html[data-theme="light"] .gea-sticky-subnav .gea-sticky-surface {
-      box-shadow: var(--shadow-card), 0 10px 22px -10px rgba(15, 23, 42, 0.14);
-    }
-    .entreno-viewport .gea-sticky-subnav {
-      position: relative;
-      top: 0;
-    }
-    .entreno-viewport .gea-sticky-subnav::before {
-      display: none;
+    .weight-history-scroll {
+      max-height: clamp(15rem, calc(100dvh - var(--safe-top) - var(--safe-bottom) - 215px), 34rem);
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      overscroll-behavior-y: contain;
     }
     .gea-list-group {
       background: var(--bg-card);
@@ -981,14 +957,14 @@
 
   <!-- SHELL PRINCIPAL -->
   <div id="appShell" class="hidden">
-    <main class="max-w-xl mx-auto px-2.5 sm:px-4 pt-1.5 pb-6" style="margin-top: 10px;">
+    <main class="max-w-xl mx-auto px-2.5 sm:px-4 pt-1.5 pb-0" style="margin-top: 10px;">
 
       <!-- ========================================== -->
       <!-- PESTAÑA 1: HOY (CUADRE DIARIO DE PRECISIÓN) -->
       <!-- ========================================== -->
-      <section id="tab-hoy" class="space-y-2.5 pb-14 animate-view">
-        <!-- Selector de fecha compacto (fijo al hacer scroll) -->
-        <div id="hoyStickyDateHeader" class="hoy-sticky-date">
+      <section id="tab-hoy" class="gea-tab-viewport gap-2.5 animate-view">
+        <!-- Selector de fecha compacto (100% fijo arriba como Despensa) -->
+        <div id="hoyStickyDateHeader" class="shrink-0">
           <div class="gea-card rounded-2xl px-2.5 py-2 flex items-center justify-between">
             <button onclick="window.changeDate(-1)" aria-label="Día anterior" class="w-9 h-9 rounded-xl bg-white/[0.06] hover:bg-white/10 active:scale-95 flex items-center justify-center text-geaYellow">
               <i class="fa-solid fa-chevron-left text-xs"></i>
@@ -1007,6 +983,7 @@
           </div>
         </div>
 
+        <div id="hoyScrollPane" data-scroll-area="hoy-main" class="gea-tab-scroll-list no-scrollbar space-y-2.5">
         <!-- Selector rápido de Fase (1 sola fila fija; >4 fases = scroll horizontal) -->
         <div class="gea-card rounded-2xl p-2.5">
           <div class="flex items-center justify-between px-0.5 mb-1.5 gap-2">
@@ -1067,6 +1044,7 @@
 
         <!-- BLOQUES COLAPSABLES: Desayuno, Comida, Pre-entreno, Post-entreno, Cena -->
         <div id="mealsContainer" class="space-y-2"></div>
+        </div>
       </section>
 
       <!-- ========================================== -->
@@ -1122,22 +1100,20 @@
       <!-- ================================================== -->
       <!-- PESTAÑA 3: ENTRENO (MIS RUTINAS Y EJERCICIOS)      -->
       <!-- ================================================== -->
-      <section id="tab-entreno" class="hidden space-y-2.5 animate-view">
-        <div class="gea-sticky-subnav shrink-0">
-          <div class="gea-card rounded-2xl p-1 grid grid-cols-2 gap-1">
-            <button id="subtabBtnEntrenoRoutines" type="button" onclick="window.switchEntrenoSubtab('routines')" class="py-2 rounded-xl font-bold text-xs transition bg-geaYellow text-geaNavy shadow-sm flex items-center justify-center gap-1.5">
-              <i class="fa-solid fa-dumbbell"></i>
-              <span>Mis rutinas</span>
-            </button>
-            <button id="subtabBtnEntrenoCatalog" type="button" onclick="window.switchEntrenoSubtab('catalog')" class="py-2 rounded-xl font-semibold text-xs transition text-slate-300 hover:text-white hover:bg-white/[0.06] flex items-center justify-center gap-1.5">
-              <i class="fa-solid fa-layer-group"></i>
-              <span>Ejercicios (<span id="catalogExercisesCountLabel">0</span>)</span>
-            </button>
-          </div>
+      <section id="tab-entreno" class="hidden entreno-viewport gap-2.5 animate-view">
+        <div class="gea-card rounded-2xl p-1 grid grid-cols-2 gap-1 shrink-0">
+          <button id="subtabBtnEntrenoRoutines" type="button" onclick="window.switchEntrenoSubtab('routines')" class="py-2 rounded-xl font-bold text-xs transition bg-geaYellow text-geaNavy shadow-sm flex items-center justify-center gap-1.5">
+            <i class="fa-solid fa-dumbbell"></i>
+            <span>Mis rutinas</span>
+          </button>
+          <button id="subtabBtnEntrenoCatalog" type="button" onclick="window.switchEntrenoSubtab('catalog')" class="py-2 rounded-xl font-semibold text-xs transition text-slate-300 hover:text-white hover:bg-white/[0.06] flex items-center justify-center gap-1.5">
+            <i class="fa-solid fa-layer-group"></i>
+            <span>Ejercicios (<span id="catalogExercisesCountLabel">0</span>)</span>
+          </button>
         </div>
 
         <!-- SUBVISTA 1: MIS RUTINAS Y MARCAS -->
-        <div id="entrenoRoutinesView" class="space-y-2.5">
+        <div id="entrenoRoutinesView" data-scroll-area="entreno-routines" class="gea-tab-scroll-list no-fab-clearance no-scrollbar space-y-2.5">
           <!-- NIVEL 1: SELECTOR GLOBAL DE RUTINAS -->
           <div id="routinesGlobalSelectorSection" class="pt-0.5 pb-2.5 border-b border-white/[0.08] space-y-2">
             <div class="flex items-center justify-between gap-2 px-0.5">
@@ -1181,7 +1157,7 @@
                   <span>Editar</span>
                 </button>
               </div>
-              <p id="catalogEnvDescText" class="text-[11px] text-slate-400 leading-snug px-0.5">Sirve para filtrar los ejercicios en base al material disponible donde entrenes.</p>
+              <p id="catalogEnvDescText" class="text-[11px] text-slate-400 leading-snug px-0.5 truncate">Filtra ejercicios según tu material disponible.</p>
               <div id="catalogEnvPillsBar" class="pt-0.5"></div>
             </div>
 
@@ -1196,7 +1172,7 @@
                   <span>Grupo muscular</span>
                 </span>
               </div>
-              <p class="text-[11px] text-slate-400 leading-snug px-0.5">Sirve para filtrar los ejercicios en base a la zona muscular principal que quieras trabajar.</p>
+              <p class="text-[11px] text-slate-400 leading-snug px-0.5 truncate">Filtra ejercicios por la zona muscular principal.</p>
               <div id="catalogMusclePills" class="pt-0.5"></div>
             </div>
           </div>
@@ -1212,22 +1188,20 @@
       <!-- ============================================== -->
       <!-- PESTAÑA 4: PROGRESO (NUTRICIÓN | PESO)         -->
       <!-- ============================================== -->
-      <section id="tab-progreso" class="hidden space-y-2.5 animate-view">
-        <div class="gea-sticky-subnav">
-          <div class="gea-card rounded-2xl p-1 grid grid-cols-2 gap-1">
-            <button id="subtabBtnProgNutri" type="button" onclick="window.switchProgressSubtab('nutricion')" class="py-2 rounded-xl font-bold text-xs transition bg-geaYellow text-geaNavy shadow-sm flex items-center justify-center gap-1.5">
-              <i class="fa-solid fa-calendar-check"></i>
-              <span>Nutrición</span>
-            </button>
-            <button id="subtabBtnProgPeso" type="button" onclick="window.switchProgressSubtab('peso')" class="py-2 rounded-xl font-semibold text-xs transition text-slate-300 hover:text-white hover:bg-white/[0.06] flex items-center justify-center gap-1.5">
-              <i class="fa-solid fa-weight-scale"></i>
-              <span>Peso</span>
-            </button>
-          </div>
+      <section id="tab-progreso" class="hidden gea-tab-viewport gap-2.5 animate-view">
+        <div class="gea-card rounded-2xl p-1 grid grid-cols-2 gap-1 shrink-0">
+          <button id="subtabBtnProgNutri" type="button" onclick="window.switchProgressSubtab('nutricion')" class="py-2 rounded-xl font-bold text-xs transition bg-geaYellow text-geaNavy shadow-sm flex items-center justify-center gap-1.5">
+            <i class="fa-solid fa-calendar-check"></i>
+            <span>Nutrición</span>
+          </button>
+          <button id="subtabBtnProgPeso" type="button" onclick="window.switchProgressSubtab('peso')" class="py-2 rounded-xl font-semibold text-xs transition text-slate-300 hover:text-white hover:bg-white/[0.06] flex items-center justify-center gap-1.5">
+            <i class="fa-solid fa-weight-scale"></i>
+            <span>Peso</span>
+          </button>
         </div>
 
         <!-- SUBVISTA PROGRESO 1: NUTRICIÓN (CALENDARIO Y KPIS) -->
-        <div id="progressNutricionView" class="space-y-2.5">
+        <div id="progressNutricionView" data-scroll-area="progreso-nutricion" class="gea-tab-scroll-list no-fab-clearance no-scrollbar space-y-2.5">
           <div id="calendarStatsPanel" class="grid grid-cols-2 gap-2"></div>
 
           <div class="gea-card rounded-2xl p-2.5 sm:p-3.5">
@@ -1267,7 +1241,7 @@
         </div>
 
         <!-- SUBVISTA PROGRESO 2: PESO Y ANTROPOMETRÍA -->
-        <div id="progressPesoView" class="hidden space-y-2.5 pb-14">
+        <div id="progressPesoView" data-scroll-area="progreso-peso" class="hidden gea-tab-scroll-list no-scrollbar space-y-2.5">
           <div id="weightKpisGrid" class="grid grid-cols-2 gap-2"></div>
 
           <div class="gea-card rounded-2xl p-3 space-y-2.5">
@@ -1297,7 +1271,7 @@
               <h3 class="text-xs uppercase tracking-wider font-bold text-slate-200">Histórico de pesajes</h3>
               <span id="weightEntriesCount" class="text-[11.5px] font-semibold text-geaYellow"></span>
             </div>
-            <div id="weightHistoryList" class="divide-y divide-white/[0.07]"></div>
+            <div id="weightHistoryList" data-scroll-area="weight-history" class="weight-history-scroll divide-y divide-white/[0.07]"></div>
           </div>
         </div>
       </section>
@@ -1305,11 +1279,10 @@
       <!-- ============================================================= -->
       <!-- PESTAÑA 5: AJUSTES (HOJA DE RUTA | FASES | SUPLEMENTOS + CUENTA) -->
       <!-- ============================================================= -->
-      <section id="tab-ajustes" class="hidden space-y-2.5 pb-14 animate-view">
+      <section id="tab-ajustes" class="hidden gea-tab-viewport gap-2.5 animate-view">
         <!-- Selector Superior Fijo: Hoja de ruta | Fases | Suplementos + Botón compacto Preferencias -->
-        <div class="gea-sticky-subnav">
-          <div class="flex items-center gap-1.5">
-            <div class="gea-card gea-sticky-surface rounded-2xl p-1 grid grid-cols-3 gap-1 flex-1 min-w-0">
+        <div class="flex items-center gap-1.5 shrink-0">
+          <div class="gea-card rounded-2xl p-1 grid grid-cols-3 gap-1 flex-1 min-w-0">
               <button id="profBtnRuta" type="button" onclick="window.switchProfileSection('ruta')" class="py-2 px-1.5 rounded-xl font-bold text-[11.5px] sm:text-xs transition bg-geaYellow text-geaNavy shadow-sm flex items-center justify-center gap-1 min-w-0">
                 <i class="fa-solid fa-flag-checkered shrink-0"></i>
                 <span class="truncate">Hoja de ruta</span>
@@ -1323,13 +1296,13 @@
                 <span class="truncate">Suplementos</span>
               </button>
             </div>
-            <button id="btnTopPreferencias" type="button" onclick="window.openAccountSettingsModal()" title="Preferencias: perfil biométrico, apariencia, IA y sesión" aria-label="Preferencias" class="gea-card gea-sticky-surface relative w-10 h-10 rounded-2xl border border-geaYellow/35 hover:border-geaYellow text-geaYellow flex items-center justify-center shrink-0 active:scale-95 transition">
-              <i class="fa-solid fa-sliders text-sm"></i>
-              <span id="profileSettingsAiDot" class="hidden absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-geaGreen border border-black/30"></span>
-            </button>
-          </div>
+          <button id="btnTopPreferencias" type="button" onclick="window.openAccountSettingsModal()" title="Preferencias: perfil biométrico, apariencia, IA y sesión" aria-label="Preferencias" class="gea-card relative w-10 h-10 rounded-2xl border border-geaYellow/35 hover:border-geaYellow text-geaYellow flex items-center justify-center shrink-0 active:scale-95 transition">
+            <i class="fa-solid fa-sliders text-sm"></i>
+            <span id="profileSettingsAiDot" class="hidden absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-geaGreen border border-black/30"></span>
+          </button>
         </div>
 
+        <div id="ajustesScrollPane" data-scroll-area="ajustes-main" class="gea-tab-scroll-list no-scrollbar">
         <!-- SUBVISTA AJUSTES 1: HOJA DE RUTA EDITABLE EN BASE DE DATOS -->
         <div id="profileSectionRuta" class="space-y-2.5">
           <div class="px-1 space-y-1">
@@ -1389,6 +1362,7 @@
             <p class="text-[11.5px] text-slate-400 leading-snug">Configura tu lista diaria de suplementos y el momento de cada toma para marcarlos en el checklist de <button type="button" onclick="window.switchTab('hoy')" class="text-geaYellow font-semibold hover:underline">Hoy</button>.</p>
           </div>
           <div id="supplementsConfigList" class="space-y-2"></div>
+        </div>
         </div>
       </section>
 
@@ -1459,12 +1433,12 @@
       </div>
     </div>
 
-    <!-- MODAL DE CONFIRMACIÓN DE BORRADO (SOBRE CUALQUIER VISTA O MODAL) -->
+    <!-- MODAL DE CONFIRMACIÓN (SOBRE CUALQUIER VISTA O MODAL) -->
     <div id="confirmOverlay" class="fixed inset-0 z-[60] hidden bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
-      <div class="w-full max-w-xs gea-card rounded-3xl p-4 border border-geaRed/40 space-y-3.5 shadow-2xl">
+      <div id="confirmDialogCard" class="w-full max-w-xs gea-card rounded-3xl p-4 border border-geaRed/40 space-y-3.5 shadow-2xl">
         <div class="flex items-start gap-3">
-          <div class="w-9 h-9 rounded-xl bg-geaRed/20 border border-geaRed/40 text-geaRed flex items-center justify-center shrink-0">
-            <i class="fa-solid fa-triangle-exclamation text-sm"></i>
+          <div id="confirmIconBox" class="w-9 h-9 rounded-xl bg-geaRed/20 border border-geaRed/40 text-geaRed flex items-center justify-center shrink-0">
+            <i id="confirmLeadingIcon" class="fa-solid fa-triangle-exclamation text-sm"></i>
           </div>
           <div class="min-w-0">
             <h4 id="confirmTitle" class="font-extrabold text-sm text-white">Confirmar eliminación</h4>
@@ -3165,12 +3139,30 @@
     // Modal global de confirmación para todos los borrados
     let pendingConfirmAction = null;
 
-    window.askConfirm = function(title, message, onConfirm, acceptLabel = 'Eliminar', acceptIcon = 'fa-trash-can') {
+    window.askConfirm = function(title, message, onConfirm, acceptLabel = 'Eliminar', acceptIcon = 'fa-trash-can', variant = 'danger') {
       pendingConfirmAction = onConfirm;
+      const isWarning = variant === 'warning';
       document.getElementById('confirmTitle').textContent = title || 'Confirmar eliminación';
       document.getElementById('confirmMessage').textContent = message || '¿Seguro que deseas eliminar este registro?';
+
+      const cardEl = document.getElementById('confirmDialogCard');
+      if (cardEl) {
+        cardEl.className = `w-full max-w-xs gea-card rounded-3xl p-4 border ${isWarning ? 'border-geaYellow/45' : 'border-geaRed/40'} space-y-3.5 shadow-2xl`;
+      }
+      const iconBoxEl = document.getElementById('confirmIconBox');
+      if (iconBoxEl) {
+        iconBoxEl.className = `w-9 h-9 rounded-xl ${isWarning ? 'bg-geaAmber/20 border border-geaAmber/40 text-geaAmber' : 'bg-geaRed/20 border border-geaRed/40 text-geaRed'} flex items-center justify-center shrink-0`;
+      }
+      const leadIconEl = document.getElementById('confirmLeadingIcon');
+      if (leadIconEl) {
+        leadIconEl.className = `fa-solid ${isWarning ? 'fa-circle-exclamation' : 'fa-triangle-exclamation'} text-sm`;
+      }
+
       const acceptBtn = document.getElementById('confirmAcceptBtn');
       if (acceptBtn) {
+        acceptBtn.className = isWarning
+          ? 'py-2.5 rounded-xl bg-geaYellow text-geaNavy font-extrabold text-xs flex items-center justify-center gap-1.5 active:scale-95'
+          : 'py-2.5 rounded-xl bg-geaRed text-white font-extrabold text-xs flex items-center justify-center gap-1.5 active:scale-95';
         acceptBtn.innerHTML = `<i class="fa-solid ${escapeHtml(acceptIcon)} text-[11px]"></i><span>${escapeHtml(acceptLabel)}</span>`;
       }
       document.getElementById('confirmOverlay').classList.remove('hidden');
@@ -5004,14 +4996,21 @@
     let pullDistance = 0;
     const pullThreshold = 78;
 
+    function hasAnyScrolledAncestor(target) {
+      let el = target instanceof Element ? target : null;
+      while (el && el !== document.body && el !== document.documentElement) {
+        if (el.hasAttribute && el.hasAttribute('data-scroll-area') && el.scrollTop > 0) return true;
+        el = el.parentElement;
+      }
+      return window.scrollY > 0;
+    }
+
     document.addEventListener('touchstart', (event) => {
-      const innerScroll = event.target?.closest?.('[data-scroll-area]');
       if (
         !currentUser ||
         pullRefreshRunning ||
-        window.scrollY > 0 ||
+        hasAnyScrolledAncestor(event.target) ||
         event.target?.closest?.('#calendarScrollViewport') ||
-        (innerScroll && innerScroll.scrollTop > 0) ||
         !document.getElementById('modalOverlay').classList.contains('hidden') ||
         !document.getElementById('subModalOverlay').classList.contains('hidden') ||
         !document.getElementById('calendarDaySheetOverlay').classList.contains('hidden') ||
@@ -5023,8 +5022,7 @@
     }, { passive: true });
 
     document.addEventListener('touchmove', (event) => {
-      const innerScroll = event.target?.closest?.('[data-scroll-area]');
-      if (pullStartY === null || window.scrollY > 0 || (innerScroll && innerScroll.scrollTop > 0)) return;
+      if (pullStartY === null || hasAnyScrolledAncestor(event.target)) return;
       const delta = event.touches[0].clientY - pullStartY;
       if (delta <= 0) {
         pullDistance = 0;
@@ -5185,7 +5183,10 @@
         }
       });
       renderAll();
-      window.scrollTo({ top: 0, behavior: 'smooth' });
+      window.scrollTo(0, 0);
+      document.querySelectorAll(`#tab-${nextTab} > [data-scroll-area]`).forEach(el => {
+        el.scrollTop = 0;
+      });
     };
 
     window.jumpToPlanSection = function(sectionKey = 'ruta') {
@@ -5431,8 +5432,8 @@
       renderHoy();
     };
 
-    window.setDayPhase = function(phaseId) {
-      const rec = ensureDayRecord(state.currentDate);
+    function applyDayPhaseChange(dateIso, phaseId) {
+      const rec = ensureDayRecord(dateIso);
       const nextPhase = getPhaseById(phaseId);
       rec.phaseId = phaseId;
 
@@ -5457,6 +5458,37 @@
 
       scheduleSave('logs');
       renderHoy();
+    }
+
+    window.setDayPhase = function(phaseId) {
+      const targetDate = state.currentDate;
+      const rec = ensureDayRecord(targetDate);
+      if (rec.phaseId === phaseId) return;
+
+      const todayIso = getLocalISODate();
+      if (targetDate < todayIso) {
+        const prevPhase = getPhaseById(rec.phaseId);
+        const nextPhase = getPhaseById(phaseId);
+        const willMoveToRest = nextPhase.isRest && ((rec.meals.pre || []).length > 0 || (rec.meals.post || []).length > 0);
+        const willMoveToLoad = !nextPhase.isRest && (rec.meals.merienda || []).length > 0;
+        const moveHint = willMoveToRest
+          ? ' Los alimentos de Pre/Post pasarán a Merienda.'
+          : willMoveToLoad
+          ? ' Los alimentos de Merienda pasarán a Post-entreno.'
+          : '';
+
+        window.askConfirm(
+          'Cambiar fase en día pasado',
+          `¿Cambiar el ${formatDateDDMMYYYY(targetDate)} de «${prevPhase.name}» a «${nextPhase.name}» (${nextPhase.kcal} kcal)?${moveHint}`,
+          () => applyDayPhaseChange(targetDate, phaseId),
+          'Cambiar fase',
+          'fa-sliders',
+          'warning'
+        );
+        return;
+      }
+
+      applyDayPhaseChange(targetDate, phaseId);
     };
 
     window.toggleSupplementsAccordion = function() {
@@ -17293,10 +17325,6 @@
     window.switchEntrenoSubtab = function(sub) {
       const target = sub === 'catalog' ? 'catalog' : 'routines';
       state.entrenoSubtab = target;
-      const tabSec = document.getElementById('tab-entreno');
-      if (tabSec && !tabSec.classList.contains('hidden')) {
-        tabSec.classList.toggle('entreno-viewport', target === 'catalog');
-      }
       document.getElementById('entrenoRoutinesView')?.classList.toggle('hidden', target !== 'routines');
       document.getElementById('entrenoCatalogView')?.classList.toggle('hidden', target !== 'catalog');
 
@@ -17337,22 +17365,17 @@
       if (!btn) return;
       btn.classList.toggle('hidden', itemCount < 2);
       if (isActive) {
-        btn.className = `${compactMobile ? 'h-8' : 'py-2'} px-2.5 rounded-xl bg-geaYellow/20 border border-geaYellow text-geaYellow font-extrabold text-xs flex items-center justify-center gap-1.5 active:scale-95 transition`;
+        btn.className = `${compactMobile ? 'h-8' : 'py-2'} px-3 rounded-xl bg-geaYellow/20 border border-geaYellow text-geaYellow font-extrabold text-xs flex items-center justify-center gap-1.5 active:scale-95 transition`;
         btn.innerHTML = '<i class="fa-solid fa-check text-[10px]"></i><span>Listo</span>';
       } else {
-        btn.className = `${compactMobile ? 'h-8' : 'py-2'} px-2.5 rounded-xl bg-white/[0.07] hover:bg-white/15 border border-white/15 text-slate-300 font-bold text-xs flex items-center justify-center gap-1.5 active:scale-95 transition`;
-        btn.innerHTML = `<i class="fa-solid fa-up-down text-[10.5px] text-geaYellow"></i><span class="${compactMobile ? 'hidden sm:inline' : ''}">Ordenar</span>`;
+        btn.className = `${compactMobile ? 'h-8' : 'py-2'} px-3 rounded-xl bg-white/[0.07] hover:bg-white/15 border border-white/15 text-slate-200 font-bold text-xs flex items-center justify-center gap-1.5 active:scale-95 transition`;
+        btn.innerHTML = '<i class="fa-solid fa-up-down text-[10.5px] text-geaYellow"></i><span>Ordenar</span>';
       }
     }
 
     function renderExercisesList() {
       const countLbl = document.getElementById('catalogExercisesCountLabel');
       if (countLbl) countLbl.textContent = getCatalogTabCountLabelText();
-
-      const tabSec = document.getElementById('tab-entreno');
-      if (tabSec && !tabSec.classList.contains('hidden')) {
-        tabSec.classList.toggle('entreno-viewport', state.entrenoSubtab === 'catalog');
-      }
 
       if (state.entrenoSubtab === 'catalog') {
         window.renderExerciseCatalog();
@@ -18254,7 +18277,7 @@
                   <span>Editar</span>
                 </button>
               </div>
-              <p id="routinePickerEnvDesc" class="text-[10.5px] text-slate-400 leading-snug px-0.5">Sirve para filtrar los ejercicios en base al material disponible donde entrenes.</p>
+              <p id="routinePickerEnvDesc" class="text-[10.5px] text-slate-400 leading-snug px-0.5 truncate">Filtra ejercicios según tu material disponible.</p>
               <div id="routinePickerEnvPills"></div>
             </div>
 
@@ -18265,7 +18288,7 @@
                   <span>Grupo muscular</span>
                 </span>
               </div>
-              <p class="text-[10.5px] text-slate-400 leading-snug px-0.5">Sirve para filtrar los ejercicios en base a la zona muscular principal que quieras trabajar.</p>
+              <p class="text-[10.5px] text-slate-400 leading-snug px-0.5 truncate">Filtra ejercicios por la zona muscular principal.</p>
               <div id="routinePickerMusclePills"></div>
             </div>
           </div>
@@ -18388,8 +18411,8 @@
       const envDescEl = document.getElementById('routinePickerEnvDesc');
       if (envDescEl) {
         envDescEl.innerHTML = activeEnv
-          ? `Sirve para filtrar en base a tu material · <strong class="text-geaYellow font-semibold">${escapeHtml(activeEnv.name)}:</strong> <span class="text-slate-300">${escapeHtml(summarizeGymEnvMaterial(activeEnv))}</span>`
-          : 'Sirve para filtrar los ejercicios en base al material disponible donde entrenes.';
+          ? `<strong class="text-geaYellow font-semibold">${escapeHtml(activeEnv.name)}:</strong> <span class="text-slate-300">${escapeHtml(summarizeGymEnvMaterial(activeEnv))}</span>`
+          : 'Filtra ejercicios según tu material disponible.';
       }
 
       const baseMatches = state.exerciseCatalog.filter(c => {
@@ -18787,8 +18810,8 @@
       const envDescEl = document.getElementById('catalogEnvDescText');
       if (envDescEl) {
         envDescEl.innerHTML = activeEnv
-          ? `Sirve para filtrar los ejercicios en base a tu material · <strong class="text-geaYellow font-semibold">${escapeHtml(activeEnv.name)}:</strong> <span class="text-slate-300">${escapeHtml(summarizeGymEnvMaterial(activeEnv))}</span>`
-          : 'Sirve para filtrar los ejercicios en base al material disponible donde entrenes.';
+          ? `<strong class="text-geaYellow font-semibold">${escapeHtml(activeEnv.name)}:</strong> <span class="text-slate-300">${escapeHtml(summarizeGymEnvMaterial(activeEnv))}</span>`
+          : 'Filtra ejercicios según tu material disponible.';
       }
 
       const envBarEl = document.getElementById('catalogEnvPillsBar');
