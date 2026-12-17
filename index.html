@@ -829,6 +829,9 @@
     html[data-theme="light"] .hover\:bg-geaYellow\/10:hover {
       background-color: rgba(10, 46, 110, 0.075);
     }
+    html[data-theme="light"] .hover\:bg-geaYellow\/20:hover {
+      background-color: rgba(10, 46, 110, 0.13);
+    }
     html[data-theme="light"] .bg-geaYellow\/15,
     html[data-theme="light"] .bg-geaYellow\/20,
     html[data-theme="light"] .bg-geaYellow\/25 {
@@ -1130,27 +1133,23 @@
 
         <!-- SUBVISTA 1: MIS RUTINAS Y MARCAS -->
         <div id="entrenoRoutinesView" class="space-y-2.5">
-          <div class="gea-card rounded-2xl p-2 space-y-2">
-            <div class="flex items-center gap-1.5">
-              <div id="routineSelectorPills" class="flex gap-1.5 overflow-x-auto no-scrollbar phase-scroll-track min-w-0 flex-1 py-0.5"></div>
-              <button type="button" onclick="window.openRoutineEditorModal()" title="Nueva rutina" aria-label="Nueva rutina" class="h-8 px-2.5 rounded-xl bg-geaYellow text-geaNavy font-extrabold text-xs flex items-center gap-1 shrink-0 active:scale-95 transition">
+          <!-- NIVEL 1: SELECTOR GLOBAL DE RUTINAS -->
+          <div id="routinesGlobalSelectorSection" class="pt-0.5 pb-2.5 border-b border-white/[0.08] space-y-2">
+            <div class="flex items-center justify-between gap-2 px-0.5">
+              <span class="text-[10.5px] uppercase tracking-wider font-extrabold text-slate-400">Tus rutinas</span>
+              <button type="button" onclick="window.openRoutineEditorModal()" title="Nueva rutina" aria-label="Nueva rutina" class="px-3 py-1.5 rounded-full bg-geaYellow/10 hover:bg-geaYellow/20 border border-geaYellow/45 text-[11px] font-extrabold text-geaYellow inline-flex items-center gap-1.5 shrink-0 active:scale-95 transition">
                 <i class="fa-solid fa-plus text-[10px]"></i>
-                <span>Rutina</span>
+                <span>Nueva rutina</span>
               </button>
             </div>
-
-            <div class="flex items-center justify-between gap-2 pt-1.5 border-t border-white/[0.07]">
-              <div id="routineSummaryMetrics" class="text-[11px] font-mono text-slate-300 truncate min-w-0"></div>
-              <div id="routineActionButtons" class="flex items-center gap-1.5 shrink-0"></div>
-            </div>
-
-            <div id="routineAddExerciseBar" class="hidden pt-1.5 border-t border-white/[0.07]">
-              <button type="button" onclick="window.openRoutineCatalogPickerModal()" class="w-full h-8 px-3 rounded-xl bg-geaYellow/10 hover:bg-geaYellow/20 border border-dashed border-geaYellow/45 text-xs font-extrabold text-geaYellow flex items-center justify-center gap-1.5 active:scale-[0.99] transition">
-                <i class="fa-solid fa-plus text-[10px]"></i>
-                <span>Añadir ejercicios</span>
-              </button>
-            </div>
+            <div id="routineSelectorPills"></div>
           </div>
+
+          <!-- NIVEL 2: FICHA DE LA RUTINA ACTIVA -->
+          <div id="activeRoutineHeaderCard" class="hidden"></div>
+
+          <!-- NIVEL 3: CABECERA DEL LISTADO DE EJERCICIOS -->
+          <div id="routineExercisesListHeader" class="hidden flex items-center justify-between gap-2 px-0.5 pt-0.5"></div>
 
           <div id="exercisesListContainer" class="space-y-2"></div>
         </div>
@@ -17161,10 +17160,10 @@
       }
 
       const container = document.getElementById('exercisesListContainer');
+      const globalSecEl = document.getElementById('routinesGlobalSelectorSection');
       const pillsContainer = document.getElementById('routineSelectorPills');
-      const summaryEl = document.getElementById('routineSummaryMetrics');
-      const actionsEl = document.getElementById('routineActionButtons');
-      const addBarEl = document.getElementById('routineAddExerciseBar');
+      const routineCardEl = document.getElementById('activeRoutineHeaderCard');
+      const listHeaderEl = document.getElementById('routineExercisesListHeader');
       if (!container) return;
 
       const activeRoutines = state.routines.filter(r => r.isActive !== false);
@@ -17172,33 +17171,6 @@
         state.activeRoutineId = activeRoutines[0].id;
       } else if (activeRoutines.length === 0) {
         state.activeRoutineId = '';
-      }
-
-      if (pillsContainer) {
-        if (activeRoutines.length === 0) {
-          pillsContainer.innerHTML = '<span class="text-xs text-slate-400 italic px-1 py-1">Sin rutinas creadas</span>';
-        } else {
-          pillsContainer.innerHTML = activeRoutines.map(rt => {
-            const active = rt.id === state.activeRoutineId;
-            return `
-              <button type="button" data-routine-pill="${escapeHtml(rt.id)}" onclick="window.selectActiveRoutine('${escapeHtml(rt.id)}')" class="px-3 py-1.5 rounded-xl text-xs whitespace-nowrap shrink-0 transition active:scale-95 inline-flex items-center gap-1.5 ${
-                active
-                  ? 'bg-geaYellow text-geaNavy font-extrabold shadow-sm'
-                  : 'bg-[#040B1A] text-slate-300 border border-white/10 hover:border-geaYellow/40 font-semibold'
-              }">
-                <span>${escapeHtml(rt.name)}</span>
-              </button>
-            `;
-          }).join('');
-
-          requestAnimationFrame(() => {
-            const activeBtn = pillsContainer.querySelector(`[data-routine-pill="${CSS.escape(state.activeRoutineId)}"]`);
-            if (activeBtn) {
-              const targetLeft = activeBtn.offsetLeft - (pillsContainer.clientWidth - activeBtn.offsetWidth) / 2;
-              pillsContainer.scrollTo({ left: Math.max(0, targetLeft), behavior: 'smooth' });
-            }
-          });
-        }
       }
 
       const currentRoutine = activeRoutines.find(r => r.id === state.activeRoutineId) || null;
@@ -17210,47 +17182,109 @@
 
       const isReorderingEx = !!(state.reorderMode?.exercises && itemsInRoutine.length > 1);
 
-      if (summaryEl) {
-        if (!currentRoutine || itemsInRoutine.length === 0) {
-          summaryEl.textContent = currentRoutine ? '0 ejercicios en esta rutina' : 'Crea tu primera rutina';
-        } else {
-          const totalSets = itemsInRoutine.reduce((s, it) => s + (Number(it.sets) || 0), 0);
-          let estSec = 0;
-          itemsInRoutine.forEach(it => {
-            const setsCount = Math.max(1, Number(it.sets) || 3);
-            const restS = Math.max(30, Number(it.restSec) || 90);
-            estSec += setsCount * 40 + Math.max(0, setsCount - 1) * restS + 75;
-          });
-          const estMin = Math.max(10, Math.round(estSec / 60));
-          summaryEl.textContent = `${itemsInRoutine.length} ej. · ${totalSets} series · ~${estMin} min`;
-        }
+      if (globalSecEl) {
+        globalSecEl.classList.toggle('hidden', activeRoutines.length === 0);
       }
 
-      if (actionsEl) {
-        if (!currentRoutine) {
-          actionsEl.innerHTML = '';
+      if (pillsContainer && activeRoutines.length > 0) {
+        if (activeRoutines.length <= 3) {
+          pillsContainer.innerHTML = `
+            <div class="env-segmented-track p-1 rounded-2xl grid items-center" style="grid-template-columns: repeat(${activeRoutines.length}, minmax(0, 1fr));">
+              ${activeRoutines.map((rt, idx) => {
+                const isActive = rt.id === state.activeRoutineId;
+                const prevActive = idx > 0 && activeRoutines[idx - 1].id === state.activeRoutineId;
+                const dividerCls = (idx > 0 && !isActive && !prevActive) ? 'env-seg-divider' : '';
+                return `
+                  <button type="button" data-routine-pill="${escapeHtml(rt.id)}" onclick="window.selectActiveRoutine('${escapeHtml(rt.id)}')" class="relative py-2 px-2 rounded-xl text-xs tracking-tight leading-tight text-center truncate transition active:scale-[0.98] ${
+                    isActive
+                      ? 'bg-geaYellow text-geaNavy font-extrabold shadow-sm'
+                      : `text-slate-200 hover:text-white font-semibold ${dividerCls}`
+                  }">${escapeHtml(rt.name)}</button>
+                `;
+              }).join('')}
+            </div>
+          `;
         } else {
-          actionsEl.innerHTML = `
-            ${itemsInRoutine.length > 1 ? `
-              <button id="btnReorderExercises" type="button" onclick="window.toggleReorderMode('exercises')" title="Ordenar ejercicios" class="h-7 px-2 rounded-lg text-[11px] font-bold flex items-center gap-1 transition active:scale-95 ${
-                isReorderingEx
-                  ? 'bg-geaYellow/20 border border-geaYellow text-geaYellow'
-                  : 'bg-white/[0.07] hover:bg-white/15 border border-white/15 text-slate-300'
-              }">
-                <i class="fa-solid ${isReorderingEx ? 'fa-check' : 'fa-up-down'} text-[9.5px] text-geaYellow"></i>
-                <span>${isReorderingEx ? 'Listo' : 'Ordenar'}</span>
-              </button>
-            ` : ''}
-            <button type="button" onclick="window.openRoutineEditorModal('${escapeHtml(currentRoutine.id)}')" title="Cambiar nombre o eliminar rutina" class="h-7 px-2.5 rounded-lg bg-white/10 hover:bg-white/15 border border-geaYellow/35 text-geaYellow font-extrabold text-[11px] flex items-center gap-1 transition active:scale-95">
-              <i class="fa-solid fa-pen text-[9.5px]"></i>
-              <span>Editar</span>
+          const colsCls = activeRoutines.length === 4 ? 'grid-cols-2' : 'grid-cols-3';
+          pillsContainer.innerHTML = `
+            <div class="env-segmented-track p-1 rounded-2xl grid ${colsCls} gap-1 items-center">
+              ${activeRoutines.map(rt => {
+                const isActive = rt.id === state.activeRoutineId;
+                return `
+                  <button type="button" data-routine-pill="${escapeHtml(rt.id)}" onclick="window.selectActiveRoutine('${escapeHtml(rt.id)}')" class="py-2 px-2 rounded-xl text-xs tracking-tight leading-tight text-center truncate transition active:scale-[0.98] ${
+                    isActive
+                      ? 'bg-geaYellow text-geaNavy font-extrabold shadow-sm'
+                      : 'text-slate-200 hover:text-white font-semibold hover:bg-white/[0.04]'
+                  }">${escapeHtml(rt.name)}</button>
+                `;
+              }).join('')}
+            </div>
+          `;
+        }
+      } else if (pillsContainer) {
+        pillsContainer.innerHTML = '';
+      }
+
+      if (routineCardEl) {
+        if (!currentRoutine) {
+          routineCardEl.className = 'hidden';
+          routineCardEl.innerHTML = '';
+        } else {
+          let metricsText = '0 ejercicios en esta rutina';
+          if (itemsInRoutine.length > 0) {
+            const totalSets = itemsInRoutine.reduce((s, it) => s + (Number(it.sets) || 0), 0);
+            let estSec = 0;
+            itemsInRoutine.forEach(it => {
+              const setsCount = Math.max(1, Number(it.sets) || 3);
+              const restS = Math.max(30, Number(it.restSec) || 90);
+              estSec += setsCount * 40 + Math.max(0, setsCount - 1) * restS + 75;
+            });
+            const estMin = Math.max(10, Math.round(estSec / 60));
+            const exWord = itemsInRoutine.length === 1 ? 'ejercicio' : 'ejercicios';
+            metricsText = `${itemsInRoutine.length} ${exWord} · ${totalSets} series · ~${estMin} min`;
+          }
+
+          routineCardEl.className = 'gea-card rounded-2xl p-3 flex items-center justify-between gap-3';
+          routineCardEl.innerHTML = `
+            <div class="min-w-0 flex-1">
+              <div class="flex items-center gap-2 min-w-0">
+                <h3 class="font-extrabold text-[15px] sm:text-base text-white leading-tight truncate">${escapeHtml(currentRoutine.name)}</h3>
+                <button type="button" onclick="window.openRoutineEditorModal('${escapeHtml(currentRoutine.id)}')" title="Cambiar nombre o eliminar rutina" aria-label="Editar rutina" class="w-6 h-6 rounded-full bg-white/[0.08] hover:bg-white/15 text-slate-300 hover:text-geaYellow flex items-center justify-center shrink-0 active:scale-95 transition">
+                  <i class="fa-solid fa-pen text-[10px]"></i>
+                </button>
+              </div>
+              <div class="text-[11px] font-mono text-slate-400 truncate mt-1">${escapeHtml(metricsText)}</div>
+            </div>
+            <button type="button" onclick="window.openRoutineCatalogPickerModal('${escapeHtml(currentRoutine.id)}')" class="h-9 px-3.5 rounded-xl bg-geaYellow text-geaNavy font-extrabold text-xs inline-flex items-center gap-1.5 shrink-0 shadow-sm active:scale-95 transition">
+              <i class="fa-solid fa-plus text-[10.5px]"></i>
+              <span>Añadir</span>
             </button>
           `;
         }
       }
 
-      if (addBarEl) {
-        addBarEl.classList.toggle('hidden', !currentRoutine || itemsInRoutine.length === 0);
+      if (listHeaderEl) {
+        if (!currentRoutine || itemsInRoutine.length === 0) {
+          listHeaderEl.classList.add('hidden');
+          listHeaderEl.innerHTML = '';
+        } else {
+          listHeaderEl.classList.remove('hidden');
+          listHeaderEl.innerHTML = `
+            <span class="text-[10.5px] uppercase tracking-wider font-extrabold text-slate-400">
+              Ejercicios (${itemsInRoutine.length})
+            </span>
+            ${itemsInRoutine.length > 1 ? `
+              <button id="btnReorderExercises" type="button" onclick="window.toggleReorderMode('exercises')" title="Ordenar ejercicios" class="px-3 py-1 rounded-full text-[11px] font-extrabold inline-flex items-center gap-1.5 shrink-0 transition active:scale-95 ${
+                isReorderingEx
+                  ? 'bg-geaYellow text-geaNavy shadow-sm'
+                  : 'bg-geaYellow/10 hover:bg-geaYellow/20 border border-geaYellow/45 text-geaYellow'
+              }">
+                <i class="fa-solid ${isReorderingEx ? 'fa-check' : 'fa-up-down'} text-[9.5px]"></i>
+                <span>${isReorderingEx ? 'Listo' : 'Ordenar'}</span>
+              </button>
+            ` : ''}
+          `;
+        }
       }
 
       if (!currentRoutine) {
@@ -17395,7 +17429,7 @@
                 <i class="fa-solid fa-chevron-down text-[9px] transition-transform ${isOpen ? 'rotate-180' : ''}"></i>
               </button>
 
-              <button type="button" onclick="window.openLogWeightUpModal('${escapeHtml(catEx.id)}', '${escapeHtml(item.id)}')" class="px-3 py-1.5 rounded-xl bg-geaYellow text-geaNavy font-extrabold text-[11px] flex items-center gap-1.5 active:scale-95">
+              <button type="button" onclick="window.openLogWeightUpModal('${escapeHtml(catEx.id)}', '${escapeHtml(item.id)}')" class="px-3 py-1.5 rounded-full bg-geaYellow/10 hover:bg-geaYellow/20 border border-geaYellow/45 text-[11px] font-extrabold text-geaYellow inline-flex items-center gap-1.5 shrink-0 active:scale-95 transition">
                 <i class="fa-solid fa-plus text-[10px]"></i>
                 <span>Nueva marca</span>
               </button>
@@ -17439,12 +17473,7 @@
             ` : ''}
           </div>
         `;
-      }).join('') + `
-        <button type="button" onclick="window.openRoutineCatalogPickerModal()" class="w-full py-2.5 px-3.5 rounded-2xl bg-white/[0.04] hover:bg-white/[0.08] border border-dashed border-geaYellow/45 text-xs font-extrabold text-geaYellow flex items-center justify-center gap-1.5 active:scale-[0.99] transition">
-          <i class="fa-solid fa-plus text-[10px]"></i>
-          <span>Añadir ejercicios</span>
-        </button>
-      `;
+      }).join('');
     }
 
     window.moveExerciseOrder = function(routineItemId, delta) {
