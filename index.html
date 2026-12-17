@@ -3204,8 +3204,12 @@
       if (!input) return;
       input.value = '';
       updateSearchClearButton(input);
+      input.blur();
+      if (document.activeElement && typeof document.activeElement.blur === 'function' && document.activeElement !== document.body) {
+        document.activeElement.blur();
+      }
       if (typeof callback === 'function') callback();
-      input.focus();
+      updateVisualViewport();
     };
 
     document.addEventListener('input', (event) => {
