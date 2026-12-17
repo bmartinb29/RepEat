@@ -75,6 +75,7 @@
     :root {
       --safe-top: env(safe-area-inset-top, 0px);
       --safe-bottom: env(safe-area-inset-bottom, 0px);
+      --nav-bottom-offset: max(10px, calc(var(--safe-bottom) - 6px));
 
       color-scheme: dark;
 
@@ -87,14 +88,20 @@
       --bg-subtle-alpha: rgba(4, 11, 26, 0.55);
       --bg-inset-card: rgba(19, 25, 49, 0.95);
       --bg-inset-muted: rgba(19, 25, 49, 0.45);
-      --bg-nav: rgba(4, 15, 38, 0.94);
+      --bg-nav: linear-gradient(180deg, rgba(14, 30, 68, 0.72) 0%, rgba(5, 13, 32, 0.78) 100%);
+      --bg-nav-pill: linear-gradient(180deg, rgba(255, 209, 0, 0.18) 0%, rgba(255, 209, 0, 0.09) 100%);
       --bg-overlay: rgba(0, 0, 0, 0.76);
 
       /* Bordes y sombras */
       --border-card: rgba(255, 255, 255, 0.08);
       --border-subtle: rgba(255, 255, 255, 0.12);
-      --border-nav: rgba(255, 255, 255, 0.10);
+      --border-nav: rgba(255, 255, 255, 0.14);
       --shadow-card: 0 4px 14px -4px rgba(0, 0, 0, 0.42);
+      --shadow-nav: 0 16px 36px -6px rgba(0, 0, 0, 0.68), 0 4px 14px -2px rgba(0, 0, 0, 0.45), inset 0 1px 0.5px rgba(255, 255, 255, 0.20), inset 0 -0.5px 0 rgba(255, 255, 255, 0.05);
+      --shadow-nav-pill: inset 0 1px 0.5px rgba(255, 255, 255, 0.18), inset 0 0 0 1px rgba(255, 209, 0, 0.24), 0 2px 10px -2px rgba(0, 0, 0, 0.36);
+      --nav-idle-icon: #94A3B8;
+      --nav-idle-text: #CBD5E1;
+      --nav-active-ink: #FFD100;
 
       /* Tipografía y acento */
       --text-primary: #F8FAFC;
@@ -139,14 +146,20 @@
       --bg-subtle-alpha: rgba(241, 245, 249, 0.85);
       --bg-inset-card: #F4F7FB;
       --bg-inset-muted: rgba(241, 245, 249, 0.65);
-      --bg-nav: rgba(255, 255, 255, 0.93);
+      --bg-nav: linear-gradient(180deg, rgba(255, 255, 255, 0.78) 0%, rgba(246, 249, 253, 0.68) 100%);
+      --bg-nav-pill: linear-gradient(180deg, rgba(15, 23, 42, 0.075) 0%, rgba(10, 46, 110, 0.095) 100%);
       --bg-overlay: rgba(15, 23, 42, 0.46);
 
       /* Bordes y sombras */
       --border-card: rgba(15, 23, 42, 0.09);
       --border-subtle: rgba(15, 23, 42, 0.12);
-      --border-nav: rgba(15, 23, 42, 0.09);
+      --border-nav: rgba(15, 23, 42, 0.085);
       --shadow-card: 0 4px 16px -4px rgba(15, 23, 42, 0.07), 0 1px 3px rgba(15, 23, 42, 0.04);
+      --shadow-nav: 0 14px 34px -6px rgba(15, 23, 42, 0.15), 0 4px 12px -2px rgba(15, 23, 42, 0.06), inset 0 1px 0.5px rgba(255, 255, 255, 0.95), inset 0 -0.5px 0 rgba(255, 255, 255, 0.60);
+      --shadow-nav-pill: inset 0 1px 0.5px rgba(255, 255, 255, 0.72), inset 0 0 0 1px rgba(10, 46, 110, 0.08), 0 1px 3px rgba(15, 23, 42, 0.05);
+      --nav-idle-icon: #64748B;
+      --nav-idle-text: #334155;
+      --nav-active-ink: #0A2E6E;
 
       /* Tipografía y acento (Azul Marino Corporativo sobre superficies claras) */
       --text-primary: #0F172A;
@@ -195,8 +208,9 @@
       -webkit-font-smoothing: antialiased;
       -moz-osx-font-smoothing: grayscale;
       overscroll-behavior-y: none;
+      min-height: 100dvh;
       padding-top: calc(var(--safe-top) + 6px);
-      padding-bottom: calc(78px + var(--safe-bottom));
+      padding-bottom: 0;
       transition: background-color 0.2s ease, color 0.2s ease;
     }
     .font-mono {
@@ -260,7 +274,7 @@
     .gea-tab-viewport:not(.hidden) {
       display: flex;
       flex-direction: column;
-      height: calc(100dvh - var(--safe-top) - var(--safe-bottom) - 100px);
+      height: calc(100dvh - var(--safe-top) - 22px);
       overflow: hidden;
     }
     .gea-tab-scroll-list {
@@ -269,10 +283,10 @@
       overflow-y: auto;
       -webkit-overflow-scrolling: touch;
       overscroll-behavior-y: contain;
-      padding-bottom: 4.5rem;
+      padding-bottom: calc(var(--nav-bottom-offset) + 8.25rem);
     }
     .gea-tab-scroll-list.no-fab-clearance {
-      padding-bottom: 1rem;
+      padding-bottom: calc(var(--nav-bottom-offset) + 4.75rem);
     }
     .weight-history-scroll {
       max-height: clamp(11.5rem, 32dvh, 17.5rem);
@@ -287,12 +301,90 @@
       border-radius: 1rem;
       overflow: hidden;
     }
-    .bottom-nav {
-      padding-bottom: max(8px, var(--safe-bottom));
+    .bottom-nav-shell {
+      bottom: var(--nav-bottom-offset);
+    }
+    .bottom-nav-capsule {
+      padding: 4px;
+      border-radius: 9999px;
       background: var(--bg-nav);
-      backdrop-filter: blur(18px);
-      -webkit-backdrop-filter: blur(18px);
-      border-top: 1px solid var(--border-nav);
+      border: 1px solid var(--border-nav);
+      box-shadow: var(--shadow-nav);
+      backdrop-filter: blur(22px) saturate(185%);
+      -webkit-backdrop-filter: blur(22px) saturate(185%);
+      transition: background 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+    .bottom-nav-track {
+      position: relative;
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      align-items: center;
+    }
+    .bottom-nav-glider {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      left: 0;
+      width: 20%;
+      border-radius: 9999px;
+      background: var(--bg-nav-pill);
+      box-shadow: var(--shadow-nav-pill);
+      transform: translate3d(calc(var(--active-nav-idx, 0) * 100%), 0, 0);
+      transition: transform 0.32s cubic-bezier(0.32, 0.72, 0, 1), background 0.2s ease, box-shadow 0.2s ease;
+      pointer-events: none;
+      will-change: transform;
+    }
+    .nav-btn {
+      position: relative;
+      z-index: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 7px 2px 6px;
+      border-radius: 9999px;
+      min-width: 0;
+      user-select: none;
+      transition: transform 0.14s ease;
+    }
+    .nav-btn:active {
+      transform: scale(0.94);
+    }
+    .nav-btn .nav-icon {
+      font-size: 16.5px;
+      line-height: 1;
+      color: var(--nav-idle-icon);
+      transition: color 0.2s ease, transform 0.24s cubic-bezier(0.32, 0.72, 0, 1);
+    }
+    .nav-btn .nav-label {
+      margin-top: 4px;
+      font-size: 10px;
+      line-height: 1.1;
+      letter-spacing: -0.01em;
+      font-weight: 600;
+      color: var(--nav-idle-text);
+      max-width: 100%;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      transition: color 0.2s ease;
+    }
+    @media (min-width: 385px) {
+      .nav-btn .nav-label {
+        font-size: 10.5px;
+      }
+    }
+    .nav-btn:hover:not(.is-active) .nav-icon,
+    .nav-btn:hover:not(.is-active) .nav-label {
+      color: var(--text-primary);
+    }
+    .nav-btn.is-active .nav-icon {
+      color: var(--nav-active-ink);
+      transform: translateY(-0.5px) scale(1.05);
+    }
+    .nav-btn.is-active .nav-label {
+      color: var(--nav-active-ink);
+      font-weight: 800;
     }
     .phase-scroll-track {
       scroll-snap-type: x proximity;
@@ -305,13 +397,13 @@
     .pantry-viewport:not(.hidden) {
       display: flex;
       flex-direction: column;
-      height: calc(100dvh - var(--safe-top) - var(--safe-bottom) - 100px);
+      height: calc(100dvh - var(--safe-top) - 22px);
       overflow: hidden;
     }
     .fab-primary-action {
       position: fixed;
-      right: max(14px, calc((100vw - 36rem) / 2 + 14px));
-      bottom: calc(80px + var(--safe-bottom));
+      right: max(14px, calc((100vw - 36rem) / 2 + 16px));
+      bottom: calc(var(--nav-bottom-offset) + 4.2rem);
       z-index: 35;
       background-color: var(--accent-fill);
       color: var(--accent-on-fill);
@@ -332,7 +424,7 @@
       overflow-y: auto;
       -webkit-overflow-scrolling: touch;
       overscroll-behavior-y: contain;
-      padding-bottom: 4.25rem;
+      padding-bottom: calc(var(--nav-bottom-offset) + 8.25rem);
     }
     @keyframes laserScan {
       0%, 100% { top: 18%; opacity: 0.55; }
@@ -512,11 +604,11 @@
       max-height: none;
     }
 
-    /* Vista Entreno: viewport fijo en subvista Inventario y avatares anatómicos */
+    /* Vista Entreno: viewport fijo en subvistas y avatares anatómicos */
     .entreno-viewport:not(.hidden) {
       display: flex;
       flex-direction: column;
-      height: calc(100dvh - var(--safe-top) - var(--safe-bottom) - 100px);
+      height: calc(100dvh - var(--safe-top) - 22px);
       overflow: hidden;
     }
     .entreno-subview:not(.hidden) {
@@ -531,7 +623,7 @@
       overflow-y: auto;
       -webkit-overflow-scrolling: touch;
       overscroll-behavior-y: contain;
-      padding-bottom: 4.25rem;
+      padding-bottom: calc(var(--nav-bottom-offset) + 8.25rem);
     }
     .muscle-svg-avatar .muscle-base-stroke {
       stroke: #94A3B8;
@@ -916,7 +1008,7 @@
     }
   </style>
 </head>
-<body class="min-h-screen antialiased selection:bg-geaYellow selection:text-geaNavy">
+<body class="antialiased selection:bg-geaYellow selection:text-geaNavy">
 
   <!-- PANTALLA DE LOGIN PRIVADO + COMPATIBILIDAD LLAVERO iOS -->
   <section id="authScreen" class="fixed inset-0 z-50 flex items-center justify-center p-5 bg-[#040B1A]">
@@ -1378,29 +1470,34 @@
       <span id="globalActionFabLabel">Añadir</span>
     </button>
 
-    <!-- BARRA DE NAVEGACIÓN INFERIOR (Hoy · Despensa · Entreno · Progreso · Ajustes) -->
-    <nav class="bottom-nav fixed bottom-0 left-0 right-0 z-40">
-      <div class="max-w-xl mx-auto grid grid-cols-5 px-1 pt-1.5">
-        <button onclick="window.switchTab('hoy')" id="nav-hoy" class="nav-btn flex flex-col items-center justify-center py-1.5 rounded-xl text-geaYellow bg-geaYellow/10">
-          <i class="fa-solid fa-bullseye text-base"></i>
-          <span class="text-[10px] font-bold mt-1">Hoy</span>
-        </button>
-        <button onclick="window.switchTab('despensa')" id="nav-despensa" class="nav-btn flex flex-col items-center justify-center py-1.5 rounded-xl text-slate-400">
-          <i class="fa-solid fa-basket-shopping text-base"></i>
-          <span class="text-[10px] font-medium mt-1">Despensa</span>
-        </button>
-        <button onclick="window.switchTab('entreno')" id="nav-entreno" class="nav-btn flex flex-col items-center justify-center py-1.5 rounded-xl text-slate-400">
-          <i class="fa-solid fa-dumbbell text-base"></i>
-          <span class="text-[10px] font-medium mt-1">Entreno</span>
-        </button>
-        <button onclick="window.switchTab('progreso')" id="nav-progreso" class="nav-btn flex flex-col items-center justify-center py-1.5 rounded-xl text-slate-400">
-          <i class="fa-solid fa-chart-line text-base"></i>
-          <span class="text-[10px] font-medium mt-1">Progreso</span>
-        </button>
-        <button onclick="window.switchTab('ajustes')" id="nav-ajustes" class="nav-btn flex flex-col items-center justify-center py-1.5 rounded-xl text-slate-400">
-          <i class="fa-solid fa-gear text-base"></i>
-          <span class="text-[10px] font-medium mt-1">Ajustes</span>
-        </button>
+    <!-- BARRA DE NAVEGACIÓN INFERIOR FLOTANTE (CÁPSULA GLASSMORPHISM) -->
+    <nav aria-label="Navegación principal" class="bottom-nav-shell fixed left-0 right-0 z-40 pointer-events-none">
+      <div class="max-w-xl mx-auto px-2.5 sm:px-4">
+        <div class="bottom-nav-capsule pointer-events-auto">
+          <div id="bottomNavTrack" class="bottom-nav-track" style="--active-nav-idx: 0;">
+            <div id="bottomNavGlider" class="bottom-nav-glider" aria-hidden="true"></div>
+            <button type="button" onclick="window.switchTab('hoy')" id="nav-hoy" aria-current="page" class="nav-btn is-active">
+              <i class="fa-solid fa-bullseye nav-icon"></i>
+              <span class="nav-label">Hoy</span>
+            </button>
+            <button type="button" onclick="window.switchTab('despensa')" id="nav-despensa" aria-current="false" class="nav-btn">
+              <i class="fa-solid fa-basket-shopping nav-icon"></i>
+              <span class="nav-label">Despensa</span>
+            </button>
+            <button type="button" onclick="window.switchTab('entreno')" id="nav-entreno" aria-current="false" class="nav-btn">
+              <i class="fa-solid fa-dumbbell nav-icon"></i>
+              <span class="nav-label">Entreno</span>
+            </button>
+            <button type="button" onclick="window.switchTab('progreso')" id="nav-progreso" aria-current="false" class="nav-btn">
+              <i class="fa-solid fa-chart-line nav-icon"></i>
+              <span class="nav-label">Progreso</span>
+            </button>
+            <button type="button" onclick="window.switchTab('ajustes')" id="nav-ajustes" aria-current="false" class="nav-btn">
+              <i class="fa-solid fa-gear nav-icon"></i>
+              <span class="nav-label">Ajustes</span>
+            </button>
+          </div>
+        </div>
       </div>
     </nav>
 
@@ -5185,6 +5282,22 @@
       else renderPeso();
     };
 
+    const MAIN_NAV_TABS = ['hoy', 'despensa', 'entreno', 'progreso', 'ajustes'];
+
+    function syncBottomNavUI() {
+      const curTab = MAIN_NAV_TABS.includes(state.activeTab) ? state.activeTab : 'hoy';
+      const activeIdx = Math.max(0, MAIN_NAV_TABS.indexOf(curTab));
+      document.getElementById('bottomNavTrack')?.style.setProperty('--active-nav-idx', String(activeIdx));
+      MAIN_NAV_TABS.forEach(t => {
+        document.getElementById(`tab-${t}`)?.classList.toggle('hidden', t !== curTab);
+        const btn = document.getElementById(`nav-${t}`);
+        if (!btn) return;
+        const isAct = t === curTab;
+        btn.classList.toggle('is-active', isAct);
+        btn.setAttribute('aria-current', isAct ? 'page' : 'false');
+      });
+    }
+
     window.switchTab = function(tabId) {
       let nextTab = tabId;
       if (nextTab === 'calendario') {
@@ -5199,20 +5312,11 @@
       if (state.calendarSheetOpen && !(nextTab === 'progreso' && state.progressSubtab === 'nutricion')) {
         window.closeCalendarDaySheet(true);
       }
-      state.activeTab = nextTab;
-      ['hoy', 'despensa', 'entreno', 'progreso', 'ajustes'].forEach(t => {
-        document.getElementById(`tab-${t}`)?.classList.toggle('hidden', t !== nextTab);
-        const btn = document.getElementById(`nav-${t}`);
-        if (!btn) return;
-        if (t === nextTab) {
-          btn.className = 'nav-btn flex flex-col items-center justify-center py-1.5 rounded-xl text-geaYellow bg-geaYellow/10';
-        } else {
-          btn.className = 'nav-btn flex flex-col items-center justify-center py-1.5 rounded-xl text-slate-400 hover:text-slate-200';
-        }
-      });
+      state.activeTab = MAIN_NAV_TABS.includes(nextTab) ? nextTab : 'hoy';
+      syncBottomNavUI();
       renderAll();
       window.scrollTo(0, 0);
-      document.querySelectorAll(`#tab-${nextTab} > [data-scroll-area]`).forEach(el => {
+      document.querySelectorAll(`#tab-${state.activeTab} > [data-scroll-area]`).forEach(el => {
         el.scrollTop = 0;
       });
     };
@@ -20241,6 +20345,7 @@
     // =========================================================
 
     function renderAll() {
+      syncBottomNavUI();
       syncProgressSubtabUI();
       renderHoy();
       renderDespensa();
