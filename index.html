@@ -575,6 +575,29 @@
     html[data-theme="light"] button:not(.bg-geaYellow) .muscle-svg-pill .muscle-target {
       fill: var(--accent-ink);
     }
+    .env-segmented-track {
+      background-color: rgba(0, 24, 66, 0.72);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+    }
+    .env-seg-divider::before {
+      content: "";
+      position: absolute;
+      left: 0;
+      top: 6px;
+      bottom: 6px;
+      width: 1px;
+      background-color: rgba(255, 255, 255, 0.12);
+      pointer-events: none;
+    }
+    .muscle-filter-pill:not(.bg-geaYellow) {
+      background-color: rgba(0, 24, 66, 0.72);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      color: #E2E8F0;
+    }
+    .muscle-filter-pill:not(.bg-geaYellow):hover {
+      border-color: rgba(255, 209, 0, 0.45);
+      color: #FFFFFF;
+    }
     #modalContent.modal-routine-editor {
       height: calc(var(--visual-viewport-height, 100dvh) - var(--safe-top) - 16px);
     }
@@ -635,8 +658,32 @@
       border-color: var(--accent-soft-border);
       box-shadow: 0 10px 26px -6px rgba(15, 23, 42, 0.22), 0 2px 6px rgba(15, 23, 42, 0.08);
     }
-    html[data-theme="light"] #catalogEnvPillsBar > button:not(.bg-geaYellow),
-    html[data-theme="light"] #catalogMusclePills > button:not(.bg-geaYellow),
+    html[data-theme="light"] .env-segmented-track {
+      background-color: #FFFFFF;
+      border-color: var(--border-subtle);
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.05);
+    }
+    html[data-theme="light"] #modalContent .env-segmented-track,
+    html[data-theme="light"] #subModalContent .env-segmented-track {
+      background-color: var(--bg-subtle);
+    }
+    html[data-theme="light"] .env-seg-divider::before {
+      background-color: rgba(15, 23, 42, 0.11);
+    }
+    html[data-theme="light"] .muscle-filter-pill:not(.bg-geaYellow) {
+      background-color: #FFFFFF;
+      border-color: var(--border-subtle);
+      color: #1E293B;
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.05);
+    }
+    html[data-theme="light"] .muscle-filter-pill:not(.bg-geaYellow):hover {
+      border-color: var(--accent-soft-border);
+      color: var(--text-primary);
+    }
+    html[data-theme="light"] #modalContent .muscle-filter-pill:not(.bg-geaYellow),
+    html[data-theme="light"] #subModalContent .muscle-filter-pill:not(.bg-geaYellow) {
+      background-color: var(--bg-subtle);
+    }
     html[data-theme="light"] #pantryCategoryPills > button:not(.bg-geaYellow):not(.bg-sky-400) {
       background-color: #FFFFFF;
       box-shadow: 0 1px 2px rgba(15, 23, 42, 0.05);
@@ -1115,9 +1162,35 @@
             </button>
           </div>
 
-          <div id="catalogEnvPillsBar" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5 shrink-0"></div>
+          <div id="catalogFiltersPanel" class="pt-2 pb-2.5 border-t border-b border-white/[0.08] space-y-2.5 shrink-0">
+            <div class="space-y-1.5">
+              <div class="flex items-center justify-between gap-2 px-0.5">
+                <span class="text-[10.5px] uppercase tracking-wider font-extrabold text-slate-400 flex items-center gap-1.5 min-w-0">
+                  <i class="fa-solid fa-location-dot text-sky-400 text-[11px] shrink-0"></i>
+                  <span class="truncate">Entorno de entrenamiento</span>
+                </span>
+                <button id="catalogEditMaterialBtn" type="button" onclick="window.openCatalogMaterialManager()" class="px-2.5 py-1 rounded-full bg-geaYellow/10 hover:bg-geaYellow/20 border border-geaYellow/45 text-[11px] font-extrabold text-geaYellow inline-flex items-center gap-1.5 shrink-0 active:scale-95 transition">
+                  <i class="fa-solid fa-pen text-[9.5px]"></i>
+                  <span>Editar material</span>
+                </button>
+              </div>
+              <div id="catalogEnvPillsBar"></div>
+            </div>
 
-          <div id="catalogMusclePills" class="flex gap-1.5 overflow-x-auto no-scrollbar pb-0.5 shrink-0"></div>
+            <div class="space-y-1.5">
+              <div class="flex items-center justify-between gap-2 px-0.5">
+                <span class="text-[10.5px] uppercase tracking-wider font-extrabold text-slate-400 flex items-center gap-1.5">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" class="w-3.5 h-3.5 text-geaYellow shrink-0" aria-hidden="true">
+                    <path d="M12.409 13.017A5 5 0 0 1 22 15c0 3.866-4 7-9 7-4.077 0-8.153-.82-10.371-2.462-.426-.316-.631-.832-.62-1.362C2.118 12.723 2.627 2 10 2a3 3 0 0 1 3 3 2 2 0 0 1-2 2c-1.105 0-1.64-.444-2-1"/>
+                    <path d="M15 14a5 5 0 0 0-7.584 2"/>
+                    <path d="M9.964 6.825C8.019 7.977 9.5 13 8 15"/>
+                  </svg>
+                  <span>Grupo muscular</span>
+                </span>
+              </div>
+              <div id="catalogMusclePills"></div>
+            </div>
+          </div>
 
           <div data-scroll-area="entreno-catalog" class="entreno-scroll-list no-scrollbar">
             <div id="catalogExerciseResults" class="space-y-2"></div>
@@ -1846,7 +1919,7 @@
       return [
         {
           id: 'env_gym',
-          name: 'Mi Gym',
+          name: 'Gym',
           icon: 'fa-dumbbell',
           equipments: [...EXERCISE_EQUIPMENTS],
           hasBench: true,
@@ -2017,6 +2090,124 @@
       return '';
     }
 
+
+    const PRIMARY_MUSCLE_FILTERS = ['Pecho', 'Espalda', 'Hombro'];
+
+    function renderBicepSectionIconHtml() {
+      return `
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" class="w-3.5 h-3.5 text-geaYellow shrink-0" aria-hidden="true">
+          <path d="M12.409 13.017A5 5 0 0 1 22 15c0 3.866-4 7-9 7-4.077 0-8.153-.82-10.371-2.462-.426-.316-.631-.832-.62-1.362C2.118 12.723 2.627 2 10 2a3 3 0 0 1 3 3 2 2 0 0 1-2 2c-1.105 0-1.64-.444-2-1"/>
+          <path d="M15 14a5 5 0 0 0-7.584 2"/>
+          <path d="M9.964 6.825C8.019 7.977 9.5 13 8 15"/>
+        </svg>
+      `;
+    }
+
+    function renderEnvSegmentedBarHtml({ activeEnvId = 'all', selectFnName = 'window.setCatalogActiveEnv', showCounts = true } = {}) {
+      const envs = state.gymEnvsConfig?.envs || [];
+      const totalAll = state.exerciseCatalog.length;
+      const curId = (activeEnvId && activeEnvId !== 'all' && findGymEnvById(activeEnvId)) ? activeEnvId : 'all';
+
+      const segments = [
+        { id: 'all', label: showCounts ? `Todo (${totalAll})` : 'Todo' },
+        ...envs.map(env => {
+          const cnt = showCounts
+            ? state.exerciseCatalog.filter(c => evaluateExerciseForEnv(c, env).allowed).length
+            : 0;
+          return {
+            id: env.id,
+            label: showCounts ? `${env.name} (${cnt})` : env.name
+          };
+        })
+      ];
+
+      if (segments.length <= 4) {
+        return `
+          <div class="env-segmented-track p-0.5 rounded-full grid items-center" style="grid-template-columns: repeat(${segments.length}, minmax(0, 1fr));">
+            ${segments.map((seg, idx) => {
+              const isActive = seg.id === curId;
+              const prevActive = idx > 0 && segments[idx - 1].id === curId;
+              const dividerCls = (idx > 0 && !isActive && !prevActive) ? 'env-seg-divider' : '';
+              return `
+                <button type="button" onclick="${selectFnName}('${escapeHtml(seg.id)}')" class="relative py-1.5 px-1.5 rounded-full text-[11px] tracking-tight leading-tight text-center truncate transition active:scale-[0.98] ${
+                  isActive
+                    ? 'bg-geaYellow text-geaNavy font-extrabold shadow-sm'
+                    : `text-slate-200 hover:text-white font-semibold ${dividerCls}`
+                }">${escapeHtml(seg.label)}</button>
+              `;
+            }).join('')}
+          </div>
+        `;
+      }
+
+      return `
+        <div class="env-segmented-track p-1 rounded-2xl grid grid-cols-3 gap-1 items-center">
+          ${segments.map(seg => {
+            const isActive = seg.id === curId;
+            return `
+              <button type="button" onclick="${selectFnName}('${escapeHtml(seg.id)}')" class="py-1.5 px-2 rounded-xl text-[11px] tracking-tight leading-tight text-center truncate transition active:scale-[0.98] ${
+                isActive
+                  ? 'bg-geaYellow text-geaNavy font-extrabold shadow-sm'
+                  : 'text-slate-200 hover:text-white font-semibold hover:bg-white/[0.04]'
+              }">${escapeHtml(seg.label)}</button>
+            `;
+          }).join('')}
+        </div>
+      `;
+    }
+
+    function renderMuscleFilterPillsGroupHtml({
+      curMuscle = 'Todos',
+      expanded = false,
+      selectFnName = 'window.setCatalogMuscleFilter',
+      toggleExpandFnName = 'window.toggleCatalogMusclesExpanded'
+    } = {}) {
+      const renderPill = (mg) => {
+        const active = curMuscle === mg;
+        return `
+          <button type="button" onclick="${selectFnName}('${escapeHtml(mg)}')" class="muscle-filter-pill rounded-full px-3 py-1.5 text-[11.5px] leading-tight whitespace-nowrap transition active:scale-95 ${
+            active
+              ? 'bg-geaYellow text-geaNavy font-extrabold shadow-sm'
+              : 'font-bold'
+          }">${escapeHtml(mg)}</button>
+        `;
+      };
+
+      if (expanded) {
+        const allGroups = ['Todos', ...MUSCLE_GROUPS];
+        return `
+          <div class="flex flex-wrap items-center gap-1.5">
+            ${allGroups.map(renderPill).join('')}
+            <button type="button" onclick="${toggleExpandFnName}()" class="muscle-filter-pill rounded-full px-3 py-1.5 text-[11.5px] leading-tight font-bold whitespace-nowrap inline-flex items-center gap-1.5 transition active:scale-95">
+              <i class="fa-solid fa-caret-up text-[10px] text-geaYellow"></i>
+              <span>Menos</span>
+            </button>
+          </div>
+        `;
+      }
+
+      let visibleMuscles = [...PRIMARY_MUSCLE_FILTERS];
+      if (curMuscle && curMuscle !== 'Todos' && !PRIMARY_MUSCLE_FILTERS.includes(curMuscle)) {
+        if (curMuscle === 'Femoral y Glúteo') {
+          visibleMuscles = ['Pecho', curMuscle];
+        } else {
+          visibleMuscles = ['Pecho', 'Espalda', curMuscle];
+        }
+      }
+      const hiddenCount = Math.max(0, MUSCLE_GROUPS.length - visibleMuscles.length);
+
+      return `
+        <div class="flex flex-wrap items-center gap-1.5">
+          ${['Todos', ...visibleMuscles].map(renderPill).join('')}
+          ${hiddenCount > 0 ? `
+            <button type="button" onclick="${toggleExpandFnName}()" class="muscle-filter-pill rounded-full px-3 py-1.5 text-[11.5px] leading-tight font-bold whitespace-nowrap inline-flex items-center gap-1.5 transition active:scale-95">
+              <i class="fa-solid fa-caret-down text-[10px] opacity-80"></i>
+              <span>Más (${hiddenCount})</span>
+            </button>
+          ` : ''}
+        </div>
+      `;
+    }
 
     function normalizeMuscleGroup(rawGroup, exerciseName = '') {
       const ng = normalizeSearchText(rawGroup || '');
@@ -2245,6 +2436,7 @@
       reorderMode: { exercises: false, phases: false, supplements: false },
       activeRoutineId: '',
       catalogMuscleFilter: 'Todos',
+      catalogMusclesExpanded: false,
       catalogShowDiscarded: false,
       gymEnvsConfig: normalizeGymEnvsConfig(null),
       exerciseBlockFilter: 'empuje',
@@ -2326,6 +2518,7 @@
       state.routineItems = [];
       state.activeRoutineId = '';
       state.catalogMuscleFilter = 'Todos';
+      state.catalogMusclesExpanded = false;
       state.catalogShowDiscarded = false;
       state.gymEnvsConfig = normalizeGymEnvsConfig(null);
       state.entrenoSubtab = 'routines';
@@ -17716,35 +17909,12 @@
       const box = document.getElementById('routineEditorEnvPills');
       const rt = window._draftRoutine;
       if (!box || !rt) return;
-      const envs = state.gymEnvsConfig?.envs || [];
       const curEnvId = (rt.envId && rt.envId !== 'all' && findGymEnvById(rt.envId)) ? rt.envId : 'all';
-
-      const allBtn = `
-        <button type="button" onclick="window.setDraftRoutineEnv('all')" class="px-2.5 py-1 rounded-xl text-[11px] font-bold whitespace-nowrap shrink-0 transition inline-flex items-center gap-1 ${
-          curEnvId === 'all'
-            ? 'bg-geaYellow text-geaNavy shadow-sm'
-            : 'bg-[#040B1A] text-slate-300 border border-white/10 hover:border-geaYellow/40'
-        }">
-          <i class="fa-solid fa-layer-group text-[9.5px] opacity-85"></i>
-          <span>Todo</span>
-        </button>
-      `;
-
-      const envBtns = envs.map(env => {
-        const active = curEnvId === env.id;
-        return `
-          <button type="button" onclick="window.setDraftRoutineEnv('${escapeHtml(env.id)}')" class="px-2.5 py-1 rounded-xl text-[11px] font-bold whitespace-nowrap shrink-0 transition inline-flex items-center gap-1.5 ${
-            active
-              ? 'bg-geaYellow text-geaNavy shadow-sm'
-              : 'bg-[#040B1A] text-slate-300 border border-white/10 hover:border-geaYellow/40'
-          }">
-            <i class="fa-solid ${escapeHtml(env.icon || 'fa-dumbbell')} text-[9.5px] opacity-85"></i>
-            <span>${escapeHtml(env.name)}</span>
-          </button>
-        `;
-      }).join('');
-
-      box.innerHTML = allBtn + envBtns;
+      box.innerHTML = renderEnvSegmentedBarHtml({
+        activeEnvId: curEnvId,
+        selectFnName: 'window.setDraftRoutineEnv',
+        showCounts: false
+      });
     };
 
     function renderRoutineEditorModalContent() {
@@ -17761,15 +17931,18 @@
               <input id="routineDraftName" oninput="window.onRoutineDraftNameInput(this.value)" type="text" value="${escapeHtml(rt.name)}" placeholder="Ej. Empuje Gym, Fullbody Casa..." class="w-full px-3 py-2.5 rounded-xl bg-[#040B1A] border border-white/15 text-xs text-white focus:border-geaYellow focus:outline-none" />
             </div>
 
-            <div>
-              <div class="flex items-center justify-between gap-2 mb-1">
-                <span class="text-[11px] text-slate-300 font-semibold">Entorno de material (filtra al añadir ejercicios)</span>
-                <button type="button" onclick="window.openGymEnvManagerModal(window._draftRoutine?.envId, 'routine_editor')" class="text-[10.5px] font-bold text-geaYellow hover:underline inline-flex items-center gap-1 shrink-0">
-                  <i class="fa-solid fa-sliders text-[9.5px]"></i>
+            <div class="space-y-1.5 pt-0.5">
+              <div class="flex items-center justify-between gap-2 px-0.5">
+                <span class="text-[10.5px] uppercase tracking-wider font-extrabold text-slate-400 flex items-center gap-1.5 min-w-0">
+                  <i class="fa-solid fa-location-dot text-sky-400 text-[10.5px] shrink-0"></i>
+                  <span class="truncate">Entorno de entrenamiento</span>
+                </span>
+                <button type="button" onclick="window.openGymEnvManagerModal(window._draftRoutine?.envId, 'routine_editor')" class="px-2.5 py-0.5 rounded-full bg-geaYellow/10 hover:bg-geaYellow/20 border border-geaYellow/45 text-[10.5px] font-extrabold text-geaYellow inline-flex items-center gap-1.5 shrink-0 active:scale-95 transition">
+                  <i class="fa-solid fa-pen text-[9px]"></i>
                   <span>Editar material</span>
                 </button>
               </div>
-              <div id="routineEditorEnvPills" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5"></div>
+              <div id="routineEditorEnvPills"></div>
             </div>
           </div>
 
@@ -17953,6 +18126,7 @@
       if (!window._draftRoutine) return;
       if (!preserveFilters) {
         window._draftRoutineMuscleFilter = 'Todos';
+        window._draftRoutineMusclesExpanded = false;
         window._draftRoutineShowDiscarded = false;
       }
 
@@ -17976,9 +18150,31 @@
             </button>
           </div>
 
-          <div id="routinePickerEnvPills" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5 shrink-0"></div>
+          <div class="pt-1.5 pb-2 border-t border-b border-white/[0.08] space-y-2 shrink-0">
+            <div class="space-y-1">
+              <div class="flex items-center justify-between gap-2 px-0.5">
+                <span class="text-[10px] uppercase tracking-wider font-extrabold text-slate-400 flex items-center gap-1.5 min-w-0">
+                  <i class="fa-solid fa-location-dot text-sky-400 text-[10.5px] shrink-0"></i>
+                  <span class="truncate">Entorno de entrenamiento</span>
+                </span>
+                <button type="button" onclick="window.openRoutinePickerMaterialManager()" class="px-2.5 py-0.5 rounded-full bg-geaYellow/10 hover:bg-geaYellow/20 border border-geaYellow/45 text-[10.5px] font-extrabold text-geaYellow inline-flex items-center gap-1 shrink-0 active:scale-95 transition">
+                  <i class="fa-solid fa-pen text-[9px]"></i>
+                  <span>Editar material</span>
+                </button>
+              </div>
+              <div id="routinePickerEnvPills"></div>
+            </div>
 
-          <div id="routinePickerMusclePills" class="flex gap-1.5 overflow-x-auto no-scrollbar pb-0.5 shrink-0"></div>
+            <div class="space-y-1">
+              <div class="flex items-center justify-between gap-2 px-0.5">
+                <span class="text-[10px] uppercase tracking-wider font-extrabold text-slate-400 flex items-center gap-1.5">
+                  ${renderBicepSectionIconHtml()}
+                  <span>Grupo muscular</span>
+                </span>
+              </div>
+              <div id="routinePickerMusclePills"></div>
+            </div>
+          </div>
 
           <div id="routineCatalogSearchResults" class="space-y-2 overflow-y-auto pr-0.5"></div>
 
@@ -17994,6 +18190,13 @@
       window.renderRoutinePickerEnvPills();
       window.renderRoutinePickerMusclePills();
       window.filterRoutineCatalogPicker();
+    };
+
+    window.openRoutinePickerMaterialManager = function() {
+      const curEnvId = (window._draftRoutine?.envId && findGymEnvById(window._draftRoutine.envId))
+        ? window._draftRoutine.envId
+        : 'all';
+      window.openGymEnvManagerModal(curEnvId, 'routine_picker');
     };
 
     window.setRoutinePickerEnv = function(envId) {
@@ -18016,66 +18219,39 @@
     window.renderRoutinePickerEnvPills = function() {
       const pillsEl = document.getElementById('routinePickerEnvPills');
       if (!pillsEl || !window._draftRoutine) return;
-      const envs = state.gymEnvsConfig?.envs || [];
       const curEnvId = (window._draftRoutine.envId && findGymEnvById(window._draftRoutine.envId))
         ? window._draftRoutine.envId
         : 'all';
-      const totalCount = state.exerciseCatalog.length;
-
-      const allPill = `
-        <button type="button" onclick="window.setRoutinePickerEnv('all')" class="px-2.5 py-1 rounded-xl text-[11px] font-bold whitespace-nowrap transition inline-flex items-center gap-1 shrink-0 ${
-          curEnvId === 'all' ? 'bg-geaYellow text-geaNavy shadow-sm' : 'bg-[#040B1A] text-slate-300 border border-white/10'
-        }">
-          <i class="fa-solid fa-layer-group text-[9.5px] opacity-85"></i>
-          <span>Todo (${totalCount})</span>
-        </button>
-      `;
-
-      const envPills = envs.map(env => {
-        const active = curEnvId === env.id;
-        const compatCount = state.exerciseCatalog.filter(c => evaluateExerciseForEnv(c, env).allowed).length;
-        return `
-          <button type="button" onclick="window.setRoutinePickerEnv('${escapeHtml(env.id)}')" class="px-2.5 py-1 rounded-xl text-[11px] font-bold whitespace-nowrap transition inline-flex items-center gap-1.5 shrink-0 ${
-            active ? 'bg-geaYellow text-geaNavy shadow-sm' : 'bg-[#040B1A] text-slate-300 border border-white/10'
-          }">
-            <i class="fa-solid ${escapeHtml(env.icon || 'fa-dumbbell')} text-[9.5px] opacity-85"></i>
-            <span>${escapeHtml(env.name)} (${compatCount})</span>
-          </button>
-        `;
-      }).join('');
-
-      const editBtn = `
-        <button type="button" onclick="window.openGymEnvManagerModal('${escapeHtml(curEnvId)}', 'routine_picker')" class="px-2.5 py-1 rounded-xl text-[11px] font-extrabold whitespace-nowrap transition inline-flex items-center gap-1 shrink-0 bg-white/[0.07] hover:bg-white/15 border border-geaYellow/35 text-geaYellow">
-          <i class="fa-solid fa-sliders text-[9.5px]"></i>
-          <span>Material</span>
-        </button>
-      `;
-
-      pillsEl.innerHTML = allPill + envPills + editBtn;
+      pillsEl.innerHTML = renderEnvSegmentedBarHtml({
+        activeEnvId: curEnvId,
+        selectFnName: 'window.setRoutinePickerEnv',
+        showCounts: true
+      });
     };
 
     window.setRoutinePickerMuscle = function(muscle) {
       window._draftRoutineMuscleFilter = muscle || 'Todos';
+      if (!muscle || muscle === 'Todos') {
+        window._draftRoutineMusclesExpanded = false;
+      }
       window.renderRoutinePickerMusclePills();
       window.filterRoutineCatalogPicker();
+    };
+
+    window.toggleRoutinePickerMusclesExpanded = function() {
+      window._draftRoutineMusclesExpanded = !window._draftRoutineMusclesExpanded;
+      window.renderRoutinePickerMusclePills();
     };
 
     window.renderRoutinePickerMusclePills = function() {
       const pillsEl = document.getElementById('routinePickerMusclePills');
       if (!pillsEl) return;
-      const cur = window._draftRoutineMuscleFilter || 'Todos';
-      const groups = ['Todos', ...MUSCLE_GROUPS];
-      pillsEl.innerHTML = groups.map(mg => {
-        const active = cur === mg;
-        const iconHtml = mg === 'Todos'
-          ? '<i class="fa-solid fa-layer-group text-[10px] opacity-85"></i>'
-          : renderMusclePillSvgHtml(mg, 'w-4 h-4');
-        return `
-          <button type="button" onclick="window.setRoutinePickerMuscle('${escapeHtml(mg)}')" class="px-2.5 py-1 rounded-xl text-[11px] font-bold whitespace-nowrap transition inline-flex items-center gap-1.5 shrink-0 ${
-            active ? 'bg-geaYellow text-geaNavy' : 'bg-[#040B1A] text-slate-300 border border-white/10'
-          }">${iconHtml}<span>${escapeHtml(mg)}</span></button>
-        `;
-      }).join('');
+      pillsEl.innerHTML = renderMuscleFilterPillsGroupHtml({
+        curMuscle: window._draftRoutineMuscleFilter || 'Todos',
+        expanded: !!window._draftRoutineMusclesExpanded,
+        selectFnName: 'window.setRoutinePickerMuscle',
+        toggleExpandFnName: 'window.toggleRoutinePickerMusclesExpanded'
+      });
     };
 
     window.filterRoutineCatalogPicker = function(preserveScroll = false) {
@@ -18437,7 +18613,22 @@
 
     window.setCatalogMuscleFilter = function(muscle) {
       state.catalogMuscleFilter = muscle || 'Todos';
+      if (!muscle || muscle === 'Todos') {
+        state.catalogMusclesExpanded = false;
+      }
       window.renderExerciseCatalog();
+    };
+
+    window.toggleCatalogMusclesExpanded = function() {
+      state.catalogMusclesExpanded = !state.catalogMusclesExpanded;
+      window.renderExerciseCatalog();
+    };
+
+    window.openCatalogMaterialManager = function() {
+      const activeEnvId = (state.gymEnvsConfig?.activeEnvId && findGymEnvById(state.gymEnvsConfig.activeEnvId))
+        ? state.gymEnvsConfig.activeEnvId
+        : 'all';
+      window.openGymEnvManagerModal(activeEnvId, 'catalog');
     };
 
     window.setCatalogActiveEnv = function(envId) {
@@ -18505,55 +18696,20 @@
       if (!listEl) return;
 
       if (envBarEl) {
-        const envs = state.gymEnvsConfig?.envs || [];
-        const allEnvBtn = `
-          <button type="button" onclick="window.setCatalogActiveEnv('all')" class="px-2.5 py-1.5 rounded-xl text-[11px] font-bold whitespace-nowrap transition inline-flex items-center gap-1.5 shrink-0 ${
-            activeEnvId === 'all'
-              ? 'bg-geaYellow text-geaNavy shadow-sm'
-              : 'bg-[#001842] text-slate-300 border border-white/10 hover:border-geaYellow/40'
-          }">
-            <i class="fa-solid fa-globe text-[10px] opacity-85"></i>
-            <span>Todo (${totalAll})</span>
-          </button>
-        `;
-        const envBtns = envs.map(env => {
-          const isAct = activeEnvId === env.id;
-          const cnt = state.exerciseCatalog.filter(c => evaluateExerciseForEnv(c, env).allowed).length;
-          return `
-            <button type="button" onclick="window.setCatalogActiveEnv('${escapeHtml(env.id)}')" class="px-2.5 py-1.5 rounded-xl text-[11px] font-bold whitespace-nowrap transition inline-flex items-center gap-1.5 shrink-0 ${
-              isAct
-                ? 'bg-geaYellow text-geaNavy shadow-sm'
-                : 'bg-[#001842] text-slate-300 border border-white/10 hover:border-geaYellow/40'
-            }">
-              <i class="fa-solid ${escapeHtml(env.icon || 'fa-dumbbell')} text-[10px] opacity-85"></i>
-              <span>${escapeHtml(env.name)} (${cnt})</span>
-            </button>
-          `;
-        }).join('');
-        const manageBtn = `
-          <button type="button" onclick="window.openGymEnvManagerModal('${escapeHtml(activeEnvId)}', 'catalog')" title="Editar material disponible en tus entornos" class="px-2.5 py-1.5 rounded-xl text-[11px] font-extrabold whitespace-nowrap transition inline-flex items-center gap-1.5 shrink-0 bg-[#001842] text-geaYellow border border-geaYellow/40 hover:border-geaYellow active:scale-95">
-            <i class="fa-solid fa-sliders text-[10px]"></i>
-            <span>Editar material</span>
-          </button>
-        `;
-        envBarEl.innerHTML = allEnvBtn + envBtns + manageBtn;
+        envBarEl.innerHTML = renderEnvSegmentedBarHtml({
+          activeEnvId,
+          selectFnName: 'window.setCatalogActiveEnv',
+          showCounts: true
+        });
       }
 
       if (pillsEl) {
-        const groups = ['Todos', ...MUSCLE_GROUPS];
-        pillsEl.innerHTML = groups.map(mg => {
-          const active = state.catalogMuscleFilter === mg;
-          const iconHtml = mg === 'Todos'
-            ? '<i class="fa-solid fa-layer-group text-[10px] opacity-85"></i>'
-            : renderMusclePillSvgHtml(mg, 'w-4 h-4');
-          return `
-            <button type="button" onclick="window.setCatalogMuscleFilter('${escapeHtml(mg)}')" class="px-2.5 py-1.5 rounded-xl text-[11px] font-bold whitespace-nowrap transition inline-flex items-center gap-1.5 shrink-0 ${
-              active
-                ? 'bg-geaYellow text-geaNavy shadow-sm'
-                : 'bg-[#001842] text-slate-300 border border-white/10 hover:border-geaYellow/40'
-            }">${iconHtml}<span>${escapeHtml(mg)}</span></button>
-          `;
-        }).join('');
+        pillsEl.innerHTML = renderMuscleFilterPillsGroupHtml({
+          curMuscle: state.catalogMuscleFilter || 'Todos',
+          expanded: !!state.catalogMusclesExpanded,
+          selectFnName: 'window.setCatalogMuscleFilter',
+          toggleExpandFnName: 'window.toggleCatalogMusclesExpanded'
+        });
       }
 
       const q = normalizeSearchText(document.getElementById('catalogSearchInput')?.value || '');
