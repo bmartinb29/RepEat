@@ -275,10 +275,10 @@
       padding-bottom: 1rem;
     }
     .weight-history-scroll {
-      max-height: clamp(15rem, calc(100dvh - var(--safe-top) - var(--safe-bottom) - 215px), 34rem);
+      max-height: clamp(11.5rem, 32dvh, 17.5rem);
       overflow-y: auto;
       -webkit-overflow-scrolling: touch;
-      overscroll-behavior-y: contain;
+      overscroll-behavior-y: auto;
     }
     .gea-list-group {
       background: var(--bg-card);
@@ -800,8 +800,12 @@
 
     /* Acento de marca: Azul Marino Corporativo para textos/iconos/bordes + Amarillo sólido en CTAs */
     html[data-theme="light"] .text-geaYellow,
+    html[data-theme="light"] .text-geaYellow\/95,
     html[data-theme="light"] .text-geaYellow\/90,
+    html[data-theme="light"] .text-geaYellow\/85,
     html[data-theme="light"] .text-geaYellow\/80,
+    html[data-theme="light"] .text-geaYellow\/75,
+    html[data-theme="light"] .text-geaYellow\/70,
     html[data-theme="light"] .hover\:text-geaYellow:hover {
       color: var(--accent-ink);
     }
@@ -5829,12 +5833,12 @@
             const isAct = s.key === activeKey;
             const shortLbl = shortNames[s.key] || s.label;
             return `
-              <button type="button" onclick="window.setMealHubActiveSlot('${escapeHtml(s.key)}')" class="py-1.5 px-1 rounded-xl flex flex-col items-center justify-center gap-0.5 min-w-0 transition active:scale-95 ${
+              <button type="button" onclick="window.setMealHubActiveSlot('${escapeHtml(s.key)}')" class="py-1.5 px-1 rounded-xl flex flex-col items-center justify-center gap-1 min-w-0 transition active:scale-95 ${
                 isAct
                   ? 'bg-geaYellow text-geaNavy font-extrabold shadow-sm'
-                  : 'text-slate-300 hover:text-white hover:bg-white/[0.05] font-semibold'
+                  : 'text-slate-200 hover:text-white hover:bg-white/[0.05] font-semibold'
               }">
-                <i class="fa-solid ${escapeHtml(s.icon)} text-[11px] ${isAct ? 'text-geaNavy' : 'text-geaYellow/85'}"></i>
+                <i class="fa-solid ${escapeHtml(s.icon)} text-xs ${isAct ? 'text-geaNavy' : 'text-geaYellow'}"></i>
                 <span class="text-[10.5px] leading-tight truncate max-w-full">${escapeHtml(shortLbl)}</span>
               </button>
             `;
@@ -15015,6 +15019,11 @@
             const prev = arr[idx + 1];
             const diff = prev ? round1(w.weight - prev.weight) : 0;
             const diffStr = prev ? `${diff > 0 ? '+' : ''}${diff} kg` : 'Base';
+            const diffBadgeClass = !prev || diff === 0
+              ? 'bg-white/10 text-slate-300 border border-white/10'
+              : diff > 0
+              ? 'bg-geaGreen/15 text-geaGreen border border-geaGreen/30 font-bold'
+              : 'bg-geaRed/15 text-geaRed border border-geaRed/30 font-bold';
             const phaseLabel = normalizeWeightPhase(w.phase || 'Volumen');
             const phaseBadgeClass = getWeightPhaseBadgeClass(phaseLabel);
 
@@ -15023,7 +15032,7 @@
                 <div class="min-w-0">
                   <div class="flex flex-wrap items-center gap-1.5">
                     <span class="font-mono font-bold text-white text-[14px]">${w.weight.toFixed(1)} kg</span>
-                    <span class="font-mono text-[10.5px] px-1.5 py-0.5 rounded bg-white/10 ${!prev ? 'text-slate-300' : diff > 0 ? 'text-geaYellow' : diff < 0 ? 'text-sky-300' : 'text-slate-300'}">${diffStr}</span>
+                    <span class="font-mono text-[10.5px] px-1.5 py-0.5 rounded ${diffBadgeClass}">${diffStr}</span>
                     <span class="text-xs text-slate-400 font-sans">${formatDateDDMMYYYY(w.date)}</span>
                     <span class="text-[10.5px] font-semibold px-2 py-0.5 rounded-md ${phaseBadgeClass}">${escapeHtml(phaseLabel)}</span>
                   </div>
