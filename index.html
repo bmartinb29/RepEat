@@ -257,12 +257,14 @@
       border: 1px solid var(--border-card);
       box-shadow: var(--shadow-card);
     }
-    .hoy-sticky-date {
+    .hoy-sticky-date,
+    .gea-sticky-subnav {
       position: sticky;
       top: calc(var(--safe-top) + 6px);
       z-index: 30;
     }
-    .hoy-sticky-date::before {
+    .hoy-sticky-date::before,
+    .gea-sticky-subnav::before {
       content: "";
       position: absolute;
       top: calc(-1 * (var(--safe-top) + 12px));
@@ -279,16 +281,28 @@
       pointer-events: none;
     }
     @media (min-width: 640px) {
-      .hoy-sticky-date::before {
+      .hoy-sticky-date::before,
+      .gea-sticky-subnav::before {
         left: -1rem;
         right: -1rem;
       }
     }
-    .hoy-sticky-date > .gea-card {
+    .hoy-sticky-date > .gea-card,
+    .gea-sticky-subnav > .gea-card,
+    .gea-sticky-subnav .gea-sticky-surface {
       box-shadow: var(--shadow-card), 0 10px 24px -10px rgba(0, 0, 0, 0.52);
     }
-    html[data-theme="light"] .hoy-sticky-date > .gea-card {
+    html[data-theme="light"] .hoy-sticky-date > .gea-card,
+    html[data-theme="light"] .gea-sticky-subnav > .gea-card,
+    html[data-theme="light"] .gea-sticky-subnav .gea-sticky-surface {
       box-shadow: var(--shadow-card), 0 10px 22px -10px rgba(15, 23, 42, 0.14);
+    }
+    .entreno-viewport .gea-sticky-subnav {
+      position: relative;
+      top: 0;
+    }
+    .entreno-viewport .gea-sticky-subnav::before {
+      display: none;
     }
     .gea-list-group {
       background: var(--bg-card);
@@ -318,20 +332,17 @@
       height: calc(100dvh - var(--safe-top) - var(--safe-bottom) - 100px);
       overflow: hidden;
     }
-    .fab-preferences-pill {
+    .fab-primary-action {
       position: fixed;
       right: max(14px, calc((100vw - 36rem) / 2 + 14px));
       bottom: calc(80px + var(--safe-bottom));
       z-index: 35;
-      background: var(--bg-card);
-      color: var(--text-primary);
-      border: 1px solid var(--accent-soft-border);
-      box-shadow: 0 10px 26px -6px rgba(0, 0, 0, 0.55), 0 0 0 1px var(--border-subtle);
-      backdrop-filter: blur(16px);
-      -webkit-backdrop-filter: blur(16px);
+      background-color: var(--accent-fill);
+      color: var(--accent-on-fill);
+      box-shadow: 0 10px 26px -4px rgba(0, 0, 0, 0.58), 0 0 0 1px rgba(0, 24, 66, 0.16);
     }
-    html[data-theme="light"] .fab-preferences-pill {
-      box-shadow: 0 10px 24px -6px rgba(15, 23, 42, 0.18), 0 1px 3px rgba(15, 23, 42, 0.08);
+    html[data-theme="light"] .fab-primary-action {
+      box-shadow: 0 10px 24px -4px rgba(10, 46, 110, 0.24), 0 2px 6px rgba(15, 23, 42, 0.10), inset 0 0 0 1px rgba(0, 24, 66, 0.14);
     }
     .pantry-subview:not(.hidden) {
       display: flex;
@@ -345,7 +356,7 @@
       overflow-y: auto;
       -webkit-overflow-scrolling: touch;
       overscroll-behavior-y: contain;
-      padding-bottom: 0.75rem;
+      padding-bottom: 4.25rem;
     }
     @keyframes laserScan {
       0%, 100% { top: 18%; opacity: 0.55; }
@@ -544,7 +555,7 @@
       overflow-y: auto;
       -webkit-overflow-scrolling: touch;
       overscroll-behavior-y: contain;
-      padding-bottom: 0.75rem;
+      padding-bottom: 4.25rem;
     }
     .muscle-svg-avatar .muscle-base-stroke {
       stroke: #94A3B8;
@@ -975,7 +986,7 @@
       <!-- ========================================== -->
       <!-- PESTAÑA 1: HOY (CUADRE DIARIO DE PRECISIÓN) -->
       <!-- ========================================== -->
-      <section id="tab-hoy" class="space-y-2.5 animate-view">
+      <section id="tab-hoy" class="space-y-2.5 pb-14 animate-view">
         <!-- Selector de fecha compacto (fijo al hacer scroll) -->
         <div id="hoyStickyDateHeader" class="hoy-sticky-date">
           <div class="gea-card rounded-2xl px-2.5 py-2 flex items-center justify-between">
@@ -1080,12 +1091,9 @@
                 <i class="fa-solid fa-xmark text-[15px]"></i>
               </button>
             </div>
-            <button type="button" onclick="window.openBarcodeScannerModal('__food__')" title="Escanear código de barras" aria-label="Escanear código de barras" class="w-10 h-10 sm:w-auto sm:px-3 rounded-xl bg-[#001842] hover:bg-white/10 border border-white/15 hover:border-geaYellow/45 text-geaYellow font-bold text-xs flex items-center justify-center gap-1.5 shrink-0 active:scale-95 transition">
+            <button type="button" onclick="window.openBarcodeScannerModal('__food__')" title="Escanear código de barras" aria-label="Escanear código de barras" class="w-10 h-10 sm:w-auto sm:px-3.5 rounded-xl bg-[#001842] hover:bg-white/10 border border-white/15 hover:border-geaYellow/45 text-geaYellow font-bold text-xs flex items-center justify-center gap-1.5 shrink-0 active:scale-95 transition">
               <i class="fa-solid fa-barcode text-sm"></i>
               <span class="hidden sm:inline">EAN</span>
-            </button>
-            <button onclick="window.openFoodEditorModal()" class="px-3.5 py-2.5 rounded-xl bg-geaYellow text-geaNavy font-extrabold text-xs flex items-center gap-1.5 shrink-0 active:scale-95">
-              <i class="fa-solid fa-plus"></i> Nuevo
             </button>
           </div>
 
@@ -1097,16 +1105,11 @@
         </div>
 
         <div id="pantryPacksView" class="hidden pantry-subview gap-2.5">
-          <div class="flex gap-2 shrink-0">
-            <div class="relative flex-1 min-w-0">
-              <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-xs"></i>
-              <input id="pantryPackSearchInput" oninput="window.renderPantryPacks()" type="text" placeholder="Buscar plato..." class="w-full pl-9 pr-11 py-2.5 rounded-xl bg-[#001842] border border-white/15 text-xs sm:text-sm text-white placeholder-slate-400 focus:outline-none focus:border-geaYellow" />
-              <button type="button" onclick="window.clearSearch('pantryPackSearchInput', window.renderPantryPacks)" aria-label="Limpiar búsqueda" class="absolute right-1.5 top-1/2 -translate-y-1/2 w-8 h-8 rounded-xl bg-white/[0.08] hover:bg-white/15 text-slate-300 hover:text-white active:scale-90 transition flex items-center justify-center search-clear-btn hidden">
-                <i class="fa-solid fa-xmark text-[15px]"></i>
-              </button>
-            </div>
-            <button onclick="window.openPackEditorModal()" class="px-3.5 py-2.5 rounded-xl bg-geaYellow text-geaNavy font-extrabold text-xs flex items-center gap-1.5 shrink-0 active:scale-95">
-              <i class="fa-solid fa-plus"></i> Nuevo
+          <div class="relative shrink-0">
+            <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-xs"></i>
+            <input id="pantryPackSearchInput" oninput="window.renderPantryPacks()" type="text" placeholder="Buscar plato..." class="w-full pl-9 pr-11 py-2.5 rounded-xl bg-[#001842] border border-white/15 text-xs sm:text-sm text-white placeholder-slate-400 focus:outline-none focus:border-geaYellow" />
+            <button type="button" onclick="window.clearSearch('pantryPackSearchInput', window.renderPantryPacks)" aria-label="Limpiar búsqueda" class="absolute right-1.5 top-1/2 -translate-y-1/2 w-8 h-8 rounded-xl bg-white/[0.08] hover:bg-white/15 text-slate-300 hover:text-white active:scale-90 transition flex items-center justify-center search-clear-btn hidden">
+              <i class="fa-solid fa-xmark text-[15px]"></i>
             </button>
           </div>
 
@@ -1120,15 +1123,17 @@
       <!-- PESTAÑA 3: ENTRENO (MIS RUTINAS Y EJERCICIOS)      -->
       <!-- ================================================== -->
       <section id="tab-entreno" class="hidden space-y-2.5 animate-view">
-        <div class="gea-card rounded-2xl p-1 grid grid-cols-2 gap-1 shrink-0">
-          <button id="subtabBtnEntrenoRoutines" type="button" onclick="window.switchEntrenoSubtab('routines')" class="py-2 rounded-xl font-bold text-xs transition bg-geaYellow text-geaNavy shadow-sm flex items-center justify-center gap-1.5">
-            <i class="fa-solid fa-dumbbell"></i>
-            <span>Mis rutinas</span>
-          </button>
-          <button id="subtabBtnEntrenoCatalog" type="button" onclick="window.switchEntrenoSubtab('catalog')" class="py-2 rounded-xl font-semibold text-xs transition text-slate-300 hover:text-white hover:bg-white/[0.06] flex items-center justify-center gap-1.5">
-            <i class="fa-solid fa-layer-group"></i>
-            <span>Ejercicios (<span id="catalogExercisesCountLabel">0</span>)</span>
-          </button>
+        <div class="gea-sticky-subnav shrink-0">
+          <div class="gea-card rounded-2xl p-1 grid grid-cols-2 gap-1">
+            <button id="subtabBtnEntrenoRoutines" type="button" onclick="window.switchEntrenoSubtab('routines')" class="py-2 rounded-xl font-bold text-xs transition bg-geaYellow text-geaNavy shadow-sm flex items-center justify-center gap-1.5">
+              <i class="fa-solid fa-dumbbell"></i>
+              <span>Mis rutinas</span>
+            </button>
+            <button id="subtabBtnEntrenoCatalog" type="button" onclick="window.switchEntrenoSubtab('catalog')" class="py-2 rounded-xl font-semibold text-xs transition text-slate-300 hover:text-white hover:bg-white/[0.06] flex items-center justify-center gap-1.5">
+              <i class="fa-solid fa-layer-group"></i>
+              <span>Ejercicios (<span id="catalogExercisesCountLabel">0</span>)</span>
+            </button>
+          </div>
         </div>
 
         <!-- SUBVISTA 1: MIS RUTINAS Y MARCAS -->
@@ -1156,17 +1161,11 @@
 
         <!-- SUBVISTA 2: CATÁLOGO DE EJERCICIOS -->
         <div id="entrenoCatalogView" class="hidden entreno-subview gap-2">
-          <div class="flex gap-2 shrink-0">
-            <div class="relative flex-1 min-w-0">
-              <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-xs"></i>
-              <input id="catalogSearchInput" oninput="window.renderExerciseCatalog()" type="text" placeholder="Buscar ejercicio o material..." class="w-full pl-9 pr-11 py-2.5 rounded-xl bg-[#001842] border border-white/15 text-xs sm:text-sm text-white placeholder-slate-400 focus:outline-none focus:border-geaYellow" />
-              <button type="button" onclick="window.clearSearch('catalogSearchInput', window.renderExerciseCatalog)" aria-label="Limpiar búsqueda" class="absolute right-1.5 top-1/2 -translate-y-1/2 w-8 h-8 rounded-xl bg-white/[0.08] hover:bg-white/15 text-slate-300 hover:text-white active:scale-90 transition flex items-center justify-center search-clear-btn hidden">
-                <i class="fa-solid fa-xmark text-[15px]"></i>
-              </button>
-            </div>
-            <button type="button" onclick="window.openCatalogExerciseEditorModal()" class="px-3.5 py-2.5 rounded-xl bg-geaYellow text-geaNavy font-extrabold text-xs flex items-center gap-1.5 shrink-0 active:scale-95 transition">
-              <i class="fa-solid fa-plus"></i>
-              <span>Nuevo</span>
+          <div class="relative shrink-0">
+            <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-xs"></i>
+            <input id="catalogSearchInput" oninput="window.renderExerciseCatalog()" type="text" placeholder="Buscar ejercicio o material..." class="w-full pl-9 pr-11 py-2.5 rounded-xl bg-[#001842] border border-white/15 text-xs sm:text-sm text-white placeholder-slate-400 focus:outline-none focus:border-geaYellow" />
+            <button type="button" onclick="window.clearSearch('catalogSearchInput', window.renderExerciseCatalog)" aria-label="Limpiar búsqueda" class="absolute right-1.5 top-1/2 -translate-y-1/2 w-8 h-8 rounded-xl bg-white/[0.08] hover:bg-white/15 text-slate-300 hover:text-white active:scale-90 transition flex items-center justify-center search-clear-btn hidden">
+              <i class="fa-solid fa-xmark text-[15px]"></i>
             </button>
           </div>
 
@@ -1214,15 +1213,17 @@
       <!-- PESTAÑA 4: PROGRESO (NUTRICIÓN | PESO)         -->
       <!-- ============================================== -->
       <section id="tab-progreso" class="hidden space-y-2.5 animate-view">
-        <div class="gea-card rounded-2xl p-1 grid grid-cols-2 gap-1">
-          <button id="subtabBtnProgNutri" type="button" onclick="window.switchProgressSubtab('nutricion')" class="py-2 rounded-xl font-bold text-xs transition bg-geaYellow text-geaNavy shadow-sm flex items-center justify-center gap-1.5">
-            <i class="fa-solid fa-calendar-check"></i>
-            <span>Nutrición</span>
-          </button>
-          <button id="subtabBtnProgPeso" type="button" onclick="window.switchProgressSubtab('peso')" class="py-2 rounded-xl font-semibold text-xs transition text-slate-300 hover:text-white hover:bg-white/[0.06] flex items-center justify-center gap-1.5">
-            <i class="fa-solid fa-weight-scale"></i>
-            <span>Peso</span>
-          </button>
+        <div class="gea-sticky-subnav">
+          <div class="gea-card rounded-2xl p-1 grid grid-cols-2 gap-1">
+            <button id="subtabBtnProgNutri" type="button" onclick="window.switchProgressSubtab('nutricion')" class="py-2 rounded-xl font-bold text-xs transition bg-geaYellow text-geaNavy shadow-sm flex items-center justify-center gap-1.5">
+              <i class="fa-solid fa-calendar-check"></i>
+              <span>Nutrición</span>
+            </button>
+            <button id="subtabBtnProgPeso" type="button" onclick="window.switchProgressSubtab('peso')" class="py-2 rounded-xl font-semibold text-xs transition text-slate-300 hover:text-white hover:bg-white/[0.06] flex items-center justify-center gap-1.5">
+              <i class="fa-solid fa-weight-scale"></i>
+              <span>Peso</span>
+            </button>
+          </div>
         </div>
 
         <!-- SUBVISTA PROGRESO 1: NUTRICIÓN (CALENDARIO Y KPIS) -->
@@ -1266,7 +1267,7 @@
         </div>
 
         <!-- SUBVISTA PROGRESO 2: PESO Y ANTROPOMETRÍA -->
-        <div id="progressPesoView" class="hidden space-y-2.5">
+        <div id="progressPesoView" class="hidden space-y-2.5 pb-14">
           <div id="weightKpisGrid" class="grid grid-cols-2 gap-2"></div>
 
           <div class="gea-card rounded-2xl p-3 space-y-2.5">
@@ -1291,45 +1292,12 @@
             <div id="weightChartLegend" class="flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-[10.5px] text-slate-300 pt-0.5"></div>
           </div>
 
-          <!-- Formulario Registrar Pesaje en Ayunas -->
-          <div class="gea-card rounded-2xl p-3 space-y-2.5">
-            <h3 class="text-xs uppercase tracking-wider font-bold text-geaYellow flex items-center gap-1.5">
-              <i class="fa-solid fa-weight-scale"></i> Registrar Pesaje en Ayunas
-            </h3>
-            <div class="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
-              <div class="min-w-0 overflow-hidden">
-                <label class="text-[11px] text-slate-300 block mb-1">Fecha</label>
-                <input type="date" id="weightDateInput" class="gea-date-input px-2.5 rounded-xl bg-[#040B1A] border border-white/15 text-xs font-sans font-semibold text-white focus:border-geaYellow focus:outline-none" />
-              </div>
-              <div class="min-w-0 overflow-hidden">
-                <label class="text-[11px] text-slate-300 block mb-1">Peso (kg)</label>
-                <input type="number" step="0.1" id="weightValueInput" placeholder="73.2" class="w-full min-w-0 max-w-full h-10 px-3 rounded-xl bg-[#040B1A] border border-white/15 text-xs font-mono font-semibold text-white placeholder:text-slate-600 placeholder:opacity-55 placeholder:font-normal focus:border-geaYellow focus:outline-none" />
-              </div>
-              <div class="col-span-2 sm:col-span-1 min-w-0 overflow-hidden">
-                <label class="text-[11px] text-slate-300 block mb-1">Fase</label>
-                <select id="weightPhaseInput" class="w-full min-w-0 max-w-full h-10 px-3 rounded-xl bg-[#040B1A] border border-white/15 text-xs text-white focus:border-geaYellow focus:outline-none">
-                  <option value="Volumen">Volumen</option>
-                  <option value="Definición">Definición</option>
-                  <option value="Mini-cut">Mini-cut</option>
-                  <option value="Mantenimiento">Mantenimiento</option>
-                </select>
-              </div>
-            </div>
-            <div>
-              <label class="text-[11px] text-slate-300 block mb-1">Notas de Fuerza / Sensaciones (Opcional)</label>
-              <input type="text" id="weightNoteInput" placeholder="Ej. Subida en Floor Press / buena congestión..." class="w-full h-10 px-3 rounded-xl bg-[#040B1A] border border-white/15 text-xs text-white placeholder:text-slate-600 placeholder:opacity-60 focus:border-geaYellow focus:outline-none" />
-            </div>
-            <button onclick="window.saveWeightEntry()" class="w-full py-2.5 rounded-xl bg-geaYellow text-geaNavy font-extrabold text-xs sm:text-sm active:scale-[0.99] transition">
-              <i class="fa-solid fa-floppy-disk mr-1"></i> Guardar Pesaje
-            </button>
-          </div>
-
           <div class="gea-card rounded-2xl overflow-hidden">
             <div class="px-3 py-2.5 border-b border-white/[0.08] flex items-center justify-between">
               <h3 class="text-xs uppercase tracking-wider font-bold text-slate-200">Histórico de pesajes</h3>
               <span id="weightEntriesCount" class="text-[11.5px] font-semibold text-geaYellow"></span>
             </div>
-            <div id="weightHistoryList" class="divide-y divide-white/[0.07] max-h-80 overflow-y-auto"></div>
+            <div id="weightHistoryList" class="divide-y divide-white/[0.07]"></div>
           </div>
         </div>
       </section>
@@ -1338,20 +1306,28 @@
       <!-- PESTAÑA 5: AJUSTES (HOJA DE RUTA | FASES | SUPLEMENTOS + CUENTA) -->
       <!-- ============================================================= -->
       <section id="tab-ajustes" class="hidden space-y-2.5 pb-14 animate-view">
-        <!-- Selector Superior en 3 Columnas: Hoja de ruta | Fases | Suplementos -->
-        <div class="gea-card rounded-2xl p-1 grid grid-cols-3 gap-1">
-          <button id="profBtnRuta" type="button" onclick="window.switchProfileSection('ruta')" class="py-2 px-2 rounded-xl font-bold text-xs transition bg-geaYellow text-geaNavy shadow-sm flex items-center justify-center gap-1.5">
-            <i class="fa-solid fa-flag-checkered"></i>
-            <span>Hoja de ruta</span>
-          </button>
-          <button id="profBtnFases" type="button" onclick="window.switchProfileSection('fases')" class="py-2 px-2 rounded-xl font-semibold text-xs transition text-slate-300 hover:text-white hover:bg-white/[0.06] flex items-center justify-center gap-1.5">
-            <i class="fa-solid fa-sliders"></i>
-            <span>Fases</span>
-          </button>
-          <button id="profBtnSuplementos" type="button" onclick="window.switchProfileSection('suplementos')" class="py-2 px-2 rounded-xl font-semibold text-xs transition text-slate-300 hover:text-white hover:bg-white/[0.06] flex items-center justify-center gap-1.5">
-            <i class="fa-solid fa-capsules"></i>
-            <span>Suplementos</span>
-          </button>
+        <!-- Selector Superior Fijo: Hoja de ruta | Fases | Suplementos + Botón compacto Preferencias -->
+        <div class="gea-sticky-subnav">
+          <div class="flex items-center gap-1.5">
+            <div class="gea-card gea-sticky-surface rounded-2xl p-1 grid grid-cols-3 gap-1 flex-1 min-w-0">
+              <button id="profBtnRuta" type="button" onclick="window.switchProfileSection('ruta')" class="py-2 px-1.5 rounded-xl font-bold text-[11.5px] sm:text-xs transition bg-geaYellow text-geaNavy shadow-sm flex items-center justify-center gap-1 min-w-0">
+                <i class="fa-solid fa-flag-checkered shrink-0"></i>
+                <span class="truncate">Hoja de ruta</span>
+              </button>
+              <button id="profBtnFases" type="button" onclick="window.switchProfileSection('fases')" class="py-2 px-1.5 rounded-xl font-semibold text-[11.5px] sm:text-xs transition text-slate-300 hover:text-white hover:bg-white/[0.06] flex items-center justify-center gap-1 min-w-0">
+                <i class="fa-solid fa-sliders shrink-0"></i>
+                <span class="truncate">Fases</span>
+              </button>
+              <button id="profBtnSuplementos" type="button" onclick="window.switchProfileSection('suplementos')" class="py-2 px-1.5 rounded-xl font-semibold text-[11.5px] sm:text-xs transition text-slate-300 hover:text-white hover:bg-white/[0.06] flex items-center justify-center gap-1 min-w-0">
+                <i class="fa-solid fa-capsules shrink-0"></i>
+                <span class="truncate">Suplementos</span>
+              </button>
+            </div>
+            <button id="btnTopPreferencias" type="button" onclick="window.openAccountSettingsModal()" title="Preferencias: perfil biométrico, apariencia, IA y sesión" aria-label="Preferencias" class="gea-card gea-sticky-surface relative w-10 h-10 rounded-2xl border border-geaYellow/35 hover:border-geaYellow text-geaYellow flex items-center justify-center shrink-0 active:scale-95 transition">
+              <i class="fa-solid fa-sliders text-sm"></i>
+              <span id="profileSettingsAiDot" class="hidden absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-geaGreen border border-black/30"></span>
+            </button>
+          </div>
         </div>
 
         <!-- SUBVISTA AJUSTES 1: HOJA DE RUTA EDITABLE EN BASE DE DATOS -->
@@ -1366,10 +1342,6 @@
                 <button type="button" onclick="window.openRoadmapWizardModal({ isOnboarding: false })" title="Autogenerar Hoja de Ruta y Fases" class="h-8 px-2.5 rounded-xl bg-white/[0.08] hover:bg-white/15 border border-geaYellow/40 text-geaYellow font-extrabold text-xs flex items-center gap-1.5 shrink-0 active:scale-95 transition">
                   <i class="fa-solid fa-wand-magic-sparkles text-[10px]"></i>
                   <span>Autogenerar</span>
-                </button>
-                <button type="button" onclick="window.openRoadmapEditorModal()" class="h-8 px-3 rounded-xl bg-geaYellow text-geaNavy font-extrabold text-xs flex items-center gap-1.5 shrink-0 active:scale-95">
-                  <i class="fa-solid fa-plus text-[10px]"></i>
-                  <span>Nueva Etapa</span>
                 </button>
               </div>
             </div>
@@ -1390,11 +1362,7 @@
               <div class="flex items-center gap-1.5 shrink-0">
                 <button id="btnReorderPhases" type="button" onclick="window.toggleReorderMode('phases')" title="Ordenar fases" aria-label="Ordenar fases" class="h-8 px-2.5 rounded-xl bg-white/[0.07] hover:bg-white/15 border border-white/15 text-slate-300 font-bold text-xs flex items-center justify-center gap-1.5 active:scale-95 transition">
                   <i class="fa-solid fa-up-down text-[10.5px] text-geaYellow"></i>
-                  <span class="hidden sm:inline">Ordenar</span>
-                </button>
-                <button type="button" onclick="window.openPhaseEditorModal()" class="h-8 px-3 rounded-xl bg-geaYellow text-geaNavy font-extrabold text-xs flex items-center gap-1.5 shrink-0 active:scale-95">
-                  <i class="fa-solid fa-plus text-[10px]"></i>
-                  <span>Nueva Fase</span>
+                  <span>Ordenar</span>
                 </button>
               </div>
             </div>
@@ -1414,11 +1382,7 @@
               <div class="flex items-center gap-1.5 shrink-0">
                 <button id="btnReorderSupplements" type="button" onclick="window.toggleReorderMode('supplements')" title="Ordenar suplementos" aria-label="Ordenar suplementos" class="h-8 px-2.5 rounded-xl bg-white/[0.07] hover:bg-white/15 border border-white/15 text-slate-300 font-bold text-xs flex items-center justify-center gap-1.5 active:scale-95 transition">
                   <i class="fa-solid fa-up-down text-[10.5px] text-geaYellow"></i>
-                  <span class="hidden sm:inline">Ordenar</span>
-                </button>
-                <button type="button" onclick="window.openSupplementEditorModal()" class="h-8 px-3 rounded-xl bg-geaYellow text-geaNavy font-extrabold text-xs flex items-center gap-1.5 shrink-0 active:scale-95">
-                  <i class="fa-solid fa-plus text-[10px]"></i>
-                  <span>Suplemento</span>
+                  <span>Ordenar</span>
                 </button>
               </div>
             </div>
@@ -1426,16 +1390,15 @@
           </div>
           <div id="supplementsConfigList" class="space-y-2"></div>
         </div>
-
-        <!-- Botón Flotante Inferior Derecha: Preferencias (Cuenta, Apariencia, IA y Sesión) -->
-        <button id="fabPreferenciasBtn" type="button" onclick="window.openAccountSettingsModal()" title="Cuenta, apariencia, IA y sesión" aria-label="Preferencias" class="fab-preferences-pill h-10 px-3.5 rounded-full text-xs font-extrabold flex items-center gap-2 active:scale-95 transition">
-          <i class="fa-solid fa-sliders text-geaYellow text-xs"></i>
-          <span>Preferencias</span>
-          <span id="profileSettingsAiDot" class="hidden w-2 h-2 rounded-full bg-geaGreen"></span>
-        </button>
       </section>
 
     </main>
+
+    <!-- BOTÓN FLOTANTE CONTEXTUAL PRINCIPAL (ABAJO A LA DERECHA) -->
+    <button id="globalActionFab" type="button" onclick="window.handleGlobalFabClick()" aria-label="Acción rápida" class="fab-primary-action h-11 px-4 rounded-full font-extrabold text-xs sm:text-[13px] flex items-center justify-center gap-2 active:scale-95 transition">
+      <i id="globalActionFabIcon" class="fa-solid fa-plus text-xs"></i>
+      <span id="globalActionFabLabel">Añadir</span>
+    </button>
 
     <!-- BARRA DE NAVEGACIÓN INFERIOR (Hoy · Despensa · Entreno · Progreso · Ajustes) -->
     <nav class="bottom-nav fixed bottom-0 left-0 right-0 z-40">
@@ -5088,6 +5051,78 @@
     // [JS MODULE 4/12] js/navigation.js — Navegación Principal, Modales y Viewport
     // =========================================================
 
+    function getGlobalFabConfig() {
+      const tab = state.activeTab || 'hoy';
+      if (tab === 'hoy') {
+        return { visible: true, icon: 'fa-plus', label: 'Añadir', aria: 'Añadir alimento a una comida' };
+      }
+      if (tab === 'despensa') {
+        return state.pantrySubtab === 'packs'
+          ? { visible: true, icon: 'fa-plus', label: 'Nuevo plato', aria: 'Crear nuevo plato' }
+          : { visible: true, icon: 'fa-plus', label: 'Nuevo alimento', aria: 'Crear nuevo alimento' };
+      }
+      if (tab === 'entreno') {
+        return state.entrenoSubtab === 'catalog'
+          ? { visible: true, icon: 'fa-plus', label: 'Nuevo ejercicio', aria: 'Crear nuevo ejercicio' }
+          : { visible: false, icon: 'fa-plus', label: '', aria: '' };
+      }
+      if (tab === 'progreso') {
+        return state.progressSubtab === 'peso'
+          ? { visible: true, icon: 'fa-plus', label: 'Nuevo pesaje', aria: 'Registrar nuevo pesaje' }
+          : { visible: false, icon: 'fa-plus', label: '', aria: '' };
+      }
+      if (tab === 'ajustes') {
+        if (state.profileSection === 'fases') {
+          return { visible: true, icon: 'fa-plus', label: 'Nueva fase', aria: 'Crear nueva fase' };
+        }
+        if (state.profileSection === 'suplementos') {
+          return { visible: true, icon: 'fa-plus', label: 'Suplemento', aria: 'Añadir suplemento' };
+        }
+        return { visible: true, icon: 'fa-plus', label: 'Nueva etapa', aria: 'Crear nueva etapa' };
+      }
+      return { visible: false, icon: 'fa-plus', label: '', aria: '' };
+    }
+
+    function updateGlobalFabUI() {
+      const btn = document.getElementById('globalActionFab');
+      const iconEl = document.getElementById('globalActionFabIcon');
+      const lblEl = document.getElementById('globalActionFabLabel');
+      if (!btn) return;
+      const cfg = getGlobalFabConfig();
+      btn.classList.toggle('hidden', !cfg.visible);
+      if (!cfg.visible) return;
+      if (iconEl) iconEl.className = `fa-solid ${cfg.icon} text-xs`;
+      if (lblEl) lblEl.textContent = cfg.label;
+      btn.setAttribute('aria-label', cfg.aria || cfg.label);
+      btn.setAttribute('title', cfg.aria || cfg.label);
+    }
+
+    window.handleGlobalFabClick = function() {
+      const tab = state.activeTab || 'hoy';
+      if (tab === 'hoy') {
+        window.openAddToMealHubModal();
+        return;
+      }
+      if (tab === 'despensa') {
+        if (state.pantrySubtab === 'packs') window.openPackEditorModal();
+        else window.openFoodEditorModal();
+        return;
+      }
+      if (tab === 'entreno' && state.entrenoSubtab === 'catalog') {
+        window.openCatalogExerciseEditorModal();
+        return;
+      }
+      if (tab === 'progreso' && state.progressSubtab === 'peso') {
+        window.openNewWeightModal();
+        return;
+      }
+      if (tab === 'ajustes') {
+        if (state.profileSection === 'fases') window.openPhaseEditorModal();
+        else if (state.profileSection === 'suplementos') window.openSupplementEditorModal();
+        else window.openRoadmapEditorModal();
+      }
+    };
+
     function isCalendarVisible() {
       return state.activeTab === 'progreso' && state.progressSubtab === 'nutricion';
     }
@@ -5119,6 +5154,7 @@
       }
       state.progressSubtab = target;
       syncProgressSubtabUI();
+      updateGlobalFabUI();
       if (target === 'nutricion') renderCalendario();
       else renderPeso();
     };
@@ -5662,16 +5698,10 @@
                   <span class="text-[11px] font-mono px-1.5 py-0.5 rounded-md bg-white/10 text-slate-300 shrink-0">${items.length}</span>
                   ${isOptionalRest ? '<span class="text-[10px] px-1.5 py-0.5 rounded bg-white/10 text-slate-400 uppercase shrink-0">Descanso</span>' : ''}
                 </div>
-
-                <div class="flex items-center shrink-0" onclick="event.stopPropagation()">
-                  <button onclick="window.openAddToMealHubModal('${slot.key}')" title="Añadir en ${slot.label}" aria-label="Añadir en ${slot.label}" class="h-8 px-3 rounded-xl bg-geaYellow text-geaNavy font-extrabold text-xs flex items-center gap-1.5 shadow-sm shadow-geaYellow/15 active:scale-95 transition">
-                    <i class="fa-solid fa-plus text-[11px]"></i>
-                    <span>Añadir</span>
-                  </button>
-                </div>
+                <span class="text-xs font-mono text-geaYellow font-bold shrink-0">${round0(mK)} kcal</span>
               </div>
               <p class="text-xs font-mono text-slate-300 mt-1 pl-5 leading-snug">
-                ${round1(mP)}P · ${round1(mC)}C · ${round1(mG)}G · <span class="text-geaYellow font-bold">${round0(mK)} kcal</span>
+                ${round1(mP)}P · ${round1(mC)}C · ${round1(mG)}G
               </p>
             </div>
 
@@ -5723,73 +5753,177 @@
       }
     }
 
-    window.openAddToMealHubModal = function(mealKey) {
-      const slot = MEAL_SLOTS.find(s => s.key === mealKey);
+    function getSuggestedMealKeyForNow(dayRec = null) {
+      const rec = dayRec || ensureDayRecord(state.currentDate);
+      const phase = getPhaseById(rec.phaseId);
+      const visibleSlots = getMealSlotsForPhase(phase);
+      const validKeys = new Set(visibleSlots.map(s => s.key));
+      const now = new Date();
+      const hr = now.getHours() + (now.getMinutes() / 60);
+
+      let candidate = 'comida';
+      if (hr < 12) {
+        candidate = 'desayuno';
+      } else if (hr < 16) {
+        candidate = 'comida';
+      } else if (hr < 20.5) {
+        if (phase?.isRest) {
+          candidate = 'merienda';
+        } else {
+          const hasPre = (rec.meals?.pre || []).length > 0;
+          const hasPost = (rec.meals?.post || []).length > 0;
+          candidate = (hasPre && !hasPost) ? 'post' : 'pre';
+        }
+      } else {
+        candidate = 'cena';
+      }
+
+      if (validKeys.has(candidate)) return candidate;
+      return visibleSlots[0]?.key || 'desayuno';
+    }
+
+    function renderMealHubSlotSelectorHtml(visibleSlots, activeKey) {
+      const shortNames = {
+        desayuno: 'Desayuno',
+        comida: 'Comida',
+        merienda: 'Merienda',
+        pre: 'Pre',
+        post: 'Post',
+        cena: 'Cena'
+      };
+      return `
+        <div class="env-segmented-track p-1 rounded-2xl grid gap-1 items-center" style="grid-template-columns: repeat(${Math.max(1, visibleSlots.length)}, minmax(0, 1fr));">
+          ${visibleSlots.map(s => {
+            const isAct = s.key === activeKey;
+            const shortLbl = shortNames[s.key] || s.label;
+            return `
+              <button type="button" onclick="window.setMealHubActiveSlot('${escapeHtml(s.key)}')" class="py-1.5 px-1 rounded-xl flex flex-col items-center justify-center gap-0.5 min-w-0 transition active:scale-95 ${
+                isAct
+                  ? 'bg-geaYellow text-geaNavy font-extrabold shadow-sm'
+                  : 'text-slate-300 hover:text-white hover:bg-white/[0.05] font-semibold'
+              }">
+                <i class="fa-solid ${escapeHtml(s.icon)} text-[11px] ${isAct ? 'text-geaNavy' : 'text-geaYellow/85'}"></i>
+                <span class="text-[10.5px] leading-tight truncate max-w-full">${escapeHtml(shortLbl)}</span>
+              </button>
+            `;
+          }).join('')}
+        </div>
+      `;
+    }
+
+    window.setMealHubActiveSlot = function(nextKey) {
+      const rec = ensureDayRecord(state.currentDate);
+      const phase = getPhaseById(rec.phaseId);
+      const visibleSlots = getMealSlotsForPhase(phase);
+      const slot = visibleSlots.find(s => s.key === nextKey) || MEAL_SLOTS.find(s => s.key === nextKey);
       if (!slot) return;
+      window._mealHubActiveKey = slot.key;
+
+      const titleSpan = document.getElementById('mealHubTitleSlot');
+      if (titleSpan) titleSpan.textContent = slot.label;
+
+      const selectorBox = document.getElementById('mealHubSlotSelectorBox');
+      if (selectorBox) {
+        selectorBox.innerHTML = renderMealHubSlotSelectorHtml(visibleSlots, slot.key);
+      }
+    };
+
+    window.launchMealHubOption = function(optionType) {
+      const targetKey = window._mealHubActiveKey || getSuggestedMealKeyForNow();
+      if (optionType === 'foods') window.openAddFoodToMealModal(targetKey);
+      else if (optionType === 'packs') window.openAddPackToMealModal(targetKey);
+      else if (optionType === 'ai') window.openAiPhotoModal(targetKey);
+      else if (optionType === 'barcode') window.openBarcodeScannerModal(targetKey);
+      else if (optionType === 'quick') window.openQuickMacroModal(targetKey);
+    };
+
+    window.openAddToMealHubModal = function(mealKey = null) {
+      const rec = ensureDayRecord(state.currentDate);
+      const phase = getPhaseById(rec.phaseId);
+      const visibleSlots = getMealSlotsForPhase(phase);
+      const resolvedKey = (mealKey && MEAL_SLOTS.some(s => s.key === mealKey))
+        ? mealKey
+        : getSuggestedMealKeyForNow(rec);
+      const slot = MEAL_SLOTS.find(s => s.key === resolvedKey) || visibleSlots[0] || MEAL_SLOTS[0];
+      if (!slot) return;
+      window._mealHubActiveKey = slot.key;
+
+      const slotsForBar = visibleSlots.some(s => s.key === slot.key)
+        ? visibleSlots
+        : [...visibleSlots, slot];
       const hasGroq = !!getGroqApiKey();
 
       window.openModal(
-        `Añadir en <span class="text-geaYellow">${escapeHtml(slot.label)}</span>`,
+        `Añadir en <span id="mealHubTitleSlot" class="text-geaYellow">${escapeHtml(slot.label)}</span>`,
         `
-        <div class="grid grid-cols-2 gap-2.5">
-          <button type="button" onclick="window.openAddFoodToMealModal('${mealKey}')" class="min-h-[112px] p-3.5 rounded-2xl text-left bg-[#040B1A] border border-geaYellow/40 hover:bg-geaYellow/10 flex flex-col justify-between transition active:scale-[0.98]">
-            <span class="w-10 h-10 rounded-2xl bg-geaYellow text-geaNavy flex items-center justify-center text-base shadow-md shadow-geaYellow/15">
-              <i class="fa-solid fa-drumstick-bite"></i>
-            </span>
-            <div class="mt-2.5">
-              <div class="font-extrabold text-sm text-white leading-tight">Alimentos</div>
-              <p class="text-[11px] text-slate-400 mt-0.5 leading-snug">Buscar en tu despensa por gramos</p>
+        <div class="space-y-3">
+          <div class="space-y-1">
+            <span class="text-[10px] uppercase tracking-wider font-extrabold text-slate-400 block px-0.5">Comida de destino</span>
+            <div id="mealHubSlotSelectorBox">
+              ${renderMealHubSlotSelectorHtml(slotsForBar, slot.key)}
             </div>
-          </button>
+          </div>
 
-          <button type="button" onclick="window.openAddPackToMealModal('${mealKey}')" class="min-h-[112px] p-3.5 rounded-2xl text-left bg-[#040B1A] border border-white/15 hover:border-geaYellow/40 hover:bg-white/[0.04] flex flex-col justify-between transition active:scale-[0.98]">
-            <span class="w-10 h-10 rounded-2xl bg-sky-500/15 border border-sky-400/30 text-sky-300 flex items-center justify-center text-base">
-              <i class="fa-solid fa-bowl-food"></i>
-            </span>
-            <div class="mt-2.5">
-              <div class="font-extrabold text-sm text-white leading-tight">Platos</div>
-              <p class="text-[11px] text-slate-400 mt-0.5 leading-snug">Añadir plato completo en 1 toque</p>
-            </div>
-          </button>
-
-          <button type="button" onclick="window.openAiPhotoModal('${mealKey}')" class="min-h-[112px] p-3.5 rounded-2xl text-left bg-[#040B1A] border border-geaYellow/35 hover:border-geaYellow hover:bg-geaYellow/[0.06] flex flex-col justify-between transition active:scale-[0.98] relative">
-            <div class="w-full flex items-start justify-between">
-              <span class="w-10 h-10 rounded-2xl bg-geaYellow/15 border border-geaYellow/40 text-geaYellow flex items-center justify-center text-base">
-                <i class="fa-solid fa-camera"></i>
+          <div class="grid grid-cols-2 gap-2.5">
+            <button type="button" onclick="window.launchMealHubOption('foods')" class="min-h-[108px] p-3.5 rounded-2xl text-left bg-[#040B1A] border border-geaYellow/40 hover:bg-geaYellow/10 flex flex-col justify-between transition active:scale-[0.98]">
+              <span class="w-10 h-10 rounded-2xl bg-geaYellow text-geaNavy flex items-center justify-center text-base shadow-md shadow-geaYellow/15">
+                <i class="fa-solid fa-drumstick-bite"></i>
               </span>
-              <span class="text-[9.5px] font-mono px-1.5 py-0.5 rounded-md ${hasGroq ? 'bg-geaGreen/15 text-geaGreen border border-geaGreen/30' : 'bg-white/10 text-slate-300'}">${hasGroq ? 'Groq OK' : 'Config'}</span>
-            </div>
-            <div class="mt-2.5">
-              <div class="font-extrabold text-sm text-white leading-tight">Foto con IA</div>
-              <p class="text-[11px] text-slate-400 mt-0.5 leading-snug">Plato o carta con desglose editable</p>
-            </div>
-          </button>
-
-          <button type="button" onclick="window.openBarcodeScannerModal('${mealKey}')" class="min-h-[112px] p-3.5 rounded-2xl text-left bg-[#040B1A] border border-white/15 hover:border-geaYellow/40 hover:bg-white/[0.04] flex flex-col justify-between transition active:scale-[0.98]">
-            <div class="w-full flex items-start justify-between">
-              <span class="w-10 h-10 rounded-2xl bg-purple-500/15 border border-purple-400/35 text-purple-300 flex items-center justify-center text-base">
-                <i class="fa-solid fa-barcode"></i>
-              </span>
-              <span class="text-[9.5px] font-mono px-1.5 py-0.5 rounded-md bg-white/10 text-slate-300">EAN</span>
-            </div>
-            <div class="mt-2.5">
-              <div class="font-extrabold text-sm text-white leading-tight">Barcode</div>
-              <p class="text-[11px] text-slate-400 mt-0.5 leading-snug">Escanear producto (OpenFoodFacts)</p>
-            </div>
-          </button>
-
-          <button type="button" onclick="window.openQuickMacroModal('${mealKey}')" class="col-span-2 p-3.5 rounded-2xl text-left bg-[#040B1A] border border-white/15 hover:border-geaYellow/40 hover:bg-white/[0.04] flex items-center justify-between gap-3 transition active:scale-[0.99]">
-            <div class="flex items-center gap-3 min-w-0">
-              <span class="w-10 h-10 rounded-2xl bg-geaGreen/15 border border-geaGreen/35 text-geaGreen flex items-center justify-center text-base shrink-0">
-                <i class="fa-solid fa-microphone-lines"></i>
-              </span>
-              <div class="min-w-0">
-                <div class="font-extrabold text-sm text-white leading-tight">Entrada Manual / Voz</div>
-                <p class="text-[11px] text-slate-400 mt-0.5 leading-snug">Macros directos, pegar texto IA o multientrada por voz</p>
+              <div class="mt-2.5">
+                <div class="font-extrabold text-sm text-white leading-tight">Alimentos</div>
+                <p class="text-[11px] text-slate-400 mt-0.5 leading-snug">Buscar en tu despensa por gramos</p>
               </div>
-            </div>
-            <i class="fa-solid fa-chevron-right text-xs text-slate-500 shrink-0"></i>
-          </button>
+            </button>
+
+            <button type="button" onclick="window.launchMealHubOption('packs')" class="min-h-[108px] p-3.5 rounded-2xl text-left bg-[#040B1A] border border-white/15 hover:border-geaYellow/40 hover:bg-white/[0.04] flex flex-col justify-between transition active:scale-[0.98]">
+              <span class="w-10 h-10 rounded-2xl bg-sky-500/15 border border-sky-400/30 text-sky-300 flex items-center justify-center text-base">
+                <i class="fa-solid fa-bowl-food"></i>
+              </span>
+              <div class="mt-2.5">
+                <div class="font-extrabold text-sm text-white leading-tight">Platos</div>
+                <p class="text-[11px] text-slate-400 mt-0.5 leading-snug">Añadir plato completo en 1 toque</p>
+              </div>
+            </button>
+
+            <button type="button" onclick="window.launchMealHubOption('ai')" class="min-h-[108px] p-3.5 rounded-2xl text-left bg-[#040B1A] border border-geaYellow/35 hover:border-geaYellow hover:bg-geaYellow/[0.06] flex flex-col justify-between transition active:scale-[0.98] relative">
+              <div class="w-full flex items-start justify-between">
+                <span class="w-10 h-10 rounded-2xl bg-geaYellow/15 border border-geaYellow/40 text-geaYellow flex items-center justify-center text-base">
+                  <i class="fa-solid fa-camera"></i>
+                </span>
+                <span class="text-[9.5px] font-mono px-1.5 py-0.5 rounded-md ${hasGroq ? 'bg-geaGreen/15 text-geaGreen border border-geaGreen/30' : 'bg-white/10 text-slate-300'}">${hasGroq ? 'Groq OK' : 'Config'}</span>
+              </div>
+              <div class="mt-2.5">
+                <div class="font-extrabold text-sm text-white leading-tight">Foto con IA</div>
+                <p class="text-[11px] text-slate-400 mt-0.5 leading-snug">Plato o carta con desglose editable</p>
+              </div>
+            </button>
+
+            <button type="button" onclick="window.launchMealHubOption('barcode')" class="min-h-[108px] p-3.5 rounded-2xl text-left bg-[#040B1A] border border-white/15 hover:border-geaYellow/40 hover:bg-white/[0.04] flex flex-col justify-between transition active:scale-[0.98]">
+              <div class="w-full flex items-start justify-between">
+                <span class="w-10 h-10 rounded-2xl bg-purple-500/15 border border-purple-400/35 text-purple-300 flex items-center justify-center text-base">
+                  <i class="fa-solid fa-barcode"></i>
+                </span>
+                <span class="text-[9.5px] font-mono px-1.5 py-0.5 rounded-md bg-white/10 text-slate-300">EAN</span>
+              </div>
+              <div class="mt-2.5">
+                <div class="font-extrabold text-sm text-white leading-tight">Barcode</div>
+                <p class="text-[11px] text-slate-400 mt-0.5 leading-snug">Escanear producto (OpenFoodFacts)</p>
+              </div>
+            </button>
+
+            <button type="button" onclick="window.launchMealHubOption('quick')" class="col-span-2 p-3.5 rounded-2xl text-left bg-[#040B1A] border border-white/15 hover:border-geaYellow/40 hover:bg-white/[0.04] flex items-center justify-between gap-3 transition active:scale-[0.99]">
+              <div class="flex items-center gap-3 min-w-0">
+                <span class="w-10 h-10 rounded-2xl bg-geaGreen/15 border border-geaGreen/35 text-geaGreen flex items-center justify-center text-base shrink-0">
+                  <i class="fa-solid fa-microphone-lines"></i>
+                </span>
+                <div class="min-w-0">
+                  <div class="font-extrabold text-sm text-white leading-tight">Entrada Manual / Voz</div>
+                  <p class="text-[11px] text-slate-400 mt-0.5 leading-snug">Macros directos, pegar texto IA o multientrada por voz</p>
+                </div>
+              </div>
+              <i class="fa-solid fa-chevron-right text-xs text-slate-500 shrink-0"></i>
+            </button>
+          </div>
         </div>
         `
       );
@@ -11804,6 +11938,7 @@
         ? 'py-2 rounded-xl font-bold text-xs transition bg-geaYellow text-geaNavy shadow-sm'
         : 'py-2 rounded-xl font-semibold text-xs transition text-slate-300 hover:text-white hover:bg-white/[0.06]';
 
+      updateGlobalFabUI();
       renderDespensa();
     };
 
@@ -14837,7 +14972,13 @@
 
       document.getElementById('weightEntriesCount').textContent = `${sorted.length} ${sorted.length === 1 ? 'registro' : 'registros'}`;
       document.getElementById('weightHistoryList').innerHTML = sorted.length === 0
-        ? '<p class="text-xs text-slate-400 italic py-5 text-center">Todavía no hay pesajes registrados.</p>'
+        ? `<div class="py-5 px-3 text-center space-y-2.5">
+             <p class="text-xs text-slate-400 italic">Todavía no hay pesajes registrados.</p>
+             <button type="button" onclick="window.openNewWeightModal()" class="px-3.5 py-2 rounded-xl bg-geaYellow text-geaNavy font-extrabold text-xs inline-flex items-center gap-1.5 active:scale-95 transition">
+               <i class="fa-solid fa-plus text-[10px]"></i>
+               <span>Registrar primer pesaje</span>
+             </button>
+           </div>`
         : [...sorted].reverse().map((w, idx, arr) => {
             const prev = arr[idx + 1];
             const diff = prev ? round1(w.weight - prev.weight) : 0;
@@ -15167,14 +15308,72 @@
       }
     }
 
+    window.openNewWeightModal = function(prefillDate = null) {
+      const defaultDate = prefillDate || getLocalISODate();
+      const sorted = [...state.weights].sort((a, b) => a.date.localeCompare(b.date));
+      const globalLatest = sorted[sorted.length - 1] || null;
+      const existingToday = state.weights.find(w => w.date === defaultDate) || null;
+      const activeStage = getActiveRoadmapStage();
+      const defaultPhase = existingToday
+        ? normalizeWeightPhase(existingToday.phase)
+        : (activeStage && WEIGHT_PHASES.includes(activeStage.phaseType))
+        ? activeStage.phaseType
+        : normalizeWeightPhase(globalLatest?.phase || 'Volumen');
+      const phaseOptions = WEIGHT_PHASES.includes(defaultPhase)
+        ? WEIGHT_PHASES
+        : [...WEIGHT_PHASES, defaultPhase];
+      const placeholderKg = globalLatest ? `Ej. ${globalLatest.weight.toFixed(1)}` : '73.2';
+
+      window.openModal(
+        '<i class="fa-solid fa-weight-scale text-geaYellow mr-1.5"></i> Registrar Pesaje en Ayunas',
+        `
+        <form onsubmit="event.preventDefault(); window.saveWeightEntry();" class="space-y-3">
+          <div class="grid grid-cols-2 gap-2.5">
+            <div class="min-w-0 overflow-hidden">
+              <label for="weightDateInput" class="text-xs text-slate-300 block mb-1">Fecha</label>
+              <input type="date" id="weightDateInput" value="${escapeHtml(defaultDate)}" class="gea-date-input px-2.5 rounded-xl bg-[#040B1A] border border-white/15 text-xs font-sans font-semibold text-white focus:border-geaYellow focus:outline-none" />
+            </div>
+            <div class="min-w-0 overflow-hidden">
+              <label for="weightValueInput" class="text-xs text-slate-300 block mb-1">Peso (kg)</label>
+              <input type="number" step="0.1" inputmode="decimal" id="weightValueInput" value="${existingToday ? existingToday.weight : ''}" placeholder="${escapeHtml(placeholderKg)}" class="w-full min-w-0 max-w-full h-10 px-3 rounded-xl bg-[#040B1A] border border-geaYellow/45 text-xs font-mono font-bold text-geaYellow placeholder:text-slate-500 placeholder:font-normal focus:border-geaYellow focus:outline-none" />
+            </div>
+          </div>
+
+          <div>
+            <label for="weightPhaseInput" class="text-xs text-slate-300 block mb-1">Fase</label>
+            <select id="weightPhaseInput" class="w-full h-10 px-3 rounded-xl bg-[#040B1A] border border-white/15 text-xs text-white focus:border-geaYellow focus:outline-none">
+              ${phaseOptions.map(p => `<option value="${escapeHtml(p)}" ${defaultPhase === p ? 'selected' : ''}>${escapeHtml(p)}</option>`).join('')}
+            </select>
+          </div>
+
+          <div>
+            <label for="weightNoteInput" class="text-xs text-slate-300 block mb-1">Notas de Fuerza / Sensaciones (Opcional)</label>
+            <input type="text" id="weightNoteInput" value="${escapeHtml(existingToday?.note || '')}" placeholder="Ej. Subida en Floor Press / buena congestión..." class="w-full h-10 px-3 rounded-xl bg-[#040B1A] border border-white/15 text-xs text-white placeholder:text-slate-500 focus:border-geaYellow focus:outline-none" />
+          </div>
+
+          <button type="submit" class="w-full py-3 rounded-xl bg-geaYellow text-geaNavy font-extrabold text-xs sm:text-sm flex items-center justify-center gap-1.5 active:scale-[0.99] transition">
+            <i class="fa-solid fa-floppy-disk"></i>
+            <span>Guardar Pesaje</span>
+          </button>
+        </form>
+        `
+      );
+
+      requestAnimationFrame(() => {
+        document.getElementById('weightValueInput')?.focus();
+      });
+    };
+
     window.saveWeightEntry = function() {
       const date = document.getElementById('weightDateInput')?.value;
-      const weight = parseFloat(document.getElementById('weightValueInput')?.value);
+      const rawVal = (document.getElementById('weightValueInput')?.value || '').replace(',', '.');
+      const weight = parseFloat(rawVal);
       const phase = document.getElementById('weightPhaseInput')?.value || 'Volumen';
       const note = (document.getElementById('weightNoteInput')?.value || '').trim();
 
-      if (!date || isNaN(weight) || weight < 40 || weight > 150) {
+      if (!date || isNaN(weight) || weight < 35 || weight > 250) {
         showToast('Introduce fecha y peso válido en kg', 'error');
+        document.getElementById('weightValueInput')?.focus();
         return;
       }
 
@@ -15185,11 +15384,10 @@
         state.weights.push({ id: 'w_' + Date.now(), date, weight: round1(weight), phase, note });
       }
 
-      document.getElementById('weightValueInput').value = '';
-      document.getElementById('weightNoteInput').value = '';
+      window.closeModal();
       scheduleSave('config');
       renderPeso();
-      showToast(`Pesaje ${weight.toFixed(1)} kg guardado`);
+      showToast(`Pesaje ${round1(weight).toFixed(1)} kg guardado`);
     };
 
     window.openEditWeightModal = function(id) {
@@ -15296,10 +15494,11 @@
         const btnEl = document.getElementById(s.btn);
         if (btnEl) {
           btnEl.className = s.key === valid
-            ? 'py-2 px-2 rounded-xl font-bold text-xs transition bg-geaYellow text-geaNavy shadow-sm flex items-center justify-center gap-1.5'
-            : 'py-2 px-2 rounded-xl font-semibold text-xs transition text-slate-300 hover:text-white hover:bg-white/[0.06] flex items-center justify-center gap-1.5';
+            ? 'py-2 px-1.5 rounded-xl font-bold text-[11.5px] sm:text-xs transition bg-geaYellow text-geaNavy shadow-sm flex items-center justify-center gap-1 min-w-0'
+            : 'py-2 px-1.5 rounded-xl font-semibold text-[11.5px] sm:text-xs transition text-slate-300 hover:text-white hover:bg-white/[0.06] flex items-center justify-center gap-1 min-w-0';
         }
       });
+      updateGlobalFabUI();
     }
 
     window.switchProfileSection = function(sec) {
@@ -17114,6 +17313,7 @@
           : 'py-2 rounded-xl font-semibold text-xs transition text-slate-300 hover:text-white hover:bg-white/[0.06] flex items-center justify-center gap-1.5';
       }
 
+      updateGlobalFabUI();
       if (target === 'catalog') {
         window.renderExerciseCatalog();
       } else {
@@ -19992,6 +20192,7 @@
       renderCalendario();
       renderPeso();
       renderAjustes();
+      updateGlobalFabUI();
     }
 
     window.addEventListener('DOMContentLoaded', () => {
