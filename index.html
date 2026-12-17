@@ -475,12 +475,14 @@
     #modalContent.modal-search #modalBody > div,
     #modalContent.modal-search #modalFoodResults,
     #modalContent.modal-search #modalPackResults,
-    #modalContent.modal-search #historyRescueResults {
+    #modalContent.modal-search #historyRescueResults,
+    #modalContent.modal-search #routineCatalogSearchResults {
       flex: 1;
     }
     #modalContent.modal-search #modalFoodResults,
     #modalContent.modal-search #modalPackResults,
-    #modalContent.modal-search #historyRescueResults {
+    #modalContent.modal-search #historyRescueResults,
+    #modalContent.modal-search #routineCatalogSearchResults {
       max-height: none;
     }
     #subModalContent.submodal-search {
@@ -1140,6 +1142,13 @@
             <div class="flex items-center justify-between gap-2 pt-1.5 border-t border-white/[0.07]">
               <div id="routineSummaryMetrics" class="text-[11px] font-mono text-slate-300 truncate min-w-0"></div>
               <div id="routineActionButtons" class="flex items-center gap-1.5 shrink-0"></div>
+            </div>
+
+            <div id="routineAddExerciseBar" class="hidden pt-1.5 border-t border-white/[0.07]">
+              <button type="button" onclick="window.openRoutineCatalogPickerModal()" class="w-full h-8 px-3 rounded-xl bg-geaYellow/10 hover:bg-geaYellow/20 border border-dashed border-geaYellow/45 text-xs font-extrabold text-geaYellow flex items-center justify-center gap-1.5 active:scale-[0.99] transition">
+                <i class="fa-solid fa-plus text-[10px]"></i>
+                <span>Añadir ejercicios</span>
+              </button>
             </div>
           </div>
 
@@ -2134,13 +2143,14 @@
       const curId = (activeEnvId && activeEnvId !== 'all' && findGymEnvById(activeEnvId)) ? activeEnvId : 'all';
 
       const segments = [
-        { id: 'all', label: showCounts ? `Todo (${totalAll})` : 'Todo' },
+        { id: 'all', icon: 'fa-globe', label: showCounts ? `Todo (${totalAll})` : 'Todo' },
         ...envs.map(env => {
           const cnt = showCounts
             ? state.exerciseCatalog.filter(c => evaluateExerciseForEnv(c, env).allowed).length
             : 0;
           return {
             id: env.id,
+            icon: env.icon || 'fa-dumbbell',
             label: showCounts ? `${env.name} (${cnt})` : env.name
           };
         })
@@ -2154,11 +2164,14 @@
               const prevActive = idx > 0 && segments[idx - 1].id === curId;
               const dividerCls = (idx > 0 && !isActive && !prevActive) ? 'env-seg-divider' : '';
               return `
-                <button type="button" onclick="${selectFnName}('${escapeHtml(seg.id)}')" class="relative py-1.5 px-1.5 rounded-full text-[11px] tracking-tight leading-tight text-center truncate transition active:scale-[0.98] ${
+                <button type="button" onclick="${selectFnName}('${escapeHtml(seg.id)}')" class="relative py-1.5 px-1 rounded-full text-[11px] tracking-tight leading-tight flex items-center justify-center gap-1 min-w-0 transition active:scale-[0.98] ${
                   isActive
                     ? 'bg-geaYellow text-geaNavy font-extrabold shadow-sm'
                     : `text-slate-200 hover:text-white font-semibold ${dividerCls}`
-                }">${escapeHtml(seg.label)}</button>
+                }">
+                  <i class="fa-solid ${escapeHtml(seg.icon)} text-[10px] shrink-0 ${isActive ? 'opacity-95' : 'opacity-80'}"></i>
+                  <span class="truncate">${escapeHtml(seg.label)}</span>
+                </button>
               `;
             }).join('')}
           </div>
@@ -2170,11 +2183,14 @@
           ${segments.map(seg => {
             const isActive = seg.id === curId;
             return `
-              <button type="button" onclick="${selectFnName}('${escapeHtml(seg.id)}')" class="py-1.5 px-2 rounded-xl text-[11px] tracking-tight leading-tight text-center truncate transition active:scale-[0.98] ${
+              <button type="button" onclick="${selectFnName}('${escapeHtml(seg.id)}')" class="py-1.5 px-2 rounded-xl text-[11px] tracking-tight leading-tight flex items-center justify-center gap-1.5 min-w-0 transition active:scale-[0.98] ${
                 isActive
                   ? 'bg-geaYellow text-geaNavy font-extrabold shadow-sm'
                   : 'text-slate-200 hover:text-white font-semibold hover:bg-white/[0.04]'
-              }">${escapeHtml(seg.label)}</button>
+              }">
+                <i class="fa-solid ${escapeHtml(seg.icon)} text-[10px] shrink-0 ${isActive ? 'opacity-95' : 'opacity-80'}"></i>
+                <span class="truncate">${escapeHtml(seg.label)}</span>
+              </button>
             `;
           }).join('')}
         </div>
@@ -5230,10 +5246,7 @@
     }
 
     function hasUnsavedRoutineDraftChanges() {
-      const modalOpen = !document.getElementById('modalOverlay')?.classList.contains('hidden');
-      if (!modalOpen || !window._draftRoutine || !document.getElementById('routineDraftItemsList')) return false;
-      const liveName = document.getElementById('routineDraftName')?.value ?? window._draftRoutine.name ?? '';
-      return serializeRoutineDraftSnapshot(window._draftRoutine, liveName) !== (window._initialDraftRoutineSnapshot || '');
+      return false;
     }
 
     window.openModal = function(title, htmlContent) {
@@ -5247,7 +5260,8 @@
         !!(
           document.getElementById('modalFoodResults') ||
           document.getElementById('modalPackResults') ||
-          document.getElementById('historyRescueResults')
+          document.getElementById('historyRescueResults') ||
+          document.getElementById('routineCatalogSearchResults')
         )
       );
       modalContentEl.classList.toggle(
@@ -5287,6 +5301,7 @@
           'Tienes cambios sin guardar en esta rutina. ¿Seguro que quieres cerrar y descartarlos?',
           () => {
             window._draftRoutine = null;
+            window._routinePickerState = null;
             window._initialDraftRoutineSnapshot = '';
             window.closeModal();
           },
@@ -5317,6 +5332,7 @@
       window._packEditorReturnMealKey = null;
       window._initialDraftPackSnapshot = '';
       window._draftRoutine = null;
+      window._routinePickerState = null;
       window._initialDraftRoutineSnapshot = '';
       window._roadmapWizardState = null;
       document.getElementById('modalContent')?.classList.remove('modal-pack-editor', 'modal-routine-editor');
@@ -17148,6 +17164,7 @@
       const pillsContainer = document.getElementById('routineSelectorPills');
       const summaryEl = document.getElementById('routineSummaryMetrics');
       const actionsEl = document.getElementById('routineActionButtons');
+      const addBarEl = document.getElementById('routineAddExerciseBar');
       if (!container) return;
 
       const activeRoutines = state.routines.filter(r => r.isActive !== false);
@@ -17224,12 +17241,16 @@
                 <span>${isReorderingEx ? 'Listo' : 'Ordenar'}</span>
               </button>
             ` : ''}
-            <button type="button" onclick="window.openRoutineEditorModal('${escapeHtml(currentRoutine.id)}')" title="Editar rutina y añadir ejercicios" class="h-7 px-2.5 rounded-lg bg-white/10 hover:bg-white/15 border border-geaYellow/35 text-geaYellow font-extrabold text-[11px] flex items-center gap-1 transition active:scale-95">
+            <button type="button" onclick="window.openRoutineEditorModal('${escapeHtml(currentRoutine.id)}')" title="Cambiar nombre o eliminar rutina" class="h-7 px-2.5 rounded-lg bg-white/10 hover:bg-white/15 border border-geaYellow/35 text-geaYellow font-extrabold text-[11px] flex items-center gap-1 transition active:scale-95">
               <i class="fa-solid fa-pen text-[9.5px]"></i>
               <span>Editar</span>
             </button>
           `;
         }
+      }
+
+      if (addBarEl) {
+        addBarEl.classList.toggle('hidden', !currentRoutine || itemsInRoutine.length === 0);
       }
 
       if (!currentRoutine) {
@@ -17256,7 +17277,7 @@
           <div class="gea-card rounded-2xl p-5 text-center space-y-3">
             <p class="text-xs sm:text-sm font-bold text-white">La rutina «${escapeHtml(currentRoutine.name)}» aún está vacía</p>
             <p class="text-[11px] text-slate-400">Añade ejercicios desde Ejercicios filtrando por entorno y grupo muscular.</p>
-            <button type="button" onclick="window.openRoutineEditorModal('${escapeHtml(currentRoutine.id)}')" class="px-4 py-2.5 rounded-xl bg-geaYellow text-geaNavy font-extrabold text-xs inline-flex items-center gap-1.5 active:scale-95">
+            <button type="button" onclick="window.openRoutineCatalogPickerModal('${escapeHtml(currentRoutine.id)}')" class="px-4 py-2.5 rounded-xl bg-geaYellow text-geaNavy font-extrabold text-xs inline-flex items-center gap-1.5 active:scale-95">
               <i class="fa-solid fa-plus text-[10px]"></i>
               <span>Añadir ejercicios</span>
             </button>
@@ -17312,7 +17333,7 @@
                   </div>
                 ` : ''}
                 <span class="min-w-[1.65rem] h-7 px-1.5 rounded-lg bg-geaYellow/15 border border-geaYellow/35 text-geaYellow font-mono font-extrabold text-xs flex items-center justify-center shrink-0">
-                  ${escapeHtml(item.orderLabel || String(idx + 1))}
+                  ${idx + 1}
                 </span>
                 ${renderMuscleAvatarHtml(catEx.muscleGroup, 'w-9 h-9', 'w-6 h-6')}
                 <div class="min-w-0 flex-1">
@@ -17329,7 +17350,7 @@
                     <i class="fa-solid fa-play text-[11px]"></i>
                   </button>
                 ` : ''}
-                <button type="button" onclick="window.openRoutineItemPrescriptionModal('${escapeHtml(item.id)}')" title="Editar prescripción en rutina" aria-label="Editar prescripción" class="w-8 h-8 rounded-xl bg-white/10 hover:bg-white/15 text-geaYellow flex items-center justify-center active:scale-95">
+                <button type="button" onclick="window.openRoutineItemPrescriptionModal('${escapeHtml(item.id)}')" title="Editar ejercicio" aria-label="Editar ejercicio" class="w-8 h-8 rounded-xl bg-white/10 hover:bg-white/15 text-geaYellow flex items-center justify-center active:scale-95">
                   <i class="fa-solid fa-pen text-xs"></i>
                 </button>
               </div>
@@ -17418,7 +17439,12 @@
             ` : ''}
           </div>
         `;
-      }).join('');
+      }).join('') + `
+        <button type="button" onclick="window.openRoutineCatalogPickerModal()" class="w-full py-2.5 px-3.5 rounded-2xl bg-white/[0.04] hover:bg-white/[0.08] border border-dashed border-geaYellow/45 text-xs font-extrabold text-geaYellow flex items-center justify-center gap-1.5 active:scale-[0.99] transition">
+          <i class="fa-solid fa-plus text-[10px]"></i>
+          <span>Añadir ejercicios</span>
+        </button>
+      `;
     }
 
     window.moveExerciseOrder = function(routineItemId, delta) {
@@ -17436,12 +17462,9 @@
       const [moved] = copy.splice(visIdx, 1);
       copy.splice(targetVisIdx, 0, moved);
 
-      const allNumericOrBlank = copy.every(it => /^\d*$/.test(String(it.orderLabel || '').trim()));
       copy.forEach((it, i) => {
         it.position = i;
-        if (allNumericOrBlank) {
-          it.orderLabel = String(i + 1);
-        }
+        it.orderLabel = String(i + 1);
       });
 
       const otherItems = state.routineItems.filter(it => it.routineId !== currentRoutine.id);
@@ -17755,7 +17778,7 @@
     };
 
     // ---------------------------------------------------------
-    // MODAL: EDITAR PRESCRIPCIÓN DE UN EJERCICIO EN LA RUTINA
+    // MODAL: EDITAR EJERCICIO EN LA RUTINA (SERIES, REPS, DESCANSO, NOTA)
     // ---------------------------------------------------------
 
     window.openRoutineItemPrescriptionModal = function(routineItemId) {
@@ -17765,14 +17788,10 @@
       const restDisplay = formatRestSecondsDisplay(item.restSec) || '90s';
 
       window.openModal(
-        `Prescripción · <span class="text-geaYellow">${escapeHtml(catEx?.name || 'Ejercicio')}</span>`,
+        `Ejercicio · <span class="text-geaYellow">${escapeHtml(catEx?.name || 'Ejercicio')}</span>`,
         `
         <div class="space-y-3">
-          <div class="grid grid-cols-4 gap-2">
-            <div>
-              <label for="riEditOrder" class="text-[11px] text-slate-300 block mb-1">Orden</label>
-              <input id="riEditOrder" type="text" value="${escapeHtml(item.orderLabel)}" placeholder="1, 4A..." class="w-full h-10 px-2.5 rounded-xl bg-[#040B1A] border border-white/15 text-xs font-mono text-geaYellow text-center focus:border-geaYellow focus:outline-none" />
-            </div>
+          <div class="grid grid-cols-3 gap-2.5">
             <div>
               <label for="riEditSets" class="text-[11px] text-slate-300 block mb-1">Series</label>
               <input id="riEditSets" type="number" min="1" max="20" value="${item.sets}" class="w-full h-10 px-2.5 rounded-xl bg-[#040B1A] border border-white/15 text-xs font-mono text-white text-center focus:border-geaYellow focus:outline-none" />
@@ -17817,15 +17836,15 @@
     window.saveRoutineItemPrescription = function(routineItemId) {
       const idx = state.routineItems.findIndex(x => x.id === routineItemId);
       if (idx < 0) return;
-      const orderLabel = (document.getElementById('riEditOrder')?.value || '').trim();
       const sets = Math.max(1, Math.min(25, round0(document.getElementById('riEditSets')?.value || 3)));
       const repsRange = (document.getElementById('riEditReps')?.value || '').trim();
       const restSec = parseRestToSeconds(document.getElementById('riEditRest')?.value, 90);
       const notes = (document.getElementById('riEditNotes')?.value || '').trim();
+      const cleanOrderLabel = String((Number(state.routineItems[idx].position) || 0) + 1);
 
       state.routineItems[idx] = {
         ...state.routineItems[idx],
-        orderLabel,
+        orderLabel: cleanOrderLabel,
         sets,
         repsRange,
         restSec,
@@ -17835,7 +17854,7 @@
       window.closeModal();
       scheduleSave('training');
       renderExercisesList();
-      showToast('Prescripción actualizada');
+      showToast('Ejercicio actualizado');
     };
 
     window.removeRoutineItemFromActive = function(routineItemId) {
@@ -17846,7 +17865,13 @@
         'Quitar de la rutina',
         `¿Quitar «${catEx?.name || 'este ejercicio'}» de la rutina? Su historial de marcas se conservará en Ejercicios.`,
         () => {
-          state.routineItems = state.routineItems.filter(x => x.id !== routineItemId);
+          const rId = item.routineId;
+          const remaining = state.routineItems
+            .filter(x => x.id !== routineItemId && x.routineId === rId)
+            .sort((a, b) => (Number(a.position) || 0) - (Number(b.position) || 0))
+            .map((it, idx) => ({ ...it, position: idx, orderLabel: String(idx + 1) }));
+          const others = state.routineItems.filter(x => x.routineId !== rId);
+          state.routineItems = [...others, ...remaining];
           window.closeModal();
           scheduleSave('training');
           renderExercisesList();
@@ -17858,306 +17883,118 @@
     };
 
     // ---------------------------------------------------------
-    // CONSTRUCTOR / EDITOR DE RUTINA (ANÁLOGO A EDITOR DE PLATOS)
+    // MODAL COMPACTO: CREAR O RENOMBRAR RUTINA (SIN SOLAPAMIENTO DE TECLADO)
     // ---------------------------------------------------------
-
-    function serializeRoutineDraftSnapshot(rt, liveName = null) {
-      if (!rt) return '';
-      const nm = String(liveName !== null ? liveName : (rt.name || '')).trim();
-      const envId = String(rt.envId || 'all');
-      const items = (rt.items || []).map(it => ({
-        catalogExerciseId: String(it.catalogExerciseId || ''),
-        orderLabel: String(it.orderLabel || ''),
-        sets: Number(it.sets || 3),
-        repsRange: String(it.repsRange || ''),
-        restSec: Number(it.restSec ?? 90),
-        notes: String(it.notes || '')
-      }));
-      return JSON.stringify({ name: nm, envId, items });
-    }
 
     window.openRoutineEditorModal = function(routineId = null) {
       const existing = routineId ? state.routines.find(r => r.id === routineId) : null;
-      const currentItems = existing
-        ? state.routineItems
-            .filter(it => it.routineId === existing.id)
-            .sort((a, b) => (Number(a.position) || 0) - (Number(b.position) || 0))
-            .map(it => ({ ...it }))
-        : [];
-
-      const savedEnvId = existing ? (state.gymEnvsConfig?.routineEnvMap?.[existing.id] || '') : '';
-      const inferredEnvId = (!savedEnvId && existing) ? inferEnvIdFromRoutineName(existing.name) : '';
-      const initialEnvId = (savedEnvId && findGymEnvById(savedEnvId))
-        ? savedEnvId
-        : (inferredEnvId && findGymEnvById(inferredEnvId))
-        ? inferredEnvId
-        : (existing ? 'all' : (state.gymEnvsConfig?.activeEnvId || 'all'));
-
       window._draftRoutine = {
         id: existing ? existing.id : '',
-        name: existing ? existing.name : '',
-        envId: initialEnvId,
-        userPickedEnv: !!savedEnvId,
-        items: currentItems
+        name: existing ? existing.name : ''
       };
-      window._initialDraftRoutineSnapshot = serializeRoutineDraftSnapshot(window._draftRoutine);
-      window._draftRoutineMuscleFilter = 'Todos';
-      window._draftRoutineShowDiscarded = false;
-
-      renderRoutineEditorModalContent();
-    };
-
-    window.onRoutineDraftNameInput = function(val) {
-      const rt = window._draftRoutine;
-      if (!rt) return;
-      rt.name = val;
-      if (!rt.id && !rt.userPickedEnv) {
-        const inferred = inferEnvIdFromRoutineName(val);
-        if (inferred && inferred !== rt.envId) {
-          rt.envId = inferred;
-          window.renderRoutineEditorEnvPills();
-          window.renderRoutineDraftItemsSection();
-        }
-      }
-    };
-
-    window.setDraftRoutineEnv = function(envId) {
-      const rt = window._draftRoutine;
-      if (!rt) return;
-      rt.envId = (envId && envId !== 'all' && findGymEnvById(envId)) ? envId : 'all';
-      rt.userPickedEnv = true;
-      window.renderRoutineEditorEnvPills();
-      window.renderRoutineDraftItemsSection();
-    };
-
-    window.renderRoutineEditorEnvPills = function() {
-      const box = document.getElementById('routineEditorEnvPills');
-      const rt = window._draftRoutine;
-      if (!box || !rt) return;
-      const curEnvId = (rt.envId && rt.envId !== 'all' && findGymEnvById(rt.envId)) ? rt.envId : 'all';
-      box.innerHTML = renderEnvSegmentedBarHtml({
-        activeEnvId: curEnvId,
-        selectFnName: 'window.setDraftRoutineEnv',
-        showCounts: false
-      });
-    };
-
-    function renderRoutineEditorModalContent() {
-      const rt = window._draftRoutine;
-      if (!rt) return;
 
       window.openModal(
-        `<i class="fa-solid fa-dumbbell text-geaYellow mr-1.5"></i> ${rt.id ? 'Editar Rutina' : 'Nueva Rutina'}`,
+        `<i class="fa-solid fa-dumbbell text-geaYellow mr-1.5"></i> ${existing ? 'Editar Rutina' : 'Nueva Rutina'}`,
         `
-        <div class="gap-2.5">
-          <div class="shrink-0 space-y-2">
-            <div>
-              <label for="routineDraftName" class="text-xs text-slate-300 block mb-1">Nombre de la Rutina</label>
-              <input id="routineDraftName" oninput="window.onRoutineDraftNameInput(this.value)" type="text" value="${escapeHtml(rt.name)}" placeholder="Ej. Empuje Gym, Fullbody Casa..." class="w-full px-3 py-2.5 rounded-xl bg-[#040B1A] border border-white/15 text-xs text-white focus:border-geaYellow focus:outline-none" />
-            </div>
-
-            <div class="space-y-1 pt-0.5">
-              <div class="flex items-center justify-between gap-2 px-0.5">
-                <span class="text-[10.5px] uppercase tracking-wider font-extrabold text-slate-400 flex items-center gap-1.5 min-w-0">
-                  <i class="fa-solid fa-location-dot text-sky-400 text-[10.5px] shrink-0"></i>
-                  <span class="truncate">Entorno de entrenamiento</span>
-                </span>
-                <button type="button" onclick="window.openGymEnvManagerModal(window._draftRoutine?.envId, 'routine_editor')" class="px-2.5 py-0.5 rounded-full bg-geaYellow/10 hover:bg-geaYellow/20 border border-geaYellow/45 text-[10.5px] font-extrabold text-geaYellow inline-flex items-center gap-1.5 shrink-0 active:scale-95 transition">
-                  <i class="fa-solid fa-pen text-[9px]"></i>
-                  <span>Editar</span>
-                </button>
-              </div>
-              <p class="text-[10.5px] text-slate-400 leading-snug px-0.5">Sirve para filtrar los ejercicios en base al material disponible en esta rutina.</p>
-              <div id="routineEditorEnvPills" class="pt-0.5"></div>
-            </div>
+        <form onsubmit="event.preventDefault(); window.saveDraftRoutine();" class="space-y-3.5">
+          <div>
+            <label for="routineDraftName" class="text-xs text-slate-300 block mb-1.5">Nombre de la rutina</label>
+            <input id="routineDraftName" type="text" maxlength="60" value="${escapeHtml(window._draftRoutine.name)}" placeholder="Ej. Empuje, Tracción, Fullbody Casa..." class="w-full h-11 px-3.5 rounded-xl bg-[#040B1A] border border-white/15 text-sm text-white focus:border-geaYellow focus:outline-none" />
           </div>
 
-          <div id="routineDraftBox" class="p-3 rounded-2xl bg-[#040B1A] border border-white/10 gap-2">
-            <div class="flex items-center justify-between gap-1.5 shrink-0 pb-1 border-b border-white/[0.06]">
-              <span class="text-[10px] uppercase tracking-wide font-bold text-slate-400 whitespace-nowrap shrink-0">
-                Ejercicios (<span id="routineDraftCountLabel">0</span>)
-              </span>
-              <span id="routineDraftSummaryBadge" class="text-[10.5px] font-mono tracking-tight text-geaYellow font-bold truncate text-right"></span>
-            </div>
-            <div id="routineDraftItemsList" class="divide-y divide-white/[0.08] overflow-y-auto overflow-x-hidden pr-0.5"></div>
-          </div>
-
-          <button type="button" onclick="window.openRoutineCatalogPickerSubModal()" class="w-full py-2.5 px-3.5 rounded-2xl bg-white/[0.06] hover:bg-white/12 border border-dashed border-geaYellow/45 text-xs sm:text-sm font-extrabold text-geaYellow flex items-center justify-center gap-2 shrink-0 active:scale-[0.99] transition">
-            <i class="fa-solid fa-plus text-xs"></i>
-            <span>Añadir ejercicios</span>
-          </button>
-
-          <div class="flex gap-2 shrink-0">
-            <button type="button" onclick="window.saveDraftRoutine()" class="flex-1 py-3 rounded-xl bg-geaYellow text-geaNavy font-extrabold text-xs sm:text-sm flex items-center justify-center gap-1.5 active:scale-[0.99] transition">
-              <i class="fa-solid fa-floppy-disk"></i>
-              <span>Guardar Rutina</span>
+          <div class="flex gap-2 pt-0.5">
+            <button type="submit" class="flex-1 py-3 rounded-xl bg-geaYellow text-geaNavy font-extrabold text-xs sm:text-sm flex items-center justify-center gap-1.5 active:scale-[0.99] transition">
+              <i class="fa-solid ${existing ? 'fa-floppy-disk' : 'fa-plus'}"></i>
+              <span>${existing ? 'Guardar' : 'Crear Rutina'}</span>
             </button>
-            ${rt.id ? `
-              <button type="button" onclick="window.deleteRoutine('${escapeHtml(rt.id)}', true)" class="px-4 py-3 rounded-xl bg-geaRed/20 hover:bg-geaRed/30 text-geaRed font-bold text-xs flex items-center justify-center gap-1.5 active:scale-95 transition">
+            ${existing ? `
+              <button type="button" onclick="window.deleteRoutine('${escapeHtml(existing.id)}', true)" class="px-4 py-3 rounded-xl bg-geaRed/20 hover:bg-geaRed/30 text-geaRed font-bold text-xs flex items-center justify-center gap-1.5 active:scale-95 transition">
                 <i class="fa-solid fa-trash-can text-[11px]"></i>
                 <span>Eliminar</span>
               </button>
             ` : ''}
           </div>
-        </div>
+        </form>
         `
       );
-
-      window.renderRoutineEditorEnvPills();
-      window.renderRoutineDraftItemsSection();
-    }
-
-    window.updateRoutineDraftSummaryUI = function() {
-      const rt = window._draftRoutine;
-      if (!rt) return;
-      const countEl = document.getElementById('routineDraftCountLabel');
-      const badgeEl = document.getElementById('routineDraftSummaryBadge');
-      const subSummaryEl = document.getElementById('routineSubModalSummary');
-      const totalSets = rt.items.reduce((s, it) => s + (Number(it.sets) || 0), 0);
-      if (countEl) countEl.textContent = rt.items.length;
-      if (badgeEl) {
-        badgeEl.textContent = `${totalSets} series totales`;
-      }
-      if (subSummaryEl) {
-        subSummaryEl.innerHTML = rt.items.length === 0
-          ? 'Rutina vacía · añade ejercicios seguidos'
-          : `En rutina: <strong class="text-geaGreen">${rt.items.length}</strong> · <strong class="text-geaYellow">${totalSets} series</strong>`;
-      }
     };
 
-    window.renderRoutineDraftItemsSection = function() {
+    window.saveDraftRoutine = function() {
       const rt = window._draftRoutine;
-      const listEl = document.getElementById('routineDraftItemsList');
-      if (!rt || !listEl) return;
-
-      window.updateRoutineDraftSummaryUI();
-
-      if (rt.items.length === 0) {
-        listEl.innerHTML = '<p class="text-xs text-slate-400 italic py-4 text-center">Aún no hay ejercicios. Pulsa «Añadir ejercicios» para elegirlos.</p>';
+      if (!rt) return;
+      const name = (document.getElementById('routineDraftName')?.value || rt.name || '').trim();
+      if (!name) {
+        showToast('Indica el nombre de la rutina', 'error');
+        document.getElementById('routineDraftName')?.focus();
         return;
       }
 
-      const activeDraftEnv = findGymEnvById(rt.envId);
-      listEl.innerHTML = rt.items.map((it, idx) => {
-        const catEx = findCatalogExerciseById(it.catalogExerciseId);
-        const isFirst = idx === 0;
-        const isLast = idx === rt.items.length - 1;
-        const restStr = formatRestSecondsDisplay(it.restSec) || '90s';
-        const envCheck = (activeDraftEnv && catEx) ? evaluateExerciseForEnv(catEx, activeDraftEnv) : null;
-        const envWarnBadge = (envCheck && !envCheck.allowed)
-          ? `<span class="px-1.5 py-0.2 rounded bg-geaAmber/15 border border-geaAmber/35 text-[9.5px] font-mono font-bold text-amber-300 whitespace-nowrap">${escapeHtml(envCheck.isManualExcluded ? envCheck.reasons[0] : `Falta: ${envCheck.reasons.join(' + ')}`)}</span>`
-          : '';
-        return `
-          <div class="py-2.5 space-y-2 text-xs">
-            <div class="flex items-center justify-between gap-2">
-              <div class="flex items-center gap-2 min-w-0 flex-1">
-                <div class="flex flex-col gap-0.5 shrink-0">
-                  <button type="button" onclick="window.moveDraftRoutineItem(${idx}, -1)" ${isFirst ? 'disabled' : ''} class="w-6 h-5 rounded bg-white/[0.08] text-geaYellow disabled:opacity-25 flex items-center justify-center">
-                    <i class="fa-solid fa-chevron-up text-[9px]"></i>
-                  </button>
-                  <button type="button" onclick="window.moveDraftRoutineItem(${idx}, 1)" ${isLast ? 'disabled' : ''} class="w-6 h-5 rounded bg-white/[0.08] text-geaYellow disabled:opacity-25 flex items-center justify-center">
-                    <i class="fa-solid fa-chevron-down text-[9px]"></i>
-                  </button>
-                </div>
-                ${renderMuscleAvatarHtml(catEx?.muscleGroup || 'Pecho', 'w-8 h-8', 'w-5 h-5')}
-                <div class="min-w-0 flex-1">
-                  <div class="font-bold text-white leading-snug gea-clamp-2">${escapeHtml(catEx?.name || it.catalogExerciseId)}</div>
-                  <div class="flex flex-wrap items-center gap-1.5 text-[10px] text-slate-400 mt-0.5">
-                    <span>${escapeHtml(catEx?.muscleGroup || '')}${catEx?.equipment ? ` · ${escapeHtml(catEx.equipment)}` : ''}</span>
-                    ${envWarnBadge}
-                  </div>
-                </div>
-              </div>
-              <button type="button" onclick="window.removeDraftRoutineItem(${idx})" class="w-7 h-7 rounded-lg bg-geaRed/15 hover:bg-geaRed/25 text-geaRed flex items-center justify-center shrink-0 active:scale-95" aria-label="Quitar ejercicio">
-                <i class="fa-solid fa-trash-can text-[10px]"></i>
-              </button>
-            </div>
-
-            <div class="grid grid-cols-3 gap-1.5 pl-8">
-              <label class="h-7 px-1.5 rounded-lg bg-[#001842] border border-white/15 flex items-center justify-between gap-1 text-[10.5px]">
-                <span class="text-slate-400">Series</span>
-                <input type="number" min="1" max="20" value="${it.sets}" oninput="window.updateDraftRoutineItemField(${idx}, 'sets', this.value)" class="w-9 bg-transparent text-right font-mono font-bold text-geaYellow focus:outline-none" />
-              </label>
-              <label class="h-7 px-1.5 rounded-lg bg-[#001842] border border-white/15 flex items-center justify-between gap-1 text-[10.5px]">
-                <span class="text-slate-400">Reps</span>
-                <input type="text" value="${escapeHtml(it.repsRange)}" oninput="window.updateDraftRoutineItemField(${idx}, 'repsRange', this.value)" class="w-12 bg-transparent text-right font-mono font-bold text-white focus:outline-none" />
-              </label>
-              <label class="h-7 px-1.5 rounded-lg bg-[#001842] border border-white/15 flex items-center justify-between gap-1 text-[10.5px]">
-                <span class="text-slate-400">Desc.</span>
-                <input type="text" value="${escapeHtml(restStr)}" onchange="window.updateDraftRoutineItemField(${idx}, 'restSec', this.value)" class="w-12 bg-transparent text-right font-mono font-bold text-white focus:outline-none" />
-              </label>
-            </div>
-          </div>
-        `;
-      }).join('');
-    };
-
-    window.moveDraftRoutineItem = function(idx, delta) {
-      const rt = window._draftRoutine;
-      if (!rt) return;
-      const target = idx + delta;
-      if (target < 0 || target >= rt.items.length) return;
-      const copy = [...rt.items];
-      const [moved] = copy.splice(idx, 1);
-      copy.splice(target, 0, moved);
-      copy.forEach((it, i) => {
-        it.position = i;
-        if (/^\d*$/.test(String(it.orderLabel || '').trim())) {
-          it.orderLabel = String(i + 1);
+      if (rt.id) {
+        const idx = state.routines.findIndex(r => r.id === rt.id);
+        if (idx >= 0) {
+          state.routines[idx] = { ...state.routines[idx], name };
         }
+        window._draftRoutine = null;
+        window.closeModal();
+        scheduleSave('training');
+        renderExercisesList();
+        showToast(`Rutina «${name}» actualizada`);
+        return;
+      }
+
+      const routineId = 'rt_' + Date.now();
+      state.routines.push({
+        id: routineId,
+        name,
+        position: state.routines.length,
+        isActive: true
       });
-      rt.items = copy;
-      window.renderRoutineDraftItemsSection();
-    };
+      state.activeRoutineId = routineId;
 
-    window.updateDraftRoutineItemField = function(idx, field, val) {
-      const rt = window._draftRoutine;
-      const item = rt?.items?.[idx];
-      if (!item) return;
-      if (field === 'sets') {
-        item.sets = Math.max(1, Math.min(25, round0(val || 3)));
-        window.updateRoutineDraftSummaryUI();
-      } else if (field === 'repsRange') {
-        item.repsRange = String(val || '').trim();
-      } else if (field === 'restSec') {
-        item.restSec = parseRestToSeconds(val, 90);
-        window.renderRoutineDraftItemsSection();
-      }
-    };
-
-    window.removeDraftRoutineItem = function(idx) {
-      const rt = window._draftRoutine;
-      const item = rt?.items?.[idx];
-      if (!rt || !item) return;
-      const catEx = findCatalogExerciseById(item.catalogExerciseId);
-      const exName = catEx?.name || 'este ejercicio';
-      window.askConfirm(
-        'Quitar ejercicio de la rutina',
-        `¿Seguro que quieres quitar «${exName}» de esta rutina?`,
-        () => {
-          rt.items.splice(idx, 1);
-          rt.items.forEach((it, i) => {
-            it.position = i;
-            if (/^\d*$/.test(String(it.orderLabel || '').trim())) {
-              it.orderLabel = String(i + 1);
-            }
-          });
-          window.renderRoutineDraftItemsSection();
-          window.filterRoutineCatalogPicker(true);
-        }
-      );
-    };
-
-    window.openRoutineCatalogPickerSubModal = function(preserveFilters = false) {
-      if (!window._draftRoutine) return;
-      if (!preserveFilters) {
-        window._draftRoutineMuscleFilter = 'Todos';
-        window._draftRoutineMusclesExpanded = false;
-        window._draftRoutineShowDiscarded = false;
+      const inferredEnvId = inferEnvIdFromRoutineName(name);
+      if (inferredEnvId && findGymEnvById(inferredEnvId)) {
+        const nextEnvMap = { ...(state.gymEnvsConfig?.routineEnvMap || {}), [routineId]: inferredEnvId };
+        state.gymEnvsConfig = normalizeGymEnvsConfig({
+          ...(state.gymEnvsConfig || {}),
+          routineEnvMap: nextEnvMap
+        });
+        scheduleSave('config');
       }
 
-      window.openSubModal(
-        '<span class="inline-flex items-center gap-1.5"><i class="fa-solid fa-magnifying-glass text-geaYellow"></i><span>Elegir Ejercicios</span></span>',
+      window._draftRoutine = null;
+      window.closeModal();
+      scheduleSave('training');
+      renderExercisesList();
+      showToast(`Rutina «${name}» creada`);
+    };
+
+    // ---------------------------------------------------------
+    // SELECTOR DIRECTO DE EJERCICIOS PARA LA RUTINA ACTIVA
+    // ---------------------------------------------------------
+
+    window.openRoutineCatalogPickerModal = function(routineId = null) {
+      const targetId = routineId || state.activeRoutineId;
+      const currentRoutine = state.routines.find(r => r.id === targetId && r.isActive !== false);
+      if (!currentRoutine) return;
+
+      const savedEnvId = state.gymEnvsConfig?.routineEnvMap?.[currentRoutine.id] || '';
+      const inferredEnvId = !savedEnvId ? inferEnvIdFromRoutineName(currentRoutine.name) : '';
+      const initialEnvId = (savedEnvId && findGymEnvById(savedEnvId))
+        ? savedEnvId
+        : (inferredEnvId && findGymEnvById(inferredEnvId))
+        ? inferredEnvId
+        : (state.gymEnvsConfig?.activeEnvId || 'all');
+
+      window._routinePickerState = {
+        routineId: currentRoutine.id,
+        envId: initialEnvId,
+        muscleFilter: 'Todos',
+        musclesExpanded: false,
+        showDiscarded: false
+      };
+
+      window.openModal(
+        `<span class="inline-flex items-center gap-1.5 min-w-0"><i class="fa-solid fa-plus-circle text-geaYellow shrink-0"></i><span class="truncate">Añadir a <span class="text-geaYellow">${escapeHtml(currentRoutine.name)}</span></span></span>`,
         `
         <div class="space-y-2">
           <div class="px-2.5 py-1.5 rounded-xl bg-[#040B1A]/90 border border-white/10 flex items-center justify-between gap-2 text-[11px] shrink-0">
@@ -18208,7 +18045,7 @@
 
           <div id="routineCatalogSearchResults" class="space-y-2 overflow-y-auto pr-0.5"></div>
 
-          <button type="button" onclick="window.closeSubModal()" class="w-full py-2.5 rounded-xl bg-white/10 hover:bg-white/15 border border-white/15 text-white font-extrabold text-xs flex items-center justify-center gap-1.5 shrink-0 active:scale-[0.99] transition">
+          <button type="button" onclick="window.closeModal()" class="w-full py-2.5 rounded-xl bg-white/10 hover:bg-white/15 border border-white/15 text-white font-extrabold text-xs flex items-center justify-center gap-1.5 shrink-0 active:scale-[0.99] transition">
             <i class="fa-solid fa-check text-geaGreen"></i>
             <span>Listo</span>
           </button>
@@ -18216,42 +18053,61 @@
         `
       );
 
-      window.updateRoutineDraftSummaryUI();
+      window.updateRoutinePickerSummaryUI();
       window.renderRoutinePickerEnvPills();
       window.renderRoutinePickerMusclePills();
       window.filterRoutineCatalogPicker();
     };
 
+    window.updateRoutinePickerSummaryUI = function() {
+      const st = window._routinePickerState;
+      const subSummaryEl = document.getElementById('routineSubModalSummary');
+      if (!st || !subSummaryEl) return;
+      const items = state.routineItems.filter(it => it.routineId === st.routineId);
+      const totalSets = items.reduce((s, it) => s + (Number(it.sets) || 0), 0);
+      subSummaryEl.innerHTML = items.length === 0
+        ? 'Rutina vacía · pulsa Añadir en cada ejercicio'
+        : `En rutina: <strong class="text-geaGreen">${items.length}</strong> · <strong class="text-geaYellow">${totalSets} series</strong>`;
+    };
+
     window.openRoutinePickerMaterialManager = function() {
-      const curEnvId = (window._draftRoutine?.envId && findGymEnvById(window._draftRoutine.envId))
-        ? window._draftRoutine.envId
+      const curEnvId = (window._routinePickerState?.envId && findGymEnvById(window._routinePickerState.envId))
+        ? window._routinePickerState.envId
         : 'all';
       window.openGymEnvManagerModal(curEnvId, 'routine_picker');
     };
 
     window.setRoutinePickerEnv = function(envId) {
-      if (!window._draftRoutine) return;
+      const st = window._routinePickerState;
+      if (!st) return;
       const validId = (envId && envId !== 'all' && findGymEnvById(envId)) ? envId : 'all';
-      window._draftRoutine.envId = validId;
-      window._draftRoutine.userPickedEnv = true;
-      window._draftRoutineShowDiscarded = false;
-      window.renderRoutineEditorEnvPills();
-      window.renderRoutineDraftItemsSection();
+      st.envId = validId;
+      st.showDiscarded = false;
+
+      const nextEnvMap = { ...(state.gymEnvsConfig?.routineEnvMap || {}) };
+      if (validId !== 'all') nextEnvMap[st.routineId] = validId;
+      else delete nextEnvMap[st.routineId];
+      state.gymEnvsConfig = normalizeGymEnvsConfig({
+        ...(state.gymEnvsConfig || {}),
+        routineEnvMap: nextEnvMap
+      });
+      scheduleSave('config');
+
       window.renderRoutinePickerEnvPills();
       window.filterRoutineCatalogPicker();
     };
 
     window.toggleRoutinePickerDiscarded = function() {
-      window._draftRoutineShowDiscarded = !window._draftRoutineShowDiscarded;
+      if (!window._routinePickerState) return;
+      window._routinePickerState.showDiscarded = !window._routinePickerState.showDiscarded;
       window.filterRoutineCatalogPicker(true);
     };
 
     window.renderRoutinePickerEnvPills = function() {
       const pillsEl = document.getElementById('routinePickerEnvPills');
-      if (!pillsEl || !window._draftRoutine) return;
-      const curEnvId = (window._draftRoutine.envId && findGymEnvById(window._draftRoutine.envId))
-        ? window._draftRoutine.envId
-        : 'all';
+      const st = window._routinePickerState;
+      if (!pillsEl || !st) return;
+      const curEnvId = (st.envId && findGymEnvById(st.envId)) ? st.envId : 'all';
       pillsEl.innerHTML = renderEnvSegmentedBarHtml({
         activeEnvId: curEnvId,
         selectFnName: 'window.setRoutinePickerEnv',
@@ -18260,25 +18116,30 @@
     };
 
     window.setRoutinePickerMuscle = function(muscle) {
-      window._draftRoutineMuscleFilter = muscle || 'Todos';
+      const st = window._routinePickerState;
+      if (!st) return;
+      st.muscleFilter = muscle || 'Todos';
       if (!muscle || muscle === 'Todos') {
-        window._draftRoutineMusclesExpanded = false;
+        st.musclesExpanded = false;
       }
       window.renderRoutinePickerMusclePills();
       window.filterRoutineCatalogPicker();
     };
 
     window.toggleRoutinePickerMusclesExpanded = function() {
-      window._draftRoutineMusclesExpanded = !window._draftRoutineMusclesExpanded;
+      const st = window._routinePickerState;
+      if (!st) return;
+      st.musclesExpanded = !st.musclesExpanded;
       window.renderRoutinePickerMusclePills();
     };
 
     window.renderRoutinePickerMusclePills = function() {
       const pillsEl = document.getElementById('routinePickerMusclePills');
-      if (!pillsEl) return;
+      const st = window._routinePickerState;
+      if (!pillsEl || !st) return;
       pillsEl.innerHTML = renderMuscleFilterPillsGroupHtml({
-        curMuscle: window._draftRoutineMuscleFilter || 'Todos',
-        expanded: !!window._draftRoutineMusclesExpanded,
+        curMuscle: st.muscleFilter || 'Todos',
+        expanded: !!st.musclesExpanded,
         selectFnName: 'window.setRoutinePickerMuscle',
         toggleExpandFnName: 'window.toggleRoutinePickerMusclesExpanded'
       });
@@ -18286,13 +18147,14 @@
 
     window.filterRoutineCatalogPicker = function(preserveScroll = false) {
       const container = document.getElementById('routineCatalogSearchResults');
-      if (!container) return;
+      const st = window._routinePickerState;
+      if (!container || !st) return;
       const prevScroll = preserveScroll ? container.scrollTop : 0;
       const rawQ = (document.getElementById('routineCatalogSearchInput')?.value || '').trim();
       const q = normalizeSearchText(rawQ);
       const tokens = q ? q.split(/\s+/).filter(Boolean) : [];
-      const curMuscle = window._draftRoutineMuscleFilter || 'Todos';
-      const activeEnv = findGymEnvById(window._draftRoutine?.envId);
+      const curMuscle = st.muscleFilter || 'Todos';
+      const activeEnv = findGymEnvById(st.envId);
 
       const envDescEl = document.getElementById('routinePickerEnvDesc');
       if (envDescEl) {
@@ -18331,17 +18193,19 @@
           </span>
           ${(activeEnv && discarded.length > 0) ? `
             <button type="button" onclick="window.toggleRoutinePickerDiscarded()" class="px-2.5 py-0.5 rounded-full bg-white/[0.06] hover:bg-white/12 border border-white/15 text-[10px] font-bold text-geaYellow inline-flex items-center gap-1 shrink-0 active:scale-95 transition">
-              <i class="fa-solid ${window._draftRoutineShowDiscarded ? 'fa-eye-slash' : 'fa-eye'} text-[9px]"></i>
-              <span>${window._draftRoutineShowDiscarded ? `Ocultar descartados (${discarded.length})` : `Ver descartados (${discarded.length})`}</span>
+              <i class="fa-solid ${st.showDiscarded ? 'fa-eye-slash' : 'fa-eye'} text-[9px]"></i>
+              <span>${st.showDiscarded ? `Ocultar descartados (${discarded.length})` : `Ver descartados (${discarded.length})`}</span>
             </button>
           ` : ''}
         `;
       }
 
       const addedCounts = new Map();
-      (window._draftRoutine?.items || []).forEach(it => {
-        addedCounts.set(it.catalogExerciseId, (addedCounts.get(it.catalogExerciseId) || 0) + 1);
-      });
+      state.routineItems
+        .filter(it => it.routineId === st.routineId)
+        .forEach(it => {
+          addedCounts.set(it.catalogExerciseId, (addedCounts.get(it.catalogExerciseId) || 0) + 1);
+        });
 
       const quickCreateBanner = rawQ.length >= 3 && !baseMatches.some(m => normalizeSearchText(m.name) === q)
         ? `
@@ -18394,7 +18258,7 @@
                   <span>Mostrar</span>
                 </button>
               ` : ''}
-              <button type="button" onclick="window.addCatalogExerciseToDraftRoutine('${escapeHtml(c.id)}')" class="h-8 px-3 rounded-xl font-extrabold text-xs flex items-center justify-center gap-1 shrink-0 active:scale-95 transition ${
+              <button type="button" onclick="window.addCatalogExerciseToActiveRoutine('${escapeHtml(c.id)}')" class="h-8 px-3 rounded-xl font-extrabold text-xs flex items-center justify-center gap-1 shrink-0 active:scale-95 transition ${
                 countAdded > 0
                   ? 'bg-geaGreen/20 border border-geaGreen/45 text-geaGreen'
                   : (discardEv ? 'bg-white/10 border border-white/15 text-slate-200' : 'bg-geaYellow text-geaNavy')
@@ -18407,7 +18271,7 @@
         `;
       };
 
-      const discardedSection = (activeEnv && window._draftRoutineShowDiscarded && discarded.length > 0)
+      const discardedSection = (activeEnv && st.showDiscarded && discarded.length > 0)
         ? `
           <div class="pt-2 space-y-2">
             <div class="px-1 flex items-center justify-between text-[10.5px] uppercase tracking-wider font-extrabold text-geaAmber">
@@ -18436,15 +18300,21 @@
       if (preserveScroll) container.scrollTop = prevScroll;
     };
 
-    window.addCatalogExerciseToDraftRoutine = function(catalogId) {
-      const rt = window._draftRoutine;
+    window.addCatalogExerciseToActiveRoutine = function(catalogId) {
+      const st = window._routinePickerState;
+      const targetRoutineId = st?.routineId || state.activeRoutineId;
+      const rt = state.routines.find(r => r.id === targetRoutineId);
       const catEx = findCatalogExerciseById(catalogId);
       if (!rt || !catEx) return;
 
-      const nextPos = rt.items.length;
-      rt.items.push({
+      const currentItems = state.routineItems
+        .filter(it => it.routineId === rt.id)
+        .sort((a, b) => (Number(a.position) || 0) - (Number(b.position) || 0));
+      const nextPos = currentItems.length;
+
+      state.routineItems.push({
         id: 'ri_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
-        routineId: rt.id || '',
+        routineId: rt.id,
         catalogExerciseId: catEx.id,
         position: nextPos,
         orderLabel: String(nextPos + 1),
@@ -18454,14 +18324,17 @@
         notes: catEx.technicalNotes || ''
       });
 
-      window.renderRoutineDraftItemsSection();
+      scheduleSave('training');
+      renderExercisesList();
+      window.updateRoutinePickerSummaryUI();
       window.filterRoutineCatalogPicker(true);
-      showToast(`«${catEx.name}» añadido a la rutina`);
+      showToast(`«${catEx.name}» añadido a ${rt.name}`);
     };
 
     window.openQuickCreateCatalogInRoutineModal = function(prefillName = '') {
-      const defaultMg = (window._draftRoutineMuscleFilter && window._draftRoutineMuscleFilter !== 'Todos')
-        ? window._draftRoutineMuscleFilter
+      const st = window._routinePickerState;
+      const defaultMg = (st?.muscleFilter && st.muscleFilter !== 'Todos')
+        ? st.muscleFilter
         : normalizeMuscleGroup('', prefillName);
 
       window.openSubModal(
@@ -18505,7 +18378,7 @@
             </div>
           </div>
           <div class="flex gap-2">
-            <button type="button" onclick="window.openRoutineCatalogPickerSubModal(true)" class="px-3.5 py-2.5 rounded-xl bg-white/10 text-slate-200 font-bold text-xs">Cancelar</button>
+            <button type="button" onclick="window.closeSubModal()" class="px-3.5 py-2.5 rounded-xl bg-white/10 text-slate-200 font-bold text-xs">Cancelar</button>
             <button type="button" onclick="window.confirmQuickCreateCatalogInRoutine()" class="flex-1 py-2.5 rounded-xl bg-geaYellow text-geaNavy font-extrabold text-xs flex items-center justify-center gap-1.5 active:scale-95">
               <i class="fa-solid fa-check"></i>
               <span>Guardar y añadir a rutina</span>
@@ -18548,70 +18421,11 @@
         }
       ]);
 
-      window.addCatalogExerciseToDraftRoutine(newId);
       scheduleSave('training');
-      window.openRoutineCatalogPickerSubModal(true);
-    };
-
-    window.saveDraftRoutine = function() {
-      const rt = window._draftRoutine;
-      if (!rt) return;
-      const name = (document.getElementById('routineDraftName')?.value || rt.name || '').trim();
-      if (!name) {
-        showToast('Indica el nombre de la rutina', 'error');
-        document.getElementById('routineDraftName')?.focus();
-        return;
-      }
-
-      const routineId = rt.id || ('rt_' + Date.now());
-      if (rt.id) {
-        const idx = state.routines.findIndex(r => r.id === rt.id);
-        if (idx >= 0) {
-          state.routines[idx] = { ...state.routines[idx], name };
-        }
-      } else {
-        state.routines.push({
-          id: routineId,
-          name,
-          position: state.routines.length,
-          isActive: true
-        });
-      }
-
-      const normalizedItems = (rt.items || []).map((it, idx) => ({
-        id: it.id || ('ri_' + Date.now() + '_' + idx),
-        routineId,
-        catalogExerciseId: it.catalogExerciseId,
-        position: idx,
-        orderLabel: String(it.orderLabel || (idx + 1)),
-        sets: Math.max(1, round0(it.sets || 3)),
-        repsRange: String(it.repsRange || '').trim(),
-        restSec: Math.max(0, round0(it.restSec ?? 90)),
-        notes: String(it.notes || '').trim()
-      }));
-
-      const otherItems = state.routineItems.filter(it => it.routineId !== routineId);
-      state.routineItems = [...otherItems, ...normalizedItems];
-      state.activeRoutineId = routineId;
-
-      const nextEnvMap = { ...(state.gymEnvsConfig?.routineEnvMap || {}) };
-      if (rt.envId && rt.envId !== 'all' && findGymEnvById(rt.envId)) {
-        nextEnvMap[routineId] = rt.envId;
-      } else {
-        delete nextEnvMap[routineId];
-      }
-      state.gymEnvsConfig = normalizeGymEnvsConfig({
-        ...(state.gymEnvsConfig || {}),
-        routineEnvMap: nextEnvMap
-      });
-
-      window._draftRoutine = null;
-      window._initialDraftRoutineSnapshot = '';
-      window.closeModal();
-      scheduleSave('training');
-      scheduleSave('config');
-      renderExercisesList();
-      showToast(`Rutina «${name}» guardada`);
+      window.closeSubModal();
+      window.addCatalogExerciseToActiveRoutine(newId);
+      window.renderRoutinePickerEnvPills();
+      window.filterRoutineCatalogPicker(true);
     };
 
     window.deleteRoutine = function(routineId, fromModal = false) {
@@ -18710,7 +18524,6 @@
         if (context === 'routine_picker') {
           window.renderRoutinePickerEnvPills();
           window.filterRoutineCatalogPicker(true);
-          window.renderRoutineDraftItemsSection();
         } else {
           window.renderExerciseCatalog();
         }
@@ -18946,10 +18759,10 @@
       const env = getActiveDraftGymEnv();
       if (!st || !env) return;
 
-      const useSubModal = st.returnContext === 'routine_editor' || st.returnContext === 'routine_picker';
+      const useSubModal = st.returnContext === 'routine_picker';
       const backHeaderHtml = st.returnContext === 'routine_picker'
         ? `
-          <button type="button" onclick="window.openRoutineCatalogPickerSubModal(true)" class="text-[11px] font-bold text-slate-300 hover:text-geaYellow flex items-center gap-1.5">
+          <button type="button" onclick="window.closeSubModal()" class="text-[11px] font-bold text-slate-300 hover:text-geaYellow flex items-center gap-1.5">
             <i class="fa-solid fa-arrow-left text-[10px] text-geaYellow"></i>
             <span>Volver al buscador de ejercicios</span>
           </button>
@@ -19305,26 +19118,27 @@
       window._gymEnvMgrState = null;
 
       if (ctx === 'routine_picker') {
-        if (window._draftRoutine) {
-          window._draftRoutine.envId = findGymEnvById(selectedId) ? selectedId : 'all';
-          window._draftRoutine.userPickedEnv = true;
-          window.renderRoutineEditorEnvPills();
-          window.renderRoutineDraftItemsSection();
-        }
-        window.openRoutineCatalogPickerSubModal(true);
-      } else if (ctx === 'routine_editor') {
-        if (window._draftRoutine) {
-          window._draftRoutine.envId = findGymEnvById(selectedId) ? selectedId : 'all';
-          window._draftRoutine.userPickedEnv = true;
+        if (window._routinePickerState) {
+          const validSel = findGymEnvById(selectedId) ? selectedId : 'all';
+          window._routinePickerState.envId = validSel;
+          window._routinePickerState.showDiscarded = false;
+          const nextEnvMap = { ...(state.gymEnvsConfig?.routineEnvMap || {}) };
+          if (validSel !== 'all') nextEnvMap[window._routinePickerState.routineId] = validSel;
+          else delete nextEnvMap[window._routinePickerState.routineId];
+          state.gymEnvsConfig = normalizeGymEnvsConfig({
+            ...(state.gymEnvsConfig || {}),
+            routineEnvMap: nextEnvMap
+          });
+          scheduleSave('config');
         }
         window.closeSubModal();
-        window.renderRoutineEditorEnvPills();
-        window.renderRoutineDraftItemsSection();
+        window.renderRoutinePickerEnvPills();
+        window.filterRoutineCatalogPicker(true);
       } else {
         window.closeModal();
         window.renderExerciseCatalog();
       }
-      showToast('Entornos de material actualizados');
+      showToast('Entornos actualizados');
     };
 
     window.openCatalogExerciseEditorModal = function(catalogId = null) {
