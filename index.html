@@ -1112,21 +1112,21 @@
       </section>
 
       <!-- ================================================== -->
-      <!-- PESTAÑA 3: ENTRENO (RUTINAS E INVENTARIO MAESTRO)  -->
+      <!-- PESTAÑA 3: ENTRENO (MIS RUTINAS Y EJERCICIOS)      -->
       <!-- ================================================== -->
       <section id="tab-entreno" class="hidden space-y-2.5 animate-view">
         <div class="gea-card rounded-2xl p-1 grid grid-cols-2 gap-1 shrink-0">
           <button id="subtabBtnEntrenoRoutines" type="button" onclick="window.switchEntrenoSubtab('routines')" class="py-2 rounded-xl font-bold text-xs transition bg-geaYellow text-geaNavy shadow-sm flex items-center justify-center gap-1.5">
             <i class="fa-solid fa-dumbbell"></i>
-            <span>Rutinas</span>
+            <span>Mis rutinas</span>
           </button>
           <button id="subtabBtnEntrenoCatalog" type="button" onclick="window.switchEntrenoSubtab('catalog')" class="py-2 rounded-xl font-semibold text-xs transition text-slate-300 hover:text-white hover:bg-white/[0.06] flex items-center justify-center gap-1.5">
             <i class="fa-solid fa-layer-group"></i>
-            <span>Inventario (<span id="catalogExercisesCountLabel">0</span>)</span>
+            <span>Ejercicios (<span id="catalogExercisesCountLabel">0</span>)</span>
           </button>
         </div>
 
-        <!-- SUBVISTA 1: RUTINAS Y MARCAS -->
+        <!-- SUBVISTA 1: MIS RUTINAS Y MARCAS -->
         <div id="entrenoRoutinesView" class="space-y-2.5">
           <div class="gea-card rounded-2xl p-2 space-y-2">
             <div class="flex items-center gap-1.5">
@@ -1146,8 +1146,8 @@
           <div id="exercisesListContainer" class="space-y-2"></div>
         </div>
 
-        <!-- SUBVISTA 2: INVENTARIO MAESTRO DE EJERCICIOS -->
-        <div id="entrenoCatalogView" class="hidden entreno-subview gap-2.5">
+        <!-- SUBVISTA 2: CATÁLOGO DE EJERCICIOS -->
+        <div id="entrenoCatalogView" class="hidden entreno-subview gap-2">
           <div class="flex gap-2 shrink-0">
             <div class="relative flex-1 min-w-0">
               <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-xs"></i>
@@ -1163,7 +1163,7 @@
           </div>
 
           <div id="catalogFiltersPanel" class="pt-2 pb-2.5 border-t border-b border-white/[0.08] space-y-2.5 shrink-0">
-            <div class="space-y-1.5">
+            <div class="space-y-1">
               <div class="flex items-center justify-between gap-2 px-0.5">
                 <span class="text-[10.5px] uppercase tracking-wider font-extrabold text-slate-400 flex items-center gap-1.5 min-w-0">
                   <i class="fa-solid fa-location-dot text-sky-400 text-[11px] shrink-0"></i>
@@ -1171,13 +1171,14 @@
                 </span>
                 <button id="catalogEditMaterialBtn" type="button" onclick="window.openCatalogMaterialManager()" class="px-2.5 py-1 rounded-full bg-geaYellow/10 hover:bg-geaYellow/20 border border-geaYellow/45 text-[11px] font-extrabold text-geaYellow inline-flex items-center gap-1.5 shrink-0 active:scale-95 transition">
                   <i class="fa-solid fa-pen text-[9.5px]"></i>
-                  <span>Editar material</span>
+                  <span>Editar</span>
                 </button>
               </div>
-              <div id="catalogEnvPillsBar"></div>
+              <p id="catalogEnvDescText" class="text-[11px] text-slate-400 leading-snug px-0.5">Sirve para filtrar los ejercicios en base al material disponible donde entrenes.</p>
+              <div id="catalogEnvPillsBar" class="pt-0.5"></div>
             </div>
 
-            <div class="space-y-1.5">
+            <div class="space-y-1">
               <div class="flex items-center justify-between gap-2 px-0.5">
                 <span class="text-[10.5px] uppercase tracking-wider font-extrabold text-slate-400 flex items-center gap-1.5">
                   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" class="w-3.5 h-3.5 text-geaYellow shrink-0" aria-hidden="true">
@@ -1188,9 +1189,12 @@
                   <span>Grupo muscular</span>
                 </span>
               </div>
-              <div id="catalogMusclePills"></div>
+              <p class="text-[11px] text-slate-400 leading-snug px-0.5">Sirve para filtrar los ejercicios en base a la zona muscular principal que quieras trabajar.</p>
+              <div id="catalogMusclePills" class="pt-0.5"></div>
             </div>
           </div>
+
+          <div id="catalogExercisesSectionHeader" class="flex items-center justify-between gap-2 px-0.5 pt-0.5 shrink-0"></div>
 
           <div data-scroll-area="entreno-catalog" class="entreno-scroll-list no-scrollbar">
             <div id="catalogExerciseResults" class="space-y-2"></div>
@@ -1915,6 +1919,16 @@
       'Kettlebell / Otro': 'fa-weight-hanging'
     };
 
+    const EQUIPMENT_DISPLAY_LABELS = {
+      'Barra': 'Barra libre y discos',
+      'Mancuernas': 'Mancuernas',
+      'Polea': 'Polea / Cables',
+      'Máquina': 'Máquina guiada',
+      'Multipower': 'Multipower',
+      'Peso corporal': 'Peso corporal',
+      'Kettlebell / Otro': 'Kettlebell / Otro'
+    };
+
     function getDefaultGymEnvsList() {
       return [
         {
@@ -2033,20 +2047,20 @@
       } else {
         const eq = EXERCISE_EQUIPMENTS.includes(ex.equipment) ? ex.equipment : 'Mancuernas';
         if (!(env.equipments || []).includes(eq)) {
-          reasons.push(eq === 'Kettlebell / Otro' ? 'Kettlebell' : eq);
+          reasons.push(eq === 'Kettlebell / Otro' ? 'Kettlebell' : (eq === 'Barra' ? 'Barra libre' : eq));
         }
       }
       if (exRequiresBench(ex) && !env.hasBench) {
         reasons.push('Banco');
       }
       if (exRequiresPullupBar(ex) && !env.hasPullupBar) {
-        reasons.push('Barra dominadas');
+        reasons.push('Soporte dominadas');
       }
       return { allowed: reasons.length === 0, isManualExcluded: false, reasons };
     }
 
     function summarizeGymEnvMaterial(env) {
-      if (!env) return 'Todo el inventario disponible';
+      if (!env) return 'Todo el catálogo disponible';
       const eqList = env.equipments || [];
       const parts = [];
       if (eqList.length === EXERCISE_EQUIPMENTS.length) {
@@ -2054,17 +2068,28 @@
       } else if (eqList.length === 0) {
         parts.push('Sin material base');
       } else if (eqList.length <= 2) {
-        parts.push(eqList.map(e => e === 'Kettlebell / Otro' ? 'Kettlebell' : e).join(' + '));
+        parts.push(eqList.map(e => e === 'Kettlebell / Otro' ? 'Kettlebell' : (e === 'Barra' ? 'Barra libre' : e)).join(' + '));
       } else {
         parts.push(`${eqList.length} tipos de material`);
       }
       if (!env.hasBench) parts.push('Sin banco');
-      if (!env.hasPullupBar && eqList.includes('Peso corporal')) parts.push('Sin barra dom.');
+      if (!env.hasPullupBar && eqList.includes('Peso corporal')) parts.push('Sin soporte dom.');
       if (env.hasBands && !eqList.includes('Kettlebell / Otro')) parts.push('Con bandas');
       if ((env.excludedIds || []).length > 0) {
         parts.push(`${env.excludedIds.length} oculto${env.excludedIds.length === 1 ? '' : 's'}`);
       }
       return parts.join(' · ');
+    }
+
+    function getCatalogTabCountLabelText() {
+      const totalAll = state.exerciseCatalog.length;
+      const activeEnvId = (state.gymEnvsConfig?.activeEnvId && findGymEnvById(state.gymEnvsConfig.activeEnvId))
+        ? state.gymEnvsConfig.activeEnvId
+        : 'all';
+      const activeEnv = findGymEnvById(activeEnvId);
+      if (!activeEnv) return String(totalAll);
+      const compat = state.exerciseCatalog.filter(c => evaluateExerciseForEnv(c, activeEnv).allowed).length;
+      return `${compat}/${totalAll}`;
     }
 
     function inferEnvIdFromRoutineName(rawName) {
@@ -17107,7 +17132,7 @@
 
     function renderExercisesList() {
       const countLbl = document.getElementById('catalogExercisesCountLabel');
-      if (countLbl) countLbl.textContent = state.exerciseCatalog.length;
+      if (countLbl) countLbl.textContent = getCatalogTabCountLabelText();
 
       const tabSec = document.getElementById('tab-entreno');
       if (tabSec && !tabSec.classList.contains('hidden')) {
@@ -17215,7 +17240,7 @@
             </div>
             <div class="space-y-1">
               <p class="text-xs sm:text-sm font-extrabold text-white">No tienes rutinas configuradas todavía</p>
-              <p class="text-[11px] text-slate-400">Crea una rutina (ej. Empuje, Tracción o Pierna) y elige ejercicios de tu Inventario.</p>
+              <p class="text-[11px] text-slate-400">Crea una rutina (ej. Empuje, Tracción o Pierna) y elige tus ejercicios.</p>
             </div>
             <button type="button" onclick="window.openRoutineEditorModal()" class="px-4 py-2.5 rounded-xl bg-geaYellow text-geaNavy font-extrabold text-xs inline-flex items-center gap-1.5 active:scale-95">
               <i class="fa-solid fa-plus text-[10px]"></i>
@@ -17230,7 +17255,7 @@
         container.innerHTML = `
           <div class="gea-card rounded-2xl p-5 text-center space-y-3">
             <p class="text-xs sm:text-sm font-bold text-white">La rutina «${escapeHtml(currentRoutine.name)}» aún está vacía</p>
-            <p class="text-[11px] text-slate-400">Añade ejercicios desde el Inventario categorizado por grupo muscular.</p>
+            <p class="text-[11px] text-slate-400">Añade ejercicios desde Ejercicios filtrando por entorno y grupo muscular.</p>
             <button type="button" onclick="window.openRoutineEditorModal('${escapeHtml(currentRoutine.id)}')" class="px-4 py-2.5 rounded-xl bg-geaYellow text-geaNavy font-extrabold text-xs inline-flex items-center gap-1.5 active:scale-95">
               <i class="fa-solid fa-plus text-[10px]"></i>
               <span>Añadir ejercicios</span>
@@ -17769,7 +17794,7 @@
 
           ${catEx ? `
             <button type="button" onclick="window.openCatalogExerciseEditorModal('${escapeHtml(catEx.id)}')" class="w-full py-2 px-3 rounded-xl bg-white/[0.05] hover:bg-white/10 border border-white/10 text-[11px] font-bold text-slate-300 flex items-center justify-between">
-              <span>Editar ficha maestra en Inventario (grupo muscular / vídeo)</span>
+              <span>Editar ficha maestra en Ejercicios (grupo muscular / vídeo)</span>
               <i class="fa-solid fa-arrow-up-right-from-square text-[10px] text-geaYellow"></i>
             </button>
           ` : ''}
@@ -17819,7 +17844,7 @@
       const catEx = findCatalogExerciseById(item.catalogExerciseId);
       window.askConfirm(
         'Quitar de la rutina',
-        `¿Quitar «${catEx?.name || 'este ejercicio'}» de la rutina? Su historial de marcas se conservará en el Inventario.`,
+        `¿Quitar «${catEx?.name || 'este ejercicio'}» de la rutina? Su historial de marcas se conservará en Ejercicios.`,
         () => {
           state.routineItems = state.routineItems.filter(x => x.id !== routineItemId);
           window.closeModal();
@@ -17931,7 +17956,7 @@
               <input id="routineDraftName" oninput="window.onRoutineDraftNameInput(this.value)" type="text" value="${escapeHtml(rt.name)}" placeholder="Ej. Empuje Gym, Fullbody Casa..." class="w-full px-3 py-2.5 rounded-xl bg-[#040B1A] border border-white/15 text-xs text-white focus:border-geaYellow focus:outline-none" />
             </div>
 
-            <div class="space-y-1.5 pt-0.5">
+            <div class="space-y-1 pt-0.5">
               <div class="flex items-center justify-between gap-2 px-0.5">
                 <span class="text-[10.5px] uppercase tracking-wider font-extrabold text-slate-400 flex items-center gap-1.5 min-w-0">
                   <i class="fa-solid fa-location-dot text-sky-400 text-[10.5px] shrink-0"></i>
@@ -17939,10 +17964,11 @@
                 </span>
                 <button type="button" onclick="window.openGymEnvManagerModal(window._draftRoutine?.envId, 'routine_editor')" class="px-2.5 py-0.5 rounded-full bg-geaYellow/10 hover:bg-geaYellow/20 border border-geaYellow/45 text-[10.5px] font-extrabold text-geaYellow inline-flex items-center gap-1.5 shrink-0 active:scale-95 transition">
                   <i class="fa-solid fa-pen text-[9px]"></i>
-                  <span>Editar material</span>
+                  <span>Editar</span>
                 </button>
               </div>
-              <div id="routineEditorEnvPills"></div>
+              <p class="text-[10.5px] text-slate-400 leading-snug px-0.5">Sirve para filtrar los ejercicios en base al material disponible en esta rutina.</p>
+              <div id="routineEditorEnvPills" class="pt-0.5"></div>
             </div>
           </div>
 
@@ -17958,7 +17984,7 @@
 
           <button type="button" onclick="window.openRoutineCatalogPickerSubModal()" class="w-full py-2.5 px-3.5 rounded-2xl bg-white/[0.06] hover:bg-white/12 border border-dashed border-geaYellow/45 text-xs sm:text-sm font-extrabold text-geaYellow flex items-center justify-center gap-2 shrink-0 active:scale-[0.99] transition">
             <i class="fa-solid fa-plus text-xs"></i>
-            <span>Añadir del Inventario</span>
+            <span>Añadir ejercicios</span>
           </button>
 
           <div class="flex gap-2 shrink-0">
@@ -18007,7 +18033,7 @@
       window.updateRoutineDraftSummaryUI();
 
       if (rt.items.length === 0) {
-        listEl.innerHTML = '<p class="text-xs text-slate-400 italic py-4 text-center">Aún no hay ejercicios. Pulsa «Añadir del Inventario» para elegirlos.</p>';
+        listEl.innerHTML = '<p class="text-xs text-slate-400 italic py-4 text-center">Aún no hay ejercicios. Pulsa «Añadir ejercicios» para elegirlos.</p>';
         return;
       }
 
@@ -18131,7 +18157,7 @@
       }
 
       window.openSubModal(
-        '<span class="inline-flex items-center gap-1.5"><i class="fa-solid fa-magnifying-glass text-geaYellow"></i><span>Inventario de Ejercicios</span></span>',
+        '<span class="inline-flex items-center gap-1.5"><i class="fa-solid fa-magnifying-glass text-geaYellow"></i><span>Elegir Ejercicios</span></span>',
         `
         <div class="space-y-2">
           <div class="px-2.5 py-1.5 rounded-xl bg-[#040B1A]/90 border border-white/10 flex items-center justify-between gap-2 text-[11px] shrink-0">
@@ -18159,9 +18185,10 @@
                 </span>
                 <button type="button" onclick="window.openRoutinePickerMaterialManager()" class="px-2.5 py-0.5 rounded-full bg-geaYellow/10 hover:bg-geaYellow/20 border border-geaYellow/45 text-[10.5px] font-extrabold text-geaYellow inline-flex items-center gap-1 shrink-0 active:scale-95 transition">
                   <i class="fa-solid fa-pen text-[9px]"></i>
-                  <span>Editar material</span>
+                  <span>Editar</span>
                 </button>
               </div>
+              <p id="routinePickerEnvDesc" class="text-[10.5px] text-slate-400 leading-snug px-0.5">Sirve para filtrar los ejercicios en base al material disponible donde entrenes.</p>
               <div id="routinePickerEnvPills"></div>
             </div>
 
@@ -18172,9 +18199,12 @@
                   <span>Grupo muscular</span>
                 </span>
               </div>
+              <p class="text-[10.5px] text-slate-400 leading-snug px-0.5">Sirve para filtrar los ejercicios en base a la zona muscular principal que quieras trabajar.</p>
               <div id="routinePickerMusclePills"></div>
             </div>
           </div>
+
+          <div id="routinePickerExercisesHeader" class="flex items-center justify-between gap-2 px-0.5 shrink-0"></div>
 
           <div id="routineCatalogSearchResults" class="space-y-2 overflow-y-auto pr-0.5"></div>
 
@@ -18264,6 +18294,13 @@
       const curMuscle = window._draftRoutineMuscleFilter || 'Todos';
       const activeEnv = findGymEnvById(window._draftRoutine?.envId);
 
+      const envDescEl = document.getElementById('routinePickerEnvDesc');
+      if (envDescEl) {
+        envDescEl.innerHTML = activeEnv
+          ? `Sirve para filtrar en base a tu material · <strong class="text-geaYellow font-semibold">${escapeHtml(activeEnv.name)}:</strong> <span class="text-slate-300">${escapeHtml(summarizeGymEnvMaterial(activeEnv))}</span>`
+          : 'Sirve para filtrar los ejercicios en base al material disponible donde entrenes.';
+      }
+
       const baseMatches = state.exerciseCatalog.filter(c => {
         if (curMuscle !== 'Todos' && c.muscleGroup !== curMuscle) return false;
         if (!tokens.length) return true;
@@ -18284,36 +18321,34 @@
         matchesLbl.textContent = `${matches.length} disponible${matches.length === 1 ? '' : 's'}`;
       }
 
+      const headerEl = document.getElementById('routinePickerExercisesHeader');
+      if (headerEl) {
+        headerEl.innerHTML = `
+          <span class="text-[10px] uppercase tracking-wider font-extrabold text-slate-400 flex items-center gap-1.5 min-w-0">
+            <i class="fa-solid fa-dumbbell text-geaYellow text-[10px] shrink-0"></i>
+            <span>Ejercicios</span>
+            <span class="font-mono text-geaYellow">(${matches.length})</span>
+          </span>
+          ${(activeEnv && discarded.length > 0) ? `
+            <button type="button" onclick="window.toggleRoutinePickerDiscarded()" class="px-2.5 py-0.5 rounded-full bg-white/[0.06] hover:bg-white/12 border border-white/15 text-[10px] font-bold text-geaYellow inline-flex items-center gap-1 shrink-0 active:scale-95 transition">
+              <i class="fa-solid ${window._draftRoutineShowDiscarded ? 'fa-eye-slash' : 'fa-eye'} text-[9px]"></i>
+              <span>${window._draftRoutineShowDiscarded ? `Ocultar descartados (${discarded.length})` : `Ver descartados (${discarded.length})`}</span>
+            </button>
+          ` : ''}
+        `;
+      }
+
       const addedCounts = new Map();
       (window._draftRoutine?.items || []).forEach(it => {
         addedCounts.set(it.catalogExerciseId, (addedCounts.get(it.catalogExerciseId) || 0) + 1);
       });
-
-      const envAuditBanner = activeEnv
-        ? `
-          <div class="px-2.5 py-2 rounded-xl bg-geaYellow/10 border border-geaYellow/30 flex items-center justify-between gap-2 text-[11px]">
-            <div class="min-w-0">
-              <div class="font-extrabold text-white flex items-center gap-1.5">
-                <i class="fa-solid ${escapeHtml(activeEnv.icon || 'fa-dumbbell')} text-geaYellow text-[10px]"></i>
-                <span class="truncate">${escapeHtml(activeEnv.name)}</span>
-              </div>
-              <div class="text-[10px] text-slate-300 truncate">${escapeHtml(summarizeGymEnvMaterial(activeEnv))}</div>
-            </div>
-            ${discarded.length > 0 ? `
-              <button type="button" onclick="window.toggleRoutinePickerDiscarded()" class="px-2 py-1 rounded-lg bg-[#040B1A]/85 border border-geaYellow/35 text-[10.5px] font-bold text-geaYellow whitespace-nowrap shrink-0 active:scale-95">
-                ${window._draftRoutineShowDiscarded ? `Ocultar (${discarded.length})` : `Ver descartados (${discarded.length})`}
-              </button>
-            ` : '<span class="text-[10px] font-mono text-geaGreen shrink-0">0 descartados</span>'}
-          </div>
-        `
-        : '';
 
       const quickCreateBanner = rawQ.length >= 3 && !baseMatches.some(m => normalizeSearchText(m.name) === q)
         ? `
           <div class="p-3 rounded-2xl bg-geaYellow/10 border border-geaYellow/35 flex items-center justify-between gap-2.5">
             <div class="min-w-0">
               <div class="text-xs font-extrabold text-white truncate">¿No encuentras «${escapeHtml(rawQ)}»?</div>
-              <div class="text-[10.5px] text-slate-300">Créalo al vuelo en tu Inventario y añádelo</div>
+              <div class="text-[10.5px] text-slate-300">Créalo al vuelo en Ejercicios y añádelo</div>
             </div>
             <button type="button" onclick="window.openQuickCreateCatalogInRoutineModal('${escapeHtml(rawQ)}')" class="px-3 py-2 rounded-xl bg-geaYellow text-geaNavy font-extrabold text-xs shrink-0 active:scale-95">
               + Crear
@@ -18348,6 +18383,11 @@
               </div>
             </div>
             <div class="flex items-center gap-1 shrink-0">
+              ${(activeEnv && !discardEv) ? `
+                <button type="button" onclick="window.toggleExcludeExerciseInEnv('${escapeHtml(activeEnv.id)}', '${escapeHtml(c.id)}', 'routine_picker')" title="Ocultar en ${escapeHtml(activeEnv.name)}" aria-label="Ocultar en ${escapeHtml(activeEnv.name)}" class="w-8 h-8 rounded-xl bg-white/[0.06] hover:bg-geaRed/20 text-slate-400 hover:text-geaRed flex items-center justify-center active:scale-95">
+                  <i class="fa-solid fa-eye-slash text-xs"></i>
+                </button>
+              ` : ''}
               ${(activeEnv && discardEv?.isManualExcluded) ? `
                 <button type="button" onclick="window.toggleExcludeExerciseInEnv('${escapeHtml(activeEnv.id)}', '${escapeHtml(c.id)}', 'routine_picker')" title="Restaurar en ${escapeHtml(activeEnv.name)}" class="h-8 px-2.5 rounded-xl bg-geaGreen/15 border border-geaGreen/40 text-geaGreen font-extrabold text-[11px] flex items-center gap-1 active:scale-95">
                   <i class="fa-solid fa-eye text-[10px]"></i>
@@ -18381,7 +18421,6 @@
 
       if (matches.length === 0 && !discardedSection) {
         container.innerHTML = `
-          ${envAuditBanner}
           ${quickCreateBanner}
           <p class="text-xs text-slate-400 italic py-4 text-center">${
             activeEnv && discarded.length > 0
@@ -18392,7 +18431,7 @@
         return;
       }
 
-      container.innerHTML = envAuditBanner + quickCreateBanner + matches.map(c => renderCard(c, null)).join('') + discardedSection;
+      container.innerHTML = quickCreateBanner + matches.map(c => renderCard(c, null)).join('') + discardedSection;
 
       if (preserveScroll) container.scrollTop = prevScroll;
     };
@@ -18580,7 +18619,7 @@
       if (!rt) return;
       window.askConfirm(
         'Eliminar rutina',
-        `¿Seguro que quieres eliminar la rutina «${rt.name}»? Las marcas históricas de tus ejercicios se conservarán en el Inventario.`,
+        `¿Seguro que quieres eliminar la rutina «${rt.name}»? Las marcas históricas de tus ejercicios se conservarán en Ejercicios.`,
         () => {
           state.routines = state.routines
             .filter(r => r.id !== routineId)
@@ -18653,45 +18692,66 @@
       if (!env || !ex) return;
       const curSet = new Set(env.excludedIds || []);
       const wasExcluded = curSet.has(catalogId);
-      if (wasExcluded) curSet.delete(catalogId);
-      else curSet.add(catalogId);
 
-      const nextEnvs = (state.gymEnvsConfig?.envs || []).map(e =>
-        e.id === envId ? { ...e, excludedIds: [...curSet] } : e
-      );
-      state.gymEnvsConfig = normalizeGymEnvsConfig({
-        ...(state.gymEnvsConfig || {}),
-        envs: nextEnvs
-      });
-      scheduleSave('config');
+      const applyToggle = () => {
+        const nextSet = new Set(env.excludedIds || []);
+        if (wasExcluded) nextSet.delete(catalogId);
+        else nextSet.add(catalogId);
 
-      if (context === 'routine_picker') {
-        window.renderRoutinePickerEnvPills();
-        window.filterRoutineCatalogPicker(true);
-        window.renderRoutineDraftItemsSection();
-      } else {
-        window.renderExerciseCatalog();
+        const nextEnvs = (state.gymEnvsConfig?.envs || []).map(e =>
+          e.id === envId ? { ...e, excludedIds: [...nextSet] } : e
+        );
+        state.gymEnvsConfig = normalizeGymEnvsConfig({
+          ...(state.gymEnvsConfig || {}),
+          envs: nextEnvs
+        });
+        scheduleSave('config');
+
+        if (context === 'routine_picker') {
+          window.renderRoutinePickerEnvPills();
+          window.filterRoutineCatalogPicker(true);
+          window.renderRoutineDraftItemsSection();
+        } else {
+          window.renderExerciseCatalog();
+        }
+        showToast(wasExcluded ? `«${ex.name}» restaurado en ${env.name}` : `«${ex.name}» ocultado en ${env.name}`);
+      };
+
+      if (!wasExcluded) {
+        window.askConfirm(
+          `Ocultar en «${env.name}»`,
+          `¿Seguro que quieres ocultar «${ex.name}» cuando filtres por «${env.name}»? Podrás volver a mostrarlo desde «Ver descartados» o editando el entorno.`,
+          applyToggle,
+          'Ocultar',
+          'fa-eye-slash'
+        );
+        return;
       }
-      showToast(wasExcluded ? `«${ex.name}» restaurado en ${env.name}` : `«${ex.name}» ocultado en ${env.name}`);
+
+      applyToggle();
     };
 
     window.renderExerciseCatalog = function() {
-      const totalAll = state.exerciseCatalog.length;
       const activeEnvId = (state.gymEnvsConfig?.activeEnvId && findGymEnvById(state.gymEnvsConfig.activeEnvId))
         ? state.gymEnvsConfig.activeEnvId
         : 'all';
       const activeEnv = findGymEnvById(activeEnvId);
-      const totalInActiveEnv = activeEnv
-        ? state.exerciseCatalog.filter(c => evaluateExerciseForEnv(c, activeEnv).allowed).length
-        : totalAll;
 
       const countLbl = document.getElementById('catalogExercisesCountLabel');
       if (countLbl) {
-        countLbl.textContent = activeEnv ? `${totalInActiveEnv}/${totalAll}` : String(totalAll);
+        countLbl.textContent = getCatalogTabCountLabelText();
+      }
+
+      const envDescEl = document.getElementById('catalogEnvDescText');
+      if (envDescEl) {
+        envDescEl.innerHTML = activeEnv
+          ? `Sirve para filtrar los ejercicios en base a tu material · <strong class="text-geaYellow font-semibold">${escapeHtml(activeEnv.name)}:</strong> <span class="text-slate-300">${escapeHtml(summarizeGymEnvMaterial(activeEnv))}</span>`
+          : 'Sirve para filtrar los ejercicios en base al material disponible donde entrenes.';
       }
 
       const envBarEl = document.getElementById('catalogEnvPillsBar');
       const pillsEl = document.getElementById('catalogMusclePills');
+      const sectionHeaderEl = document.getElementById('catalogExercisesSectionHeader');
       const listEl = document.getElementById('catalogExerciseResults');
       if (!listEl) return;
 
@@ -18731,33 +18791,27 @@
         else discarded.push({ ex: c, ev });
       });
 
+      if (sectionHeaderEl) {
+        sectionHeaderEl.innerHTML = `
+          <span class="text-[10.5px] uppercase tracking-wider font-extrabold text-slate-400 flex items-center gap-1.5 min-w-0">
+            <i class="fa-solid fa-dumbbell text-geaYellow text-[10.5px] shrink-0"></i>
+            <span>Ejercicios</span>
+            <span class="font-mono text-geaYellow">(${compatible.length})</span>
+          </span>
+          ${(activeEnv && discarded.length > 0) ? `
+            <button type="button" onclick="window.toggleCatalogShowDiscarded()" class="px-2.5 py-0.5 rounded-full bg-white/[0.06] hover:bg-white/12 border border-white/15 text-[10.5px] font-bold text-geaYellow inline-flex items-center gap-1 shrink-0 active:scale-95 transition">
+              <i class="fa-solid ${state.catalogShowDiscarded ? 'fa-eye-slash' : 'fa-eye'} text-[9.5px]"></i>
+              <span>${state.catalogShowDiscarded ? `Ocultar descartados (${discarded.length})` : `Ver descartados (${discarded.length})`}</span>
+            </button>
+          ` : ''}
+        `;
+      }
+
       const modeBadges = {
         single: 'Total kg',
         each_hand: '2 × Manc.',
         bodyweight: 'PC / Lastre'
       };
-
-      const envBannerHtml = activeEnv
-        ? `
-          <div class="gea-card rounded-2xl p-2.5 border-geaYellow/35 flex items-center justify-between gap-2">
-            <div class="min-w-0">
-              <div class="flex items-center gap-1.5 text-xs font-extrabold text-white">
-                <i class="fa-solid ${escapeHtml(activeEnv.icon || 'fa-dumbbell')} text-geaYellow text-[11px]"></i>
-                <span class="truncate">Entorno: ${escapeHtml(activeEnv.name)}</span>
-                <span class="text-[10px] font-mono px-1.5 py-0.2 rounded bg-geaYellow/15 text-geaYellow border border-geaYellow/30 shrink-0">${compatible.length} disp.</span>
-              </div>
-              <div class="text-[10.5px] text-slate-400 truncate mt-0.5">${escapeHtml(summarizeGymEnvMaterial(activeEnv))}</div>
-            </div>
-            <div class="flex items-center gap-1.5 shrink-0">
-              ${discarded.length > 0 ? `
-                <button type="button" onclick="window.toggleCatalogShowDiscarded()" class="h-8 px-2.5 rounded-xl bg-white/[0.07] hover:bg-white/15 border border-white/15 text-[11px] font-bold text-geaYellow whitespace-nowrap active:scale-95 transition">
-                  ${state.catalogShowDiscarded ? `Ocultar (${discarded.length})` : `Ver descartados (${discarded.length})`}
-                </button>
-              ` : ''}
-            </div>
-          </div>
-        `
-        : '';
 
       const renderCatalogCard = (c, discardEv = null) => {
         const logs = getCatalogLogsSorted(c.id);
@@ -18830,15 +18884,14 @@
 
       if (compatible.length === 0 && !discardedBlockHtml) {
         listEl.innerHTML = `
-          ${envBannerHtml}
           <div class="gea-card rounded-2xl p-5 text-xs text-slate-400 italic text-center space-y-2">
             <p>${activeEnv && discarded.length > 0
               ? `Ningún ejercicio disponible en «${escapeHtml(activeEnv.name)}» con este filtro (${discarded.length} descartados por material).`
               : 'No se encontraron ejercicios con ese filtro.'}</p>
             ${activeEnv ? `
               <button type="button" onclick="window.openGymEnvManagerModal('${escapeHtml(activeEnv.id)}', 'catalog')" class="px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/15 border border-geaYellow/35 text-geaYellow font-extrabold not-italic text-xs inline-flex items-center gap-1.5">
-                <i class="fa-solid fa-sliders text-[10px]"></i>
-                <span>Revisar material de ${escapeHtml(activeEnv.name)}</span>
+                <i class="fa-solid fa-pen text-[10px]"></i>
+                <span>Editar entorno ${escapeHtml(activeEnv.name)}</span>
               </button>
             ` : ''}
           </div>
@@ -18846,11 +18899,11 @@
         return;
       }
 
-      listEl.innerHTML = envBannerHtml + compatible.map(c => renderCatalogCard(c, null)).join('') + discardedBlockHtml;
+      listEl.innerHTML = compatible.map(c => renderCatalogCard(c, null)).join('') + discardedBlockHtml;
     };
 
     // ---------------------------------------------------------
-    // GESTOR DE ENTORNOS DE MATERIAL (CASA / MI GYM / VIAJE / CUSTOM)
+    // GESTOR DE ENTORNOS DE MATERIAL (GYM / CASA / VIAJE / CUSTOM)
     // ---------------------------------------------------------
 
     window.openGymEnvManagerModal = function(initialEnvId = null, returnContext = 'catalog') {
@@ -18898,7 +18951,7 @@
         ? `
           <button type="button" onclick="window.openRoutineCatalogPickerSubModal(true)" class="text-[11px] font-bold text-slate-300 hover:text-geaYellow flex items-center gap-1.5">
             <i class="fa-solid fa-arrow-left text-[10px] text-geaYellow"></i>
-            <span>Volver al buscador de rutina</span>
+            <span>Volver al buscador de ejercicios</span>
           </button>
         `
         : '';
@@ -18906,7 +18959,7 @@
       const tabsHtml = st.envs.map(e => {
         const active = e.id === env.id;
         return `
-          <button type="button" onclick="window.selectDraftGymEnvTab('${escapeHtml(e.id)}')" class="px-3 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap transition inline-flex items-center gap-1.5 shrink-0 ${
+          <button type="button" onclick="window.selectDraftGymEnvTab('${escapeHtml(e.id)}')" class="px-3 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap transition inline-flex items-center gap-1.5 ${
             active
               ? 'bg-geaYellow text-geaNavy shadow-sm'
               : 'bg-[#040B1A] text-slate-300 border border-white/10 hover:border-geaYellow/40'
@@ -18915,12 +18968,7 @@
             <span>${escapeHtml(e.name || 'Entorno')}</span>
           </button>
         `;
-      }).join('') + `
-        <button type="button" onclick="window.createNewDraftGymEnv()" class="px-3 py-1.5 rounded-xl text-xs font-extrabold whitespace-nowrap transition inline-flex items-center gap-1 shrink-0 bg-white/[0.06] hover:bg-white/12 border border-dashed border-geaYellow/45 text-geaYellow active:scale-95">
-          <i class="fa-solid fa-plus text-[10px]"></i>
-          <span>Crear entorno</span>
-        </button>
-      `;
+      }).join('');
 
       const iconsHtml = GYM_ENV_ICONS.map(ic => {
         const active = env.icon === ic.icon;
@@ -18938,7 +18986,7 @@
       const equipGridHtml = EXERCISE_EQUIPMENTS.map(eq => {
         const checked = (env.equipments || []).includes(eq);
         const icon = EQUIPMENT_META_ICONS[eq] || 'fa-dumbbell';
-        const shortLabel = eq === 'Kettlebell / Otro' ? 'Kettlebell / Otro' : eq;
+        const displayLabel = EQUIPMENT_DISPLAY_LABELS[eq] || eq;
         return `
           <button type="button" onclick="window.toggleDraftGymEnvEquip('${escapeHtml(eq)}')" class="p-2.5 rounded-xl border text-left flex items-center justify-between gap-2 transition active:scale-[0.98] ${
             checked
@@ -18947,7 +18995,7 @@
           }">
             <div class="flex items-center gap-2 min-w-0">
               <i class="fa-solid ${icon} text-xs ${checked ? 'text-geaYellow' : 'text-slate-500'} shrink-0"></i>
-              <span class="text-xs font-bold truncate">${escapeHtml(shortLabel)}</span>
+              <span class="text-xs font-bold truncate">${escapeHtml(displayLabel)}</span>
             </div>
             <span class="w-4 h-4 rounded-md flex items-center justify-center shrink-0 ${
               checked ? 'bg-geaYellow text-geaNavy' : 'border border-slate-500'
@@ -18963,19 +19011,19 @@
           key: 'hasBench',
           icon: 'fa-couch',
           title: 'Banco de entrenamiento',
-          desc: 'Desbloquea press banca/inclinado, aperturas, hip thrust y búlgaras'
+          desc: 'Permite press en banco/inclinado, aperturas, hip thrust y búlgaras'
         },
         {
           key: 'hasPullupBar',
           icon: 'fa-person-arrow-up-from-line',
-          title: 'Barra de dominadas / Paralelas',
-          desc: 'Desbloquea dominadas, fondos en paralelas y ejercicios colgado'
+          title: 'Estructura de dominadas / Paralelas',
+          desc: 'Soporte fijo para colgarte: dominadas, fondos en paralelas y elevaciones'
         },
         {
           key: 'hasBands',
           icon: 'fa-wave-square',
           title: 'Bandas elásticas',
-          desc: 'Desbloquea variantes y accesorios con gomas de resistencia'
+          desc: 'Permite variantes y accesorios con gomas de resistencia'
         }
       ];
 
@@ -19034,15 +19082,24 @@
         <div class="space-y-3">
           ${backHeaderHtml}
 
-          <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
-            ${tabsHtml}
+          <div class="space-y-1.5">
+            <div class="flex items-center justify-between gap-2 px-0.5">
+              <span class="text-[10.5px] uppercase tracking-wider font-extrabold text-slate-400">Tus entornos (${st.envs.length}/8)</span>
+              <button type="button" onclick="window.createNewDraftGymEnv()" class="px-3 py-1 rounded-full bg-geaYellow text-geaNavy font-extrabold text-[11px] inline-flex items-center gap-1 shrink-0 shadow-sm active:scale-95 transition">
+                <i class="fa-solid fa-plus text-[9.5px]"></i>
+                <span>Crear entorno</span>
+              </button>
+            </div>
+            <div class="flex flex-wrap items-center gap-1.5">
+              ${tabsHtml}
+            </div>
           </div>
 
           <div class="p-3 rounded-2xl bg-[#040B1A]/90 border border-white/10 space-y-2.5">
             <div class="flex items-end justify-between gap-2">
               <div class="flex-1 min-w-0">
                 <label for="gymEnvNameInput" class="text-[11px] text-slate-300 block mb-1">Nombre del entorno</label>
-                <input id="gymEnvNameInput" type="text" maxlength="28" value="${escapeHtml(env.name)}" oninput="window.onDraftGymEnvNameInput(this.value)" placeholder="Ej. Casa, Mi Gym, Hotel..." class="w-full h-9 px-3 rounded-xl bg-[#040B1A] border border-white/15 text-xs font-bold text-white focus:border-geaYellow focus:outline-none" />
+                <input id="gymEnvNameInput" type="text" maxlength="28" value="${escapeHtml(env.name)}" oninput="window.onDraftGymEnvNameInput(this.value)" placeholder="Ej. Casa, Gym, Hotel..." class="w-full h-9 px-3 rounded-xl bg-[#040B1A] border border-white/15 text-xs font-bold text-white focus:border-geaYellow focus:outline-none" />
               </div>
               ${st.envs.length > 1 ? `
                 <button type="button" onclick="window.deleteDraftGymEnv('${escapeHtml(env.id)}')" title="Eliminar este entorno" class="h-9 px-2.5 rounded-xl bg-geaRed/15 hover:bg-geaRed/25 border border-geaRed/35 text-geaRed text-xs font-bold flex items-center gap-1 shrink-0 active:scale-95">
@@ -19059,8 +19116,11 @@
 
           <div class="space-y-1.5">
             <div class="flex items-center justify-between px-0.5">
-              <span class="text-xs font-extrabold text-white">Equipamiento disponible</span>
-              <div class="flex items-center gap-2 text-[10.5px] font-bold">
+              <div>
+                <span class="text-xs font-extrabold text-white block leading-tight">Pesos libres y máquinas</span>
+                <span class="text-[10.5px] text-slate-400">Cargas y estaciones principales disponibles</span>
+              </div>
+              <div class="flex items-center gap-2 text-[10.5px] font-bold shrink-0">
                 <button type="button" onclick="window.bulkSetDraftGymEnvEquip('all')" class="text-geaYellow hover:underline">Todo</button>
                 <span class="text-slate-500">·</span>
                 <button type="button" onclick="window.bulkSetDraftGymEnvEquip('basic')" class="text-slate-300 hover:text-white">Solo básico</button>
@@ -19072,7 +19132,10 @@
           </div>
 
           <div class="space-y-1.5">
-            <span class="text-xs font-extrabold text-white block px-0.5">Soportes y accesorios clave</span>
+            <div class="px-0.5">
+              <span class="text-xs font-extrabold text-white block leading-tight">Soportes y accesorios</span>
+              <span class="text-[10.5px] text-slate-400">Estructuras fijas de apoyo o gomas de resistencia</span>
+            </div>
             <div class="space-y-1.5">
               ${supportsHtml}
             </div>
@@ -19087,7 +19150,7 @@
         </div>
       `;
 
-      const modalTitleHtml = '<i class="fa-solid fa-sliders text-geaYellow mr-1.5"></i> Configurar Material y Entornos';
+      const modalTitleHtml = '<i class="fa-solid fa-sliders text-geaYellow mr-1.5"></i> Editar Entornos y Material';
       if (useSubModal) {
         window.openSubModal(modalTitleHtml, bodyHtml);
       } else {
@@ -19174,6 +19237,10 @@
       const env = getActiveDraftGymEnv();
       if (!env || !['hasBench', 'hasPullupBar', 'hasBands'].includes(supportKey)) return;
       env[supportKey] = !(env[supportKey] !== false);
+      if (supportKey === 'hasPullupBar' && env.hasPullupBar && !(env.equipments || []).includes('Peso corporal')) {
+        const set = new Set([...(env.equipments || []), 'Peso corporal']);
+        env.equipments = EXERCISE_EQUIPMENTS.filter(x => set.has(x));
+      }
       renderGymEnvManagerContent();
     };
 
@@ -19264,7 +19331,7 @@
       const isAdmin = !!state.isAdmin;
       const existing = catalogId ? findCatalogExerciseById(catalogId) : null;
       if (existing && existing.isPublic && !isAdmin) {
-        showToast('Los ejercicios del inventario general son compartidos');
+        showToast('Los ejercicios del catálogo general son compartidos');
         return;
       }
 
@@ -19303,7 +19370,7 @@
       const restDisplay = formatRestSecondsDisplay(item.defaultRestSec) || '90s';
 
       window.openModal(
-        `<i class="fa-solid fa-dumbbell text-geaYellow mr-1.5"></i> ${item.id ? 'Editar Ejercicio' : 'Nuevo Ejercicio en Inventario'}`,
+        `<i class="fa-solid fa-dumbbell text-geaYellow mr-1.5"></i> ${item.id ? 'Editar Ejercicio' : 'Nuevo Ejercicio'}`,
         `
         <div class="space-y-3">
           <div>
@@ -19387,7 +19454,7 @@
               <div class="flex items-center justify-between gap-2">
                 <span class="text-[11px] font-bold text-slate-200 flex items-center gap-1.5">
                   <i id="catExVisIcon" class="fa-solid fa-globe text-geaGreen text-xs"></i>
-                  <span>Visibilidad en Inventario</span>
+                  <span>Visibilidad en Ejercicios</span>
                 </span>
                 <span class="text-[9.5px] font-mono font-bold px-1.5 py-0.5 rounded bg-geaYellow/15 text-geaYellow border border-geaYellow/30">Admin</span>
               </div>
@@ -19658,7 +19725,7 @@
 
         window.closeModal();
         renderExercisesList();
-        showToast('Ejercicio guardado en el Inventario');
+        showToast('Ejercicio guardado');
       } catch (err) {
         console.error('Error guardando ejercicio:', err);
         showToast('No se pudo guardar el ejercicio. Revisa tu conexión', 'error');
@@ -19674,7 +19741,7 @@
       const catEx = findCatalogExerciseById(catalogId);
       if (!catEx) return;
       if (catEx.isPublic && !state.isAdmin) {
-        showToast('No puedes eliminar un ejercicio del inventario general', 'error');
+        showToast('No puedes eliminar un ejercicio del catálogo general', 'error');
         return;
       }
 
@@ -19695,8 +19762,8 @@
       }
 
       window.askConfirm(
-        'Eliminar ejercicio del Inventario',
-        `¿Seguro que quieres eliminar «${catEx.name}» del inventario?`,
+        'Eliminar ejercicio',
+        `¿Seguro que quieres eliminar «${catEx.name}» de Ejercicios?`,
         async () => {
           try {
             if (catEx.isPublic && state.isAdmin) {
@@ -19710,7 +19777,7 @@
             if (fromModal) window.closeModal();
             if (!catEx.isPublic) scheduleSave('training');
             renderExercisesList();
-            showToast('Ejercicio eliminado del inventario');
+            showToast('Ejercicio eliminado');
           } catch (err) {
             console.error('Error eliminando ejercicio:', err);
             showToast('No se pudo eliminar el ejercicio', 'error');
