@@ -1068,7 +1068,7 @@
           <div class="flex gap-2 shrink-0">
             <div class="relative flex-1 min-w-0">
               <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-xs"></i>
-              <input id="pantrySearchInput" oninput="window.renderPantryFoods()" type="text" placeholder="Buscar alimento..." class="w-full pl-9 pr-11 py-2.5 rounded-xl bg-[#001842] border border-white/15 text-xs sm:text-sm text-white placeholder-slate-400 focus:outline-none focus:border-geaYellow" />
+              <input id="pantrySearchInput" oninput="window.renderPantryFoods()" type="text" enterkeyhint="search" placeholder="Buscar alimento..." class="w-full pl-9 pr-11 py-2.5 rounded-xl bg-[#001842] border border-white/15 text-xs sm:text-sm text-white placeholder-slate-400 focus:outline-none focus:border-geaYellow" />
               <button type="button" onclick="window.clearSearch('pantrySearchInput', window.renderPantryFoods)" aria-label="Limpiar búsqueda" class="absolute right-1.5 top-1/2 -translate-y-1/2 w-8 h-8 rounded-xl bg-white/[0.08] hover:bg-white/15 text-slate-300 hover:text-white active:scale-90 transition flex items-center justify-center search-clear-btn hidden">
                 <i class="fa-solid fa-xmark text-[15px]"></i>
               </button>
@@ -1089,7 +1089,7 @@
         <div id="pantryPacksView" class="hidden pantry-subview gap-2.5">
           <div class="relative shrink-0">
             <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-xs"></i>
-            <input id="pantryPackSearchInput" oninput="window.renderPantryPacks()" type="text" placeholder="Buscar plato..." class="w-full pl-9 pr-11 py-2.5 rounded-xl bg-[#001842] border border-white/15 text-xs sm:text-sm text-white placeholder-slate-400 focus:outline-none focus:border-geaYellow" />
+            <input id="pantryPackSearchInput" oninput="window.renderPantryPacks()" type="text" enterkeyhint="search" placeholder="Buscar plato..." class="w-full pl-9 pr-11 py-2.5 rounded-xl bg-[#001842] border border-white/15 text-xs sm:text-sm text-white placeholder-slate-400 focus:outline-none focus:border-geaYellow" />
             <button type="button" onclick="window.clearSearch('pantryPackSearchInput', window.renderPantryPacks)" aria-label="Limpiar búsqueda" class="absolute right-1.5 top-1/2 -translate-y-1/2 w-8 h-8 rounded-xl bg-white/[0.08] hover:bg-white/15 text-slate-300 hover:text-white active:scale-90 transition flex items-center justify-center search-clear-btn hidden">
               <i class="fa-solid fa-xmark text-[15px]"></i>
             </button>
@@ -1143,7 +1143,7 @@
         <div id="entrenoCatalogView" class="hidden entreno-subview gap-2">
           <div class="relative shrink-0">
             <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-xs"></i>
-            <input id="catalogSearchInput" oninput="window.renderExerciseCatalog()" type="text" placeholder="Buscar ejercicio o material..." class="w-full pl-9 pr-11 py-2.5 rounded-xl bg-[#001842] border border-white/15 text-xs sm:text-sm text-white placeholder-slate-400 focus:outline-none focus:border-geaYellow" />
+            <input id="catalogSearchInput" oninput="window.renderExerciseCatalog()" type="text" enterkeyhint="search" placeholder="Buscar ejercicio o material..." class="w-full pl-9 pr-11 py-2.5 rounded-xl bg-[#001842] border border-white/15 text-xs sm:text-sm text-white placeholder-slate-400 focus:outline-none focus:border-geaYellow" />
             <button type="button" onclick="window.clearSearch('catalogSearchInput', window.renderExerciseCatalog)" aria-label="Limpiar búsqueda" class="absolute right-1.5 top-1/2 -translate-y-1/2 w-8 h-8 rounded-xl bg-white/[0.08] hover:bg-white/15 text-slate-300 hover:text-white active:scale-90 transition flex items-center justify-center search-clear-btn hidden">
               <i class="fa-solid fa-xmark text-[15px]"></i>
             </button>
@@ -1301,7 +1301,7 @@
               </button>
             </div>
           <button id="btnTopPreferencias" type="button" onclick="window.openAccountSettingsModal()" title="Preferencias: perfil biométrico, apariencia, IA y sesión" aria-label="Preferencias" class="gea-card relative w-10 h-10 rounded-2xl border border-geaYellow/35 hover:border-geaYellow text-geaYellow flex items-center justify-center shrink-0 active:scale-95 transition">
-            <i class="fa-solid fa-sliders text-sm"></i>
+            <i class="fa-solid fa-user text-sm"></i>
             <span id="profileSettingsAiDot" class="hidden absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-geaGreen border border-black/30"></span>
           </button>
         </div>
@@ -3211,6 +3211,26 @@
     document.addEventListener('input', (event) => {
       if (event.target?.parentElement?.querySelector?.('.search-clear-btn')) {
         updateSearchClearButton(event.target);
+      }
+    });
+
+    document.addEventListener('keydown', (event) => {
+      if (event.key !== 'Enter' || event.isComposing) return;
+      const target = event.target;
+      if (!(target instanceof HTMLInputElement)) return;
+      if (target.id === 'barcodeManualInput') {
+        event.preventDefault();
+        target.blur();
+        document.getElementById('barcodeLookupBtn')?.click();
+        return;
+      }
+      const isSearchField =
+        target.type === 'search' ||
+        target.getAttribute('enterkeyhint') === 'search' ||
+        !!target.parentElement?.querySelector?.('.search-clear-btn');
+      if (isSearchField) {
+        event.preventDefault();
+        target.blur();
       }
     });
 
@@ -5907,7 +5927,7 @@
               </span>
               <div class="mt-2.5">
                 <div class="font-extrabold text-sm text-white leading-tight">Alimentos</div>
-                <p class="text-[11px] text-slate-400 mt-0.5 leading-snug">Buscar en tu despensa por gramos</p>
+                <p class="text-[11px] text-slate-400 mt-0.5 leading-snug">Busca en tu despensa y ajusta gramos</p>
               </div>
             </button>
 
@@ -5917,7 +5937,7 @@
               </span>
               <div class="mt-2.5">
                 <div class="font-extrabold text-sm text-white leading-tight">Platos</div>
-                <p class="text-[11px] text-slate-400 mt-0.5 leading-snug">Añadir plato completo en 1 toque</p>
+                <p class="text-[11px] text-slate-400 mt-0.5 leading-snug">Añade tus recetas guardadas en 1 toque</p>
               </div>
             </button>
 
@@ -5930,7 +5950,7 @@
               </div>
               <div class="mt-2.5">
                 <div class="font-extrabold text-sm text-white leading-tight">Foto con IA</div>
-                <p class="text-[11px] text-slate-400 mt-0.5 leading-snug">Plato o carta con desglose editable</p>
+                <p class="text-[11px] text-slate-400 mt-0.5 leading-snug">Estima macros de tu plato o de la carta usando IA</p>
               </div>
             </button>
 
@@ -5942,8 +5962,8 @@
                 <span class="text-[9.5px] font-mono px-1.5 py-0.5 rounded-md bg-white/10 text-slate-300">EAN</span>
               </div>
               <div class="mt-2.5">
-                <div class="font-extrabold text-sm text-white leading-tight">Barcode</div>
-                <p class="text-[11px] text-slate-400 mt-0.5 leading-snug">Escanear producto (OpenFoodFacts)</p>
+                <div class="font-extrabold text-sm text-white leading-tight">Código de barras</div>
+                <p class="text-[11px] text-slate-400 mt-0.5 leading-snug">Escanea el código de cualquier envase</p>
               </div>
             </button>
 
@@ -5953,8 +5973,8 @@
                   <i class="fa-solid fa-microphone-lines"></i>
                 </span>
                 <div class="min-w-0">
-                  <div class="font-extrabold text-sm text-white leading-tight">Entrada Manual / Voz</div>
-                  <p class="text-[11px] text-slate-400 mt-0.5 leading-snug">Macros directos, pegar texto IA o multientrada por voz</p>
+                  <div class="font-extrabold text-sm text-white leading-tight">Manual o por voz</div>
+                  <p class="text-[11px] text-slate-400 mt-0.5 leading-snug">Dicta qué has comido, pega texto o anota macros</p>
                 </div>
               </div>
               <i class="fa-solid fa-chevron-right text-xs text-slate-500 shrink-0"></i>
@@ -5978,7 +5998,7 @@
             </button>
           </div>
           <div class="relative">
-            <input id="modalFoodSearch" oninput="window.filterModalFoodList('${mealKey}')" type="text" placeholder="Buscar en tu despensa..." class="w-full pl-3.5 pr-11 py-2.5 rounded-xl bg-[#040B1A] border border-white/15 text-xs text-white focus:border-geaYellow focus:outline-none" />
+            <input id="modalFoodSearch" oninput="window.filterModalFoodList('${mealKey}')" type="text" enterkeyhint="search" placeholder="Buscar en tu despensa..." class="w-full pl-3.5 pr-11 py-2.5 rounded-xl bg-[#040B1A] border border-white/15 text-xs text-white focus:border-geaYellow focus:outline-none" />
             <button type="button" onclick="window.clearSearch('modalFoodSearch', () => window.filterModalFoodList('${mealKey}'))" aria-label="Limpiar búsqueda" class="absolute right-1.5 top-1/2 -translate-y-1/2 w-8 h-8 rounded-xl bg-white/[0.08] hover:bg-white/15 text-slate-300 hover:text-white active:scale-90 transition flex items-center justify-center search-clear-btn hidden">
               <i class="fa-solid fa-xmark text-[15px]"></i>
             </button>
@@ -6078,7 +6098,7 @@
             </button>
           </div>
           <div class="relative">
-            <input id="modalPackSearch" oninput="window.filterModalPackList('${mealKey}')" type="text" placeholder="Buscar plato..." class="w-full pl-3.5 pr-11 py-2.5 rounded-xl bg-[#040B1A] border border-white/15 text-xs text-white focus:border-geaYellow focus:outline-none" />
+            <input id="modalPackSearch" oninput="window.filterModalPackList('${mealKey}')" type="text" enterkeyhint="search" placeholder="Buscar plato..." class="w-full pl-3.5 pr-11 py-2.5 rounded-xl bg-[#040B1A] border border-white/15 text-xs text-white focus:border-geaYellow focus:outline-none" />
             <button type="button" onclick="window.clearSearch('modalPackSearch', () => window.filterModalPackList('${mealKey}'))" aria-label="Limpiar búsqueda" class="absolute right-1.5 top-1/2 -translate-y-1/2 w-8 h-8 rounded-xl bg-white/[0.08] hover:bg-white/15 text-slate-300 hover:text-white active:scale-90 transition flex items-center justify-center search-clear-btn hidden">
               <i class="fa-solid fa-xmark text-[15px]"></i>
             </button>
@@ -6354,7 +6374,7 @@
         ? '<i class="fa-solid fa-wand-magic-sparkles text-geaYellow mr-1"></i> Revisar Estimación IA'
         : isBarcodeReview
         ? '<i class="fa-solid fa-barcode text-geaYellow mr-1"></i> Producto Escaneado'
-        : '<i class="fa-solid fa-microphone-lines text-geaYellow mr-1"></i> Entrada Manual / Voz';
+        : '<i class="fa-solid fa-microphone-lines text-geaYellow mr-1"></i> Manual o por voz';
 
       const backAction = isAiReview
         ? `window.openAiPhotoModal('${mealKey}')`
@@ -6549,7 +6569,7 @@
               <div id="qmBreakdownRow_${idx}" class="p-2.5 rounded-xl bg-[#001842]/55 border ${borderCls} space-y-2 transition-all">
                 <div class="relative">
                   <div class="flex items-center gap-1.5">
-                    <input id="qmBrName_${idx}" type="text" autocomplete="off" value="${escapeHtml(it.name)}" oninput="window.onBreakdownRowNameInput(${idx}, this.value)" onblur="setTimeout(() => document.getElementById('qmRowSuggest_${idx}')?.classList.add('hidden'), 180)" placeholder="Buscar en despensa o escribir..." class="flex-1 min-w-0 h-8 px-2.5 rounded-lg bg-[#040B1A] border border-white/10 text-xs font-semibold text-white focus:border-geaYellow focus:outline-none" />
+                    <input id="qmBrName_${idx}" type="text" enterkeyhint="search" autocomplete="off" value="${escapeHtml(it.name)}" oninput="window.onBreakdownRowNameInput(${idx}, this.value)" onblur="setTimeout(() => document.getElementById('qmRowSuggest_${idx}')?.classList.add('hidden'), 180)" placeholder="Buscar en despensa o escribir..." class="flex-1 min-w-0 h-8 px-2.5 rounded-lg bg-[#040B1A] border border-white/10 text-xs font-semibold text-white focus:border-geaYellow focus:outline-none" />
                     ${it.isHiddenFat ? '<span class="text-[9.5px] font-bold px-1.5 py-0.5 rounded bg-geaAmber/15 text-amber-300 border border-geaAmber/30 shrink-0">Grasa</span>' : ''}
                     <div class="flex items-center gap-1 shrink-0">
                       <input type="number" step="1" min="0" value="${it.grams}" oninput="window.updateQuickBreakdownGrams(${idx}, this.value)" class="w-16 h-8 px-1.5 rounded-lg bg-[#040B1A] border border-geaYellow/40 text-center font-mono text-xs font-bold text-geaYellow focus:outline-none" />
@@ -6710,7 +6730,7 @@
           <div id="subIngPanel_pantry" class="space-y-2.5">
             <div class="relative">
               <i class="fa-solid fa-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-xs"></i>
-              <input id="subIngPantrySearch" type="text" autocomplete="off" oninput="window.filterSubModalPantryList()" placeholder="Buscar alimento o ej. 40g parmesano..." class="w-full h-10 pl-9 pr-11 rounded-xl bg-[#040B1A] border border-white/15 text-xs text-white placeholder-slate-500 focus:border-geaYellow focus:outline-none" />
+              <input id="subIngPantrySearch" type="text" enterkeyhint="search" autocomplete="off" oninput="window.filterSubModalPantryList()" placeholder="Buscar alimento o ej. 40g parmesano..." class="w-full h-10 pl-9 pr-11 rounded-xl bg-[#040B1A] border border-white/15 text-xs text-white placeholder-slate-500 focus:border-geaYellow focus:outline-none" />
               <button type="button" onclick="window.clearSearch('subIngPantrySearch', window.filterSubModalPantryList)" aria-label="Limpiar búsqueda" class="absolute right-1.5 top-1/2 -translate-y-1/2 w-8 h-8 rounded-xl bg-white/[0.08] hover:bg-white/15 text-slate-300 hover:text-white active:scale-90 transition flex items-center justify-center search-clear-btn hidden">
                 <i class="fa-solid fa-xmark text-[15px]"></i>
               </button>
@@ -7820,7 +7840,7 @@
         : `window.openAddToMealHubModal('${escapeHtml(targetKey)}')`;
 
       window.openModal(
-        `<i class="fa-solid fa-barcode text-geaYellow mr-1.5"></i> Escáner Barcode → <span class="text-geaYellow">${escapeHtml(targetTitle)}</span>`,
+        `<i class="fa-solid fa-barcode text-geaYellow mr-1.5"></i> Código de barras → <span class="text-geaYellow">${escapeHtml(targetTitle)}</span>`,
         `
         <div class="space-y-3">
           <div class="flex items-center justify-between">
@@ -8375,7 +8395,7 @@
         : (bio.extraSport ? [{ name: bio.extraSportName || '', intensity: 'high' }] : []);
 
       window.openModal(
-        '<i class="fa-solid fa-sliders text-geaYellow mr-1.5"></i> Preferencias',
+        '<i class="fa-solid fa-user text-geaYellow mr-1.5"></i> Preferencias',
         `
         <div class="space-y-3">
           <!-- PERFIL BIOMÉTRICO -->
@@ -11801,7 +11821,7 @@
         <div class="space-y-2.5">
           <div class="relative shrink-0">
             <i class="fa-solid fa-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-xs"></i>
-            <input id="periFoodSearchInput" type="text" autocomplete="off" oninput="window.filterPeriPickerFoodList()" placeholder="Buscar en tu despensa..." class="w-full h-10 pl-9 pr-11 rounded-xl bg-[#040B1A] border border-white/15 text-xs text-white placeholder-slate-400 focus:border-geaYellow focus:outline-none" />
+            <input id="periFoodSearchInput" type="text" enterkeyhint="search" autocomplete="off" oninput="window.filterPeriPickerFoodList()" placeholder="Buscar en tu despensa..." class="w-full h-10 pl-9 pr-11 rounded-xl bg-[#040B1A] border border-white/15 text-xs text-white placeholder-slate-400 focus:border-geaYellow focus:outline-none" />
             <button type="button" onclick="window.clearSearch('periFoodSearchInput', window.filterPeriPickerFoodList)" aria-label="Limpiar búsqueda" class="absolute right-1.5 top-1/2 -translate-y-1/2 w-8 h-8 rounded-xl bg-white/[0.08] hover:bg-white/15 text-slate-300 hover:text-white active:scale-90 transition flex items-center justify-center search-clear-btn hidden">
               <i class="fa-solid fa-xmark text-[15px]"></i>
             </button>
@@ -12386,8 +12406,8 @@
                   <span class="text-[9px] font-mono px-1.5 py-0.5 rounded bg-white/10 text-slate-300">EAN</span>
                 </div>
                 <div>
-                  <div class="font-extrabold text-xs sm:text-sm text-white leading-tight">Barcode</div>
-                  <p class="text-[10.5px] text-slate-400 mt-0.5 leading-snug">Open Food Facts</p>
+                  <div class="font-extrabold text-xs sm:text-sm text-white leading-tight">Código de barras</div>
+                  <p class="text-[10.5px] text-slate-400 mt-0.5 leading-snug">Escanea el envase</p>
                 </div>
               </button>
             </div>
@@ -13487,7 +13507,7 @@
 
           <div class="relative shrink-0">
             <i class="fa-solid fa-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-xs"></i>
-            <input id="packFoodSearchInput" type="text" autocomplete="off"
+            <input id="packFoodSearchInput" type="text" enterkeyhint="search" autocomplete="off"
               oninput="window.filterPackEditorFoodList()"
               placeholder="Buscar alimento o ej. 70g avena..."
               class="w-full h-10 pl-9 pr-11 rounded-xl bg-[#040B1A] border border-white/15 text-xs text-white placeholder-slate-400 focus:border-geaYellow focus:outline-none" />
@@ -18265,7 +18285,7 @@
 
           <div class="relative shrink-0">
             <i class="fa-solid fa-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-xs"></i>
-            <input id="routineCatalogSearchInput" type="text" autocomplete="off"
+            <input id="routineCatalogSearchInput" type="text" enterkeyhint="search" autocomplete="off"
               oninput="window.filterRoutineCatalogPicker()"
               placeholder="Buscar ejercicio o material..."
               class="w-full h-10 pl-9 pr-11 rounded-xl bg-[#040B1A] border border-white/15 text-xs text-white placeholder-slate-400 focus:border-geaYellow focus:outline-none" />
