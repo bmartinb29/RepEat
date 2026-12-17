@@ -847,111 +847,6 @@
     html[data-theme="light"] #barcodeViewportBox #barcodeCamStatus {
       color: #F1F5F9;
     }
-
-    /* ==========================================================================
-       [CSS MODULE 5/5] css/unslop-a11y.css — Accesibilidad, Foco, Contraste y Movimiento
-       ========================================================================== */
-    :where(button, a, input, select, textarea, [role="button"]):focus-visible {
-      outline: 2px solid var(--accent-ink) !important;
-      outline-offset: 2px !important;
-    }
-    #modalContent:focus,
-    #subModalContent:focus,
-    #calendarDaySheetContent:focus,
-    #confirmDialogCard:focus {
-      outline: none !important;
-    }
-
-    /* Cobertura adicional en Modo Claro */
-    html[data-theme="light"] .bg-\[\#040B1A\]\/95 {
-      background-color: var(--bg-subtle);
-    }
-    html[data-theme="light"] .bg-\[\#0E142A\] {
-      background-color: var(--bg-sheet);
-    }
-    html[data-theme="light"] .bg-\[\#E24F62\] {
-      background-color: #E11D48;
-    }
-    html[data-theme="light"] .bg-\[\#6CCFA0\]\/15,
-    html[data-theme="light"] .bg-\[\#6CCFA0\]\/10,
-    html[data-theme="light"] .bg-\[\#6CCFA0\]\/\[0\.08\] {
-      background-color: rgba(4, 120, 87, 0.11);
-    }
-    html[data-theme="light"] .bg-\[\#F5B942\]\/15 {
-      background-color: rgba(180, 83, 9, 0.11);
-    }
-    html[data-theme="light"] .bg-\[\#E24F62\]\/15,
-    html[data-theme="light"] .bg-\[\#E24F62\]\/10 {
-      background-color: rgba(190, 18, 60, 0.10);
-    }
-
-    /* Contraste legible en placeholders */
-    input::placeholder,
-    textarea::placeholder {
-      color: #94A3B8 !important;
-      opacity: 1 !important;
-    }
-    html[data-theme="light"] input::placeholder,
-    html[data-theme="light"] textarea::placeholder {
-      color: #64748B !important;
-      opacity: 1 !important;
-    }
-
-    /* Seguridad ante zoom 200% en escritorio sin alterar el teclado virtual en móvil */
-    @media (hover: hover) and (pointer: fine) {
-      .pantry-viewport:not(.hidden),
-      .entreno-viewport:not(.hidden) {
-        min-height: 26rem;
-      }
-    }
-    @media (max-height: 560px) and (hover: hover) and (pointer: fine) {
-      .pantry-viewport:not(.hidden),
-      .entreno-viewport:not(.hidden) {
-        height: auto;
-        min-height: 0;
-        overflow: visible;
-      }
-      .pantry-scroll-list,
-      .entreno-scroll-list {
-        max-height: 65vh;
-      }
-    }
-
-    /* Áreas táctiles cómodas sin solapar controles adyacentes ni anular .absolute/.fixed */
-    .nav-btn {
-      min-height: 2.75rem;
-    }
-    :where(button.w-7, button.w-8, button.w-9):not(.absolute):not(.fixed) {
-      position: relative;
-    }
-    :where(button.w-7, button.w-8, button.w-9):not(.absolute):not(.fixed)::after {
-      content: "";
-      position: absolute;
-      inset: -2px;
-    }
-
-    /* Puntos de estado circulares */
-    #profileSettingsAiDot,
-    .rounded-full.w-2.h-2,
-    .rounded-full.w-1\.5.h-1\.5 {
-      aspect-ratio: 1 / 1;
-      flex-shrink: 0;
-    }
-
-    /* Respeto estricto a reducción de movimiento del sistema */
-    @media (prefers-reduced-motion: reduce) {
-      *, *::before, *::after {
-        animation-duration: 0.01ms !important;
-        animation-iteration-count: 1 !important;
-        transition-duration: 0.01ms !important;
-        scroll-behavior: auto !important;
-      }
-      .barcode-laser {
-        animation: none !important;
-        top: 50% !important;
-        opacity: 0.85 !important;
-      }
-    }
   </style>
 </head>
 <body class="min-h-screen antialiased selection:bg-geaYellow selection:text-geaNavy">
@@ -976,7 +871,7 @@
           <label for="authPassword" class="block text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-1.5">Contraseña</label>
           <div class="relative">
             <input id="authPassword" name="password" type="password" autocomplete="current-password" required minlength="6" maxlength="128" placeholder="••••••••" class="w-full pl-3.5 pr-11 py-3 rounded-xl bg-[#040B1A] border border-white/15 text-sm text-white focus:border-geaYellow focus:outline-none" />
-            <button id="authTogglePwdBtn" type="button" onclick="window.toggleAuthPasswordVisibility()" aria-label="Mostrar u ocultar contraseña" class="absolute right-1.5 top-1/2 -translate-y-1/2 w-9 h-9 rounded-xl text-slate-400 hover:text-white hover:bg-white/10 flex items-center justify-center transition">
+            <button id="authTogglePwdBtn" type="button" tabindex="-1" onclick="window.toggleAuthPasswordVisibility()" aria-label="Mostrar u ocultar contraseña" class="absolute right-1.5 top-1/2 -translate-y-1/2 w-8 h-8 rounded-xl text-slate-400 hover:text-white hover:bg-white/10 flex items-center justify-center transition">
               <i id="authTogglePwdIcon" class="fa-solid fa-eye text-xs"></i>
             </button>
           </div>
@@ -1048,8 +943,8 @@
 
           <div id="macroCardsGrid" class="space-y-2"></div>
 
-          <button id="btnBalanceDay" type="button" onclick="window.openBalanceChooserModal()" class="w-full min-h-[44px] py-2.5 px-4 rounded-xl bg-geaYellow text-geaNavy font-extrabold text-xs sm:text-sm tracking-wide flex items-center justify-center gap-2 shadow-md shadow-geaYellow/15 active:scale-[0.99] transition">
-            <i class="fa-solid fa-scale-balanced" aria-hidden="true"></i>
+          <button id="btnBalanceDay" type="button" onclick="window.openBalanceChooserModal()" class="w-full py-2.5 px-4 rounded-xl bg-geaYellow text-geaNavy font-extrabold text-xs sm:text-sm tracking-wide flex items-center justify-center gap-2 shadow-md shadow-geaYellow/15 active:scale-[0.99] transition">
+            <i class="fa-solid fa-wand-magic-sparkles"></i>
             <span>CUADRAR EL DÍA</span>
           </button>
         </div>
@@ -1104,7 +999,7 @@
           <div class="flex gap-2 shrink-0">
             <div class="relative flex-1 min-w-0">
               <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-xs"></i>
-              <input id="pantrySearchInput" aria-label="Buscar alimento en despensa" oninput="window.renderPantryFoods()" type="text" placeholder="Buscar alimento..." class="w-full pl-9 pr-11 py-2.5 rounded-xl bg-[#001842] border border-white/15 text-xs sm:text-sm text-white placeholder-slate-400 focus:outline-none focus:border-geaYellow" />
+              <input id="pantrySearchInput" oninput="window.renderPantryFoods()" type="text" placeholder="Buscar alimento..." class="w-full pl-9 pr-11 py-2.5 rounded-xl bg-[#001842] border border-white/15 text-xs sm:text-sm text-white placeholder-slate-400 focus:outline-none focus:border-geaYellow" />
               <button type="button" onclick="window.clearSearch('pantrySearchInput', window.renderPantryFoods)" aria-label="Limpiar búsqueda" class="absolute right-1.5 top-1/2 -translate-y-1/2 w-8 h-8 rounded-xl bg-white/[0.08] hover:bg-white/15 text-slate-300 hover:text-white active:scale-90 transition flex items-center justify-center search-clear-btn hidden">
                 <i class="fa-solid fa-xmark text-[15px]"></i>
               </button>
@@ -1129,7 +1024,7 @@
           <div class="flex gap-2 shrink-0">
             <div class="relative flex-1 min-w-0">
               <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-xs"></i>
-              <input id="pantryPackSearchInput" aria-label="Buscar plato en despensa" oninput="window.renderPantryPacks()" type="text" placeholder="Buscar plato..." class="w-full pl-9 pr-11 py-2.5 rounded-xl bg-[#001842] border border-white/15 text-xs sm:text-sm text-white placeholder-slate-400 focus:outline-none focus:border-geaYellow" />
+              <input id="pantryPackSearchInput" oninput="window.renderPantryPacks()" type="text" placeholder="Buscar plato..." class="w-full pl-9 pr-11 py-2.5 rounded-xl bg-[#001842] border border-white/15 text-xs sm:text-sm text-white placeholder-slate-400 focus:outline-none focus:border-geaYellow" />
               <button type="button" onclick="window.clearSearch('pantryPackSearchInput', window.renderPantryPacks)" aria-label="Limpiar búsqueda" class="absolute right-1.5 top-1/2 -translate-y-1/2 w-8 h-8 rounded-xl bg-white/[0.08] hover:bg-white/15 text-slate-300 hover:text-white active:scale-90 transition flex items-center justify-center search-clear-btn hidden">
                 <i class="fa-solid fa-xmark text-[15px]"></i>
               </button>
@@ -1185,7 +1080,7 @@
           <div class="flex gap-2 shrink-0">
             <div class="relative flex-1 min-w-0">
               <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-xs"></i>
-              <input id="catalogSearchInput" aria-label="Buscar ejercicio o material" oninput="window.renderExerciseCatalog()" type="text" placeholder="Buscar ejercicio o material..." class="w-full pl-9 pr-11 py-2.5 rounded-xl bg-[#001842] border border-white/15 text-xs sm:text-sm text-white placeholder-slate-400 focus:outline-none focus:border-geaYellow" />
+              <input id="catalogSearchInput" oninput="window.renderExerciseCatalog()" type="text" placeholder="Buscar ejercicio o material..." class="w-full pl-9 pr-11 py-2.5 rounded-xl bg-[#001842] border border-white/15 text-xs sm:text-sm text-white placeholder-slate-400 focus:outline-none focus:border-geaYellow" />
               <button type="button" onclick="window.clearSearch('catalogSearchInput', window.renderExerciseCatalog)" aria-label="Limpiar búsqueda" class="absolute right-1.5 top-1/2 -translate-y-1/2 w-8 h-8 rounded-xl bg-white/[0.08] hover:bg-white/15 text-slate-300 hover:text-white active:scale-90 transition flex items-center justify-center search-clear-btn hidden">
                 <i class="fa-solid fa-xmark text-[15px]"></i>
               </button>
@@ -1292,15 +1187,15 @@
             </h3>
             <div class="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
               <div class="min-w-0 overflow-hidden">
-                <label for="weightDateInput" class="text-[11px] text-slate-300 block mb-1">Fecha</label>
+                <label class="text-[11px] text-slate-300 block mb-1">Fecha</label>
                 <input type="date" id="weightDateInput" class="gea-date-input px-2.5 rounded-xl bg-[#040B1A] border border-white/15 text-xs font-sans font-semibold text-white focus:border-geaYellow focus:outline-none" />
               </div>
               <div class="min-w-0 overflow-hidden">
-                <label for="weightValueInput" class="text-[11px] text-slate-300 block mb-1">Peso (kg)</label>
+                <label class="text-[11px] text-slate-300 block mb-1">Peso (kg)</label>
                 <input type="number" step="0.1" id="weightValueInput" placeholder="73.2" class="w-full min-w-0 max-w-full h-10 px-3 rounded-xl bg-[#040B1A] border border-white/15 text-xs font-mono font-semibold text-white placeholder:text-slate-600 placeholder:opacity-55 placeholder:font-normal focus:border-geaYellow focus:outline-none" />
               </div>
               <div class="col-span-2 sm:col-span-1 min-w-0 overflow-hidden">
-                <label for="weightPhaseInput" class="text-[11px] text-slate-300 block mb-1">Fase</label>
+                <label class="text-[11px] text-slate-300 block mb-1">Fase</label>
                 <select id="weightPhaseInput" class="w-full min-w-0 max-w-full h-10 px-3 rounded-xl bg-[#040B1A] border border-white/15 text-xs text-white focus:border-geaYellow focus:outline-none">
                   <option value="Volumen">Volumen</option>
                   <option value="Definición">Definición</option>
@@ -1310,7 +1205,7 @@
               </div>
             </div>
             <div>
-              <label for="weightNoteInput" class="text-[11px] text-slate-300 block mb-1">Notas de Fuerza / Sensaciones (Opcional)</label>
+              <label class="text-[11px] text-slate-300 block mb-1">Notas de Fuerza / Sensaciones (Opcional)</label>
               <input type="text" id="weightNoteInput" placeholder="Ej. Subida en Floor Press / buena congestión..." class="w-full h-10 px-3 rounded-xl bg-[#040B1A] border border-white/15 text-xs text-white placeholder:text-slate-600 placeholder:opacity-60 focus:border-geaYellow focus:outline-none" />
             </div>
             <button onclick="window.saveWeightEntry()" class="w-full py-2.5 rounded-xl bg-geaYellow text-geaNavy font-extrabold text-xs sm:text-sm active:scale-[0.99] transition">
@@ -1350,24 +1245,24 @@
 
         <!-- SUBVISTA AJUSTES 1: HOJA DE RUTA EDITABLE EN BASE DE DATOS -->
         <div id="profileSectionRuta" class="space-y-2.5">
-          <div class="flex items-center justify-between gap-2 px-1">
-            <div class="min-w-0">
-              <h2 class="text-sm font-extrabold text-white leading-tight flex items-center gap-1.5">
-                <i class="fa-solid fa-flag-checkered text-geaYellow"></i>
-                <span>Hoja de Ruta</span>
+          <div class="px-1 space-y-1">
+            <div class="flex items-center justify-between gap-2">
+              <h2 class="text-sm font-extrabold text-white leading-tight flex items-center gap-1.5 min-w-0">
+                <i class="fa-solid fa-flag-checkered text-geaYellow shrink-0"></i>
+                <span class="truncate">Hoja de Ruta</span>
               </h2>
-              <p class="text-[11px] text-slate-400 leading-tight mt-0.5">Marca tu meta en <button type="button" onclick="window.switchTab('peso')" class="text-geaYellow font-semibold hover:underline">Progreso → Peso</button>.</p>
+              <div class="flex items-center gap-1.5 shrink-0">
+                <button type="button" onclick="window.openRoadmapWizardModal({ isOnboarding: false })" title="Autogenerar Hoja de Ruta y Fases" class="h-8 px-2.5 rounded-xl bg-white/[0.08] hover:bg-white/15 border border-geaYellow/40 text-geaYellow font-extrabold text-xs flex items-center gap-1.5 shrink-0 active:scale-95 transition">
+                  <i class="fa-solid fa-wand-magic-sparkles text-[10px]"></i>
+                  <span>Autogenerar</span>
+                </button>
+                <button type="button" onclick="window.openRoadmapEditorModal()" class="h-8 px-3 rounded-xl bg-geaYellow text-geaNavy font-extrabold text-xs flex items-center gap-1.5 shrink-0 active:scale-95">
+                  <i class="fa-solid fa-plus text-[10px]"></i>
+                  <span>Nueva Etapa</span>
+                </button>
+              </div>
             </div>
-            <div class="flex items-center gap-1.5 shrink-0">
-              <button type="button" onclick="window.openRoadmapWizardModal({ isOnboarding: false })" title="Autogenerar Hoja de Ruta y Fases" class="h-8 px-2.5 rounded-xl bg-white/[0.08] hover:bg-white/15 border border-geaYellow/40 text-geaYellow font-extrabold text-xs flex items-center gap-1.5 shrink-0 active:scale-95 transition">
-                <i class="fa-solid fa-compass-drafting text-[10px]" aria-hidden="true"></i>
-                <span>Autogenerar</span>
-              </button>
-              <button type="button" onclick="window.openRoadmapEditorModal()" class="h-8 px-3 rounded-xl bg-geaYellow text-geaNavy font-extrabold text-xs flex items-center gap-1.5 shrink-0 active:scale-95">
-                <i class="fa-solid fa-plus text-[10px]"></i>
-                <span>Nueva Etapa</span>
-              </button>
-            </div>
+            <p class="text-[11.5px] text-slate-400 leading-snug">Planifica tus etapas del año (volumen, definición o mantenimiento) y tus metas de peso para guiar la gráfica de <button type="button" onclick="window.switchTab('peso')" class="text-geaYellow font-semibold hover:underline">Progreso → Peso</button>.</p>
           </div>
 
           <div id="roadmapList" class="space-y-2 text-xs"></div>
@@ -1375,42 +1270,48 @@
 
         <!-- SUBVISTA AJUSTES 2: FASES (ESCALONES DE MACROS) -->
         <div id="profileSectionFases" class="hidden space-y-2.5">
-          <div class="flex items-center justify-between gap-2 px-1">
-            <div class="min-w-0">
-              <h3 class="text-sm font-extrabold text-white leading-tight">Escalones de Macros</h3>
-              <p class="text-[11px] text-slate-400 leading-tight mt-0.5">Fases visibles en <button type="button" onclick="window.switchTab('hoy')" class="text-geaYellow font-semibold hover:underline">Hoy</button>.</p>
+          <div class="px-1 space-y-1">
+            <div class="flex items-center justify-between gap-2">
+              <h3 class="text-sm font-extrabold text-white leading-tight flex items-center gap-1.5 min-w-0">
+                <i class="fa-solid fa-sliders text-geaYellow shrink-0"></i>
+                <span class="truncate">Fases</span>
+              </h3>
+              <div class="flex items-center gap-1.5 shrink-0">
+                <button id="btnReorderPhases" type="button" onclick="window.toggleReorderMode('phases')" title="Ordenar fases" aria-label="Ordenar fases" class="h-8 px-2.5 rounded-xl bg-white/[0.07] hover:bg-white/15 border border-white/15 text-slate-300 font-bold text-xs flex items-center justify-center gap-1.5 active:scale-95 transition">
+                  <i class="fa-solid fa-up-down text-[10.5px] text-geaYellow"></i>
+                  <span class="hidden sm:inline">Ordenar</span>
+                </button>
+                <button type="button" onclick="window.openPhaseEditorModal()" class="h-8 px-3 rounded-xl bg-geaYellow text-geaNavy font-extrabold text-xs flex items-center gap-1.5 shrink-0 active:scale-95">
+                  <i class="fa-solid fa-plus text-[10px]"></i>
+                  <span>Nueva Fase</span>
+                </button>
+              </div>
             </div>
-            <div class="flex items-center gap-1.5 shrink-0">
-              <button id="btnReorderPhases" type="button" onclick="window.toggleReorderMode('phases')" title="Ordenar fases" aria-label="Ordenar fases" class="h-8 px-2.5 rounded-xl bg-white/[0.07] hover:bg-white/15 border border-white/15 text-slate-300 font-bold text-xs flex items-center justify-center gap-1.5 active:scale-95 transition">
-                <i class="fa-solid fa-up-down text-[10.5px] text-geaYellow"></i>
-                <span class="hidden sm:inline">Ordenar</span>
-              </button>
-              <button type="button" onclick="window.openPhaseEditorModal()" class="h-8 px-3 rounded-xl bg-geaYellow text-geaNavy font-extrabold text-xs flex items-center gap-1.5 shrink-0 active:scale-95">
-                <i class="fa-solid fa-plus text-[10px]"></i>
-                <span>Nueva Fase</span>
-              </button>
-            </div>
+            <p class="text-[11.5px] text-slate-400 leading-snug">Define tus objetivos diarios de calorías y macros según el tipo de día (entreno, descanso o deporte) para elegirlos en <button type="button" onclick="window.switchTab('hoy')" class="text-geaYellow font-semibold hover:underline">Hoy</button>.</p>
           </div>
           <div id="phasesConfigList" class="space-y-2"></div>
         </div>
 
         <!-- SUBVISTA AJUSTES 3: SUPLEMENTOS (PAUTA DIARIA) -->
         <div id="profileSectionSuplementos" class="hidden space-y-2.5">
-          <div class="flex items-center justify-between gap-2 px-1">
-            <div class="min-w-0">
-              <h3 class="text-sm font-extrabold text-white leading-tight">Pauta de Suplementos</h3>
-              <p class="text-[11px] text-slate-400 leading-tight mt-0.5">Tomas visibles en <button type="button" onclick="window.switchTab('hoy')" class="text-geaYellow font-semibold hover:underline">Hoy</button>.</p>
+          <div class="px-1 space-y-1">
+            <div class="flex items-center justify-between gap-2">
+              <h3 class="text-sm font-extrabold text-white leading-tight flex items-center gap-1.5 min-w-0">
+                <i class="fa-solid fa-capsules text-geaYellow shrink-0"></i>
+                <span class="truncate">Suplementos</span>
+              </h3>
+              <div class="flex items-center gap-1.5 shrink-0">
+                <button id="btnReorderSupplements" type="button" onclick="window.toggleReorderMode('supplements')" title="Ordenar suplementos" aria-label="Ordenar suplementos" class="h-8 px-2.5 rounded-xl bg-white/[0.07] hover:bg-white/15 border border-white/15 text-slate-300 font-bold text-xs flex items-center justify-center gap-1.5 active:scale-95 transition">
+                  <i class="fa-solid fa-up-down text-[10.5px] text-geaYellow"></i>
+                  <span class="hidden sm:inline">Ordenar</span>
+                </button>
+                <button type="button" onclick="window.openSupplementEditorModal()" class="h-8 px-3 rounded-xl bg-geaYellow text-geaNavy font-extrabold text-xs flex items-center gap-1.5 shrink-0 active:scale-95">
+                  <i class="fa-solid fa-plus text-[10px]"></i>
+                  <span>Suplemento</span>
+                </button>
+              </div>
             </div>
-            <div class="flex items-center gap-1.5 shrink-0">
-              <button id="btnReorderSupplements" type="button" onclick="window.toggleReorderMode('supplements')" title="Ordenar suplementos" aria-label="Ordenar suplementos" class="h-8 px-2.5 rounded-xl bg-white/[0.07] hover:bg-white/15 border border-white/15 text-slate-300 font-bold text-xs flex items-center justify-center gap-1.5 active:scale-95 transition">
-                <i class="fa-solid fa-up-down text-[10.5px] text-geaYellow"></i>
-                <span class="hidden sm:inline">Ordenar</span>
-              </button>
-              <button type="button" onclick="window.openSupplementEditorModal()" class="h-8 px-3 rounded-xl bg-geaYellow text-geaNavy font-extrabold text-xs flex items-center gap-1.5 shrink-0 active:scale-95">
-                <i class="fa-solid fa-plus text-[10px]"></i>
-                <span>Suplemento</span>
-              </button>
-            </div>
+            <p class="text-[11.5px] text-slate-400 leading-snug">Configura tu lista diaria de suplementos y el momento de cada toma para marcarlos en el checklist de <button type="button" onclick="window.switchTab('hoy')" class="text-geaYellow font-semibold hover:underline">Hoy</button>.</p>
           </div>
           <div id="supplementsConfigList" class="space-y-2"></div>
         </div>
@@ -1426,45 +1327,45 @@
     </main>
 
     <!-- BARRA DE NAVEGACIÓN INFERIOR (Hoy · Despensa · Entreno · Progreso · Ajustes) -->
-    <nav aria-label="Navegación principal" class="bottom-nav fixed bottom-0 left-0 right-0 z-40">
+    <nav class="bottom-nav fixed bottom-0 left-0 right-0 z-40">
       <div class="max-w-xl mx-auto grid grid-cols-5 px-1 pt-1.5">
-        <button type="button" onclick="window.switchTab('hoy')" id="nav-hoy" aria-current="page" class="nav-btn min-h-[44px] flex flex-col items-center justify-center py-1.5 rounded-xl text-geaYellow bg-geaYellow/10">
-          <i class="fa-solid fa-bullseye text-base" aria-hidden="true"></i>
-          <span class="text-[10.5px] font-bold mt-1">Hoy</span>
+        <button onclick="window.switchTab('hoy')" id="nav-hoy" class="nav-btn flex flex-col items-center justify-center py-1.5 rounded-xl text-geaYellow bg-geaYellow/10">
+          <i class="fa-solid fa-bullseye text-base"></i>
+          <span class="text-[10px] font-bold mt-1">Hoy</span>
         </button>
-        <button type="button" onclick="window.switchTab('despensa')" id="nav-despensa" class="nav-btn min-h-[44px] flex flex-col items-center justify-center py-1.5 rounded-xl text-slate-400">
-          <i class="fa-solid fa-basket-shopping text-base" aria-hidden="true"></i>
-          <span class="text-[10.5px] font-medium mt-1">Despensa</span>
+        <button onclick="window.switchTab('despensa')" id="nav-despensa" class="nav-btn flex flex-col items-center justify-center py-1.5 rounded-xl text-slate-400">
+          <i class="fa-solid fa-basket-shopping text-base"></i>
+          <span class="text-[10px] font-medium mt-1">Despensa</span>
         </button>
-        <button type="button" onclick="window.switchTab('entreno')" id="nav-entreno" class="nav-btn min-h-[44px] flex flex-col items-center justify-center py-1.5 rounded-xl text-slate-400">
-          <i class="fa-solid fa-dumbbell text-base" aria-hidden="true"></i>
-          <span class="text-[10.5px] font-medium mt-1">Entreno</span>
+        <button onclick="window.switchTab('entreno')" id="nav-entreno" class="nav-btn flex flex-col items-center justify-center py-1.5 rounded-xl text-slate-400">
+          <i class="fa-solid fa-dumbbell text-base"></i>
+          <span class="text-[10px] font-medium mt-1">Entreno</span>
         </button>
-        <button type="button" onclick="window.switchTab('progreso')" id="nav-progreso" class="nav-btn min-h-[44px] flex flex-col items-center justify-center py-1.5 rounded-xl text-slate-400">
-          <i class="fa-solid fa-chart-line text-base" aria-hidden="true"></i>
-          <span class="text-[10.5px] font-medium mt-1">Progreso</span>
+        <button onclick="window.switchTab('progreso')" id="nav-progreso" class="nav-btn flex flex-col items-center justify-center py-1.5 rounded-xl text-slate-400">
+          <i class="fa-solid fa-chart-line text-base"></i>
+          <span class="text-[10px] font-medium mt-1">Progreso</span>
         </button>
-        <button type="button" onclick="window.switchTab('ajustes')" id="nav-ajustes" class="nav-btn min-h-[44px] flex flex-col items-center justify-center py-1.5 rounded-xl text-slate-400">
-          <i class="fa-solid fa-gear text-base" aria-hidden="true"></i>
-          <span class="text-[10.5px] font-medium mt-1">Ajustes</span>
+        <button onclick="window.switchTab('ajustes')" id="nav-ajustes" class="nav-btn flex flex-col items-center justify-center py-1.5 rounded-xl text-slate-400">
+          <i class="fa-solid fa-gear text-base"></i>
+          <span class="text-[10px] font-medium mt-1">Ajustes</span>
         </button>
       </div>
     </nav>
 
     <!-- MODAL INFERIOR (BOTTOM SHEET) DE AUDITORÍA DE DÍA EN CALENDARIO -->
-    <div id="calendarDaySheetOverlay" role="dialog" aria-modal="true" aria-label="Detalle del día seleccionado" class="fixed inset-0 z-[52] hidden backdrop-blur-[2px] flex items-end justify-center sm:px-4">
-      <div id="calendarDaySheetContent" tabindex="-1" class="w-full max-w-xl bg-[#0E142A] border-t sm:border border-white/[0.12] rounded-t-[28px] sm:rounded-b-3xl sm:mb-3 flex flex-col overflow-hidden shadow-2xl">
+    <div id="calendarDaySheetOverlay" class="fixed inset-0 z-[52] hidden backdrop-blur-[2px] flex items-end justify-center sm:px-4">
+      <div id="calendarDaySheetContent" class="w-full max-w-xl bg-[#0E142A] border-t sm:border border-white/[0.12] rounded-t-[28px] sm:rounded-b-3xl sm:mb-3 flex flex-col overflow-hidden shadow-2xl">
         <div id="calendarDaySheetInner" class="flex flex-col min-h-0 flex-1 overflow-hidden"></div>
       </div>
     </div>
 
     <!-- MODAL GENÉRICO -->
-    <div id="modalOverlay" role="dialog" aria-modal="true" aria-labelledby="modalTitle" class="fixed z-50 hidden bg-black/75 backdrop-blur-sm flex justify-center px-2 sm:px-4 sm:items-center sm:pt-2">
-      <div id="modalContent" tabindex="-1" class="w-full max-w-lg bg-[#001842] border border-geaYellow/30 rounded-3xl flex flex-col overflow-hidden shadow-2xl">
+    <div id="modalOverlay" class="fixed z-50 hidden bg-black/75 backdrop-blur-sm flex justify-center px-2 sm:px-4 sm:items-center sm:pt-2">
+      <div id="modalContent" class="w-full max-w-lg bg-[#001842] border border-geaYellow/30 rounded-3xl flex flex-col overflow-hidden shadow-2xl">
         <div class="px-4 py-3.5 border-b border-white/10 flex items-center justify-between gap-2.5 shrink-0">
           <h3 id="modalTitle" class="flex-1 min-w-0 font-extrabold text-sm sm:text-base text-white leading-snug"></h3>
-          <button type="button" onclick="window.requestCloseModal()" aria-label="Cerrar ventana" class="w-9 h-9 shrink-0 rounded-full bg-white/10 text-slate-300 hover:text-white flex items-center justify-center">
-            <i class="fa-solid fa-xmark" aria-hidden="true"></i>
+          <button type="button" onclick="window.requestCloseModal()" aria-label="Cerrar" class="w-8 h-8 shrink-0 rounded-full bg-white/10 text-slate-300 hover:text-white flex items-center justify-center">
+            <i class="fa-solid fa-xmark"></i>
           </button>
         </div>
         <div id="modalBody" class="p-4 overflow-y-auto space-y-3.5 text-xs sm:text-sm"></div>
@@ -1472,12 +1373,12 @@
     </div>
 
     <!-- SUB-MODAL APILADA (POPUP SOBRE MODAL PRINCIPAL) -->
-    <div id="subModalOverlay" role="dialog" aria-modal="true" aria-labelledby="subModalTitle" class="fixed z-[55] hidden bg-black/80 backdrop-blur-sm flex justify-center items-center px-3 sm:px-4">
-      <div id="subModalContent" tabindex="-1" class="w-full max-w-md bg-[#001842] border border-geaYellow/45 rounded-3xl flex flex-col overflow-hidden shadow-2xl">
+    <div id="subModalOverlay" class="fixed z-[55] hidden bg-black/80 backdrop-blur-sm flex justify-center items-center px-3 sm:px-4">
+      <div id="subModalContent" class="w-full max-w-md bg-[#001842] border border-geaYellow/45 rounded-3xl flex flex-col overflow-hidden shadow-2xl">
         <div class="px-4 py-3 border-b border-white/10 flex items-center justify-between gap-2.5 shrink-0">
           <h3 id="subModalTitle" class="flex-1 min-w-0 font-extrabold text-sm sm:text-base text-white leading-snug"></h3>
-          <button type="button" onclick="window.closeSubModal()" aria-label="Cerrar subventana" class="w-9 h-9 shrink-0 rounded-full bg-white/10 text-slate-300 hover:text-white flex items-center justify-center">
-            <i class="fa-solid fa-xmark" aria-hidden="true"></i>
+          <button type="button" onclick="window.closeSubModal()" class="w-8 h-8 shrink-0 rounded-full bg-white/10 text-slate-300 hover:text-white flex items-center justify-center">
+            <i class="fa-solid fa-xmark"></i>
           </button>
         </div>
         <div id="subModalBody" class="p-4 overflow-y-auto space-y-3 text-xs sm:text-sm"></div>
@@ -1485,11 +1386,11 @@
     </div>
 
     <!-- MODAL DE CONFIRMACIÓN DE BORRADO (SOBRE CUALQUIER VISTA O MODAL) -->
-    <div id="confirmOverlay" role="alertdialog" aria-modal="true" aria-labelledby="confirmTitle" aria-describedby="confirmMessage" class="fixed inset-0 z-[60] hidden bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
-      <div id="confirmDialogCard" tabindex="-1" class="w-full max-w-xs gea-card rounded-3xl p-4 border border-geaRed/40 space-y-3.5 shadow-2xl">
+    <div id="confirmOverlay" class="fixed inset-0 z-[60] hidden bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+      <div class="w-full max-w-xs gea-card rounded-3xl p-4 border border-geaRed/40 space-y-3.5 shadow-2xl">
         <div class="flex items-start gap-3">
           <div class="w-9 h-9 rounded-xl bg-geaRed/20 border border-geaRed/40 text-geaRed flex items-center justify-center shrink-0">
-            <i class="fa-solid fa-triangle-exclamation text-sm" aria-hidden="true"></i>
+            <i class="fa-solid fa-triangle-exclamation text-sm"></i>
           </div>
           <div class="min-w-0">
             <h4 id="confirmTitle" class="font-extrabold text-sm text-white">Confirmar eliminación</h4>
@@ -1497,12 +1398,12 @@
           </div>
         </div>
         <div class="grid grid-cols-2 gap-2 pt-1">
-          <button type="button" onclick="window.closeConfirmModal()" class="min-h-[44px] py-2.5 rounded-xl bg-white/10 hover:bg-white/15 text-slate-200 font-bold text-xs flex items-center justify-center gap-1.5 active:scale-95">
-            <i class="fa-solid fa-xmark text-[11px]" aria-hidden="true"></i>
+          <button type="button" onclick="window.closeConfirmModal()" class="py-2.5 rounded-xl bg-white/10 hover:bg-white/15 text-slate-200 font-bold text-xs flex items-center justify-center gap-1.5 active:scale-95">
+            <i class="fa-solid fa-xmark text-[11px]"></i>
             <span>Cancelar</span>
           </button>
-          <button type="button" id="confirmAcceptBtn" class="min-h-[44px] py-2.5 rounded-xl bg-geaRed text-white font-extrabold text-xs flex items-center justify-center gap-1.5 active:scale-95">
-            <i class="fa-solid fa-trash-can text-[11px]" aria-hidden="true"></i>
+          <button type="button" id="confirmAcceptBtn" class="py-2.5 rounded-xl bg-geaRed text-white font-extrabold text-xs flex items-center justify-center gap-1.5 active:scale-95">
+            <i class="fa-solid fa-trash-can text-[11px]"></i>
             <span>Eliminar</span>
           </button>
         </div>
@@ -2159,7 +2060,7 @@
         activityLevel: 'moderate',
         strengthDays: '4',
         extraSport: false,
-        extraSportName: 'Pádel',
+        extraSportName: '',
         extraSports: [],
         onboardingStatus: 'pending'
       },
@@ -2218,7 +2119,7 @@
         activityLevel: 'moderate',
         strengthDays: '4',
         extraSport: false,
-        extraSportName: 'Pádel',
+        extraSportName: '',
         extraSports: [],
         onboardingStatus: 'pending'
       };
@@ -2298,7 +2199,7 @@
         ? !!row.extra_sport
         : (wpBio.extraSport !== undefined ? !!wpBio.extraSport : !!loc.extraSport);
 
-      const legacyName = String(wpBio.extraSportName || loc.extraSportName || 'Pádel').trim() || 'Pádel';
+      const legacyName = String(wpBio.extraSportName || loc.extraSportName || '').trim();
       const rawSportsArr = Array.isArray(wpBio.extraSports)
         ? wpBio.extraSports
         : (Array.isArray(loc.extraSports) ? loc.extraSports : []);
@@ -4760,11 +4661,9 @@
         const btn = document.getElementById(`nav-${t}`);
         if (!btn) return;
         if (t === nextTab) {
-          btn.className = 'nav-btn min-h-[44px] flex flex-col items-center justify-center py-1.5 rounded-xl text-geaYellow bg-geaYellow/10';
-          btn.setAttribute('aria-current', 'page');
+          btn.className = 'nav-btn flex flex-col items-center justify-center py-1.5 rounded-xl text-geaYellow bg-geaYellow/10';
         } else {
-          btn.className = 'nav-btn min-h-[44px] flex flex-col items-center justify-center py-1.5 rounded-xl text-slate-400 hover:text-slate-200';
-          btn.removeAttribute('aria-current');
+          btn.className = 'nav-btn flex flex-col items-center justify-center py-1.5 rounded-xl text-slate-400 hover:text-slate-200';
         }
       });
       renderAll();
@@ -5851,7 +5750,7 @@
                     <i class="fa-solid fa-microphone text-[10px]"></i>
                     <span>Dictar</span>
                   </button>
-                  <button type="button" onclick="window.pasteClipboardToQuickMacros()" class="px-2 py-1 rounded-lg bg-white/10 hover:bg-white/15 text-[11px] font-bold text-geaYellow active:scale-95" title="Pegar del portapapeles" aria-label="Pegar del portapapeles">
+                  <button type="button" onclick="window.pasteClipboardToQuickMacros()" class="px-2 py-1 rounded-lg bg-white/10 hover:bg-white/15 text-[11px] font-bold text-geaYellow active:scale-95" title="Pegar del portapapeles">
                     <i class="fa-solid fa-paste text-[10px]"></i>
                   </button>
                 </div>
@@ -7623,7 +7522,7 @@
     window.togglePrefExtraSport = function(checked) {
       window._prefDraftExtraSport = !!checked;
       if (window._prefDraftExtraSport && (!Array.isArray(window._prefDraftExtraSports) || window._prefDraftExtraSports.length === 0)) {
-        window._prefDraftExtraSports = [{ name: state.profileBiometrics?.extraSportName || 'Pádel', intensity: 'high' }];
+        window._prefDraftExtraSports = [{ name: state.profileBiometrics?.extraSportName || '', intensity: 'high' }];
       }
       const box = document.getElementById('prefBioExtraSportsBox');
       if (box) box.classList.toggle('hidden', !window._prefDraftExtraSport);
@@ -7650,15 +7549,23 @@
     };
 
     window.removePrefExtraSportRow = function(idx) {
-      if (!Array.isArray(window._prefDraftExtraSports)) return;
-      window._prefDraftExtraSports.splice(idx, 1);
-      if (window._prefDraftExtraSports.length === 0) {
-        window._prefDraftExtraSport = false;
-        const chk = document.getElementById('prefBioExtraSport');
-        if (chk) chk.checked = false;
-        document.getElementById('prefBioExtraSportsBox')?.classList.add('hidden');
-      }
-      window.renderPrefExtraSportsList();
+      if (!Array.isArray(window._prefDraftExtraSports) || !window._prefDraftExtraSports[idx]) return;
+      const spName = String(window._prefDraftExtraSports[idx].name || '').trim();
+      const label = spName ? `«${spName}»` : 'este deporte';
+      window.askConfirm(
+        'Eliminar deporte',
+        `¿Seguro que quieres eliminar ${label} de tu perfil?`,
+        () => {
+          window._prefDraftExtraSports.splice(idx, 1);
+          if (window._prefDraftExtraSports.length === 0) {
+            window._prefDraftExtraSport = false;
+            const chk = document.getElementById('prefBioExtraSport');
+            if (chk) chk.checked = false;
+            document.getElementById('prefBioExtraSportsBox')?.classList.add('hidden');
+          }
+          window.renderPrefExtraSportsList();
+        }
+      );
     };
 
     window.renderPrefExtraSportsList = function() {
@@ -7667,7 +7574,7 @@
       const list = Array.isArray(window._prefDraftExtraSports) ? window._prefDraftExtraSports : [];
       container.innerHTML = list.map((sp, idx) => `
         <div class="flex items-center gap-1.5">
-          <input type="text" value="${escapeHtml(sp.name)}" oninput="window.updatePrefExtraSportRow(${idx}, 'name', this.value)" placeholder="Ej. Pádel, Running..." class="flex-1 min-w-0 h-8 px-2.5 rounded-lg bg-[#040B1A] border border-white/15 text-xs text-white focus:border-geaYellow focus:outline-none" />
+          <input type="text" value="${escapeHtml(sp.name)}" oninput="window.updatePrefExtraSportRow(${idx}, 'name', this.value)" placeholder="Nombre del deporte" class="flex-1 min-w-0 h-8 px-2.5 rounded-lg bg-[#040B1A] border border-white/15 text-xs text-white focus:border-geaYellow focus:outline-none" />
           <select onchange="window.updatePrefExtraSportRow(${idx}, 'intensity', this.value)" class="h-8 px-2 rounded-lg bg-[#040B1A] border border-white/15 text-[11px] text-slate-200 focus:border-geaYellow focus:outline-none shrink-0">
             <option value="high" ${sp.intensity !== 'moderate' ? 'selected' : ''}>Alto (+90')</option>
             <option value="moderate" ${sp.intensity === 'moderate' ? 'selected' : ''}>Medio (~60')</option>
@@ -7719,7 +7626,7 @@
           strengthDays,
           extraSport,
           extraSports: cleanedSports,
-          extraSportName: cleanedSports[0]?.name || 'Pádel',
+          extraSportName: cleanedSports[0]?.name || '',
           onboardingStatus: 'completed'
         }
       };
@@ -7772,7 +7679,7 @@
       const activityLevel = document.getElementById('prefBioActivity')?.value || state.profileBiometrics?.activityLevel || 'moderate';
       const strengthDays = normalizeStrengthDays(document.getElementById('prefBioStrength')?.value ?? state.profileBiometrics?.strengthDays ?? '4');
       const rawChecked = !!document.getElementById('prefBioExtraSport')?.checked;
-      const cleanedSports = rawChecked ? normalizeExtraSportsList(window._prefDraftExtraSports || [], 'Pádel') : [];
+      const cleanedSports = rawChecked ? normalizeExtraSportsList(window._prefDraftExtraSports || []) : [];
       const extraSport = rawChecked && cleanedSports.length > 0;
 
       const curYr = new Date().getFullYear();
@@ -7791,7 +7698,7 @@
           strengthDays,
           extraSport,
           extraSports: cleanedSports,
-          extraSportName: cleanedSports[0]?.name || 'Pádel'
+          extraSportName: cleanedSports[0]?.name || ''
         });
         window.openRoadmapWizardModal({ isOnboarding: false, startStep: 3 });
       } else {
@@ -7813,7 +7720,7 @@
       window._prefDraftExtraSport = !!bio.extraSport;
       window._prefDraftExtraSports = (Array.isArray(bio.extraSports) && bio.extraSports.length > 0)
         ? bio.extraSports.map(s => ({ ...s }))
-        : (bio.extraSport ? [{ name: bio.extraSportName || 'Pádel', intensity: 'high' }] : []);
+        : (bio.extraSport ? [{ name: bio.extraSportName || '', intensity: 'high' }] : []);
 
       window.openModal(
         '<i class="fa-solid fa-sliders text-geaYellow mr-1.5"></i> Preferencias',
@@ -7849,7 +7756,7 @@
 
             <div class="grid grid-cols-3 gap-2">
               <div class="min-w-0">
-                <label for="prefBioBirthYear" class="text-[10.5px] text-slate-300 block mb-1 truncate">Año nac.</label>
+                <label for="prefBioBirthYear" class="text-[10.5px] text-slate-300 block mb-1 truncate">Año nacimiento</label>
                 <input id="prefBioBirthYear" type="number" inputmode="numeric" min="1930" max="2015" placeholder="1994" value="${bio.birthYear ?? ''}" class="w-full h-9 px-2.5 rounded-xl bg-[#040B1A] border border-white/15 font-mono text-xs text-white text-center focus:border-geaYellow focus:outline-none" />
               </div>
               <div class="min-w-0">
@@ -7884,7 +7791,7 @@
             <div class="rounded-xl bg-[#001842]/55 border border-white/10 p-2.5 space-y-2">
               <label class="flex items-center gap-2 cursor-pointer">
                 <input id="prefBioExtraSport" type="checkbox" ${bio.extraSport ? 'checked' : ''} onchange="window.togglePrefExtraSport(this.checked)" class="w-4 h-4 accent-yellow-400 shrink-0" />
-                <span class="text-[11px] text-slate-200 leading-snug">Deportes extra de alto gasto (pádel, running, fútbol...)</span>
+                <span class="text-[11px] text-slate-200 leading-snug">Deportes extra de alto gasto</span>
               </label>
               <div id="prefBioExtraSportsBox" class="${bio.extraSport ? '' : 'hidden '}space-y-1.5 pt-1 border-t border-white/[0.08]">
                 <div id="prefBioExtraSportsRows" class="space-y-1.5"></div>
@@ -7901,7 +7808,7 @@
                 <span>Guardar datos</span>
               </button>
               <button type="button" onclick="window.launchWizardFromPreferences()" class="py-2 px-3 rounded-xl bg-white/10 hover:bg-white/15 border border-geaYellow/35 text-geaYellow font-extrabold text-xs flex items-center justify-center gap-1.5 active:scale-95 transition">
-                <i class="fa-solid fa-compass-drafting text-[11px]" aria-hidden="true"></i>
+                <i class="fa-solid fa-wand-magic-sparkles text-[11px]"></i>
                 <span>Autogenerar plan</span>
               </button>
             </div>
@@ -8029,7 +7936,7 @@
             <label for="groqKeyInput" class="text-xs text-slate-300 block mb-1">Groq API Key (<code class="font-mono text-geaYellow">gsk_...</code>)</label>
             <div class="flex gap-2">
               <input id="groqKeyInput" type="password" value="${escapeHtml(currentKey)}" autocomplete="off" spellcheck="false" placeholder="gsk_xxxxxxxxxxxxxxxxxxxxxxxx" class="flex-1 h-10 px-3 rounded-xl bg-[#040B1A] border border-white/15 font-mono text-xs text-white focus:border-geaYellow focus:outline-none" />
-              <button type="button" onclick="const inp=document.getElementById('groqKeyInput'); inp.type = inp.type === 'password' ? 'text' : 'password';" class="w-10 h-10 rounded-xl bg-white/10 text-slate-300 hover:text-white flex items-center justify-center shrink-0" title="Mostrar / Ocultar" aria-label="Mostrar u ocultar clave API">
+              <button type="button" onclick="const inp=document.getElementById('groqKeyInput'); inp.type = inp.type === 'password' ? 'text' : 'password';" class="w-10 h-10 rounded-xl bg-white/10 text-slate-300 hover:text-white flex items-center justify-center shrink-0" title="Mostrar / Ocultar">
                 <i class="fa-solid fa-eye text-xs"></i>
               </button>
             </div>
@@ -9193,7 +9100,7 @@
         : '<span class="text-[9.5px] font-mono font-bold px-1.5 py-0.5 rounded bg-geaAmber/15 text-amber-300 border border-geaAmber/30 shrink-0">Configurar</span>';
 
       window.openModal(
-        '<i class="fa-solid fa-scale-balanced text-geaYellow mr-1.5" aria-hidden="true"></i> Cuadrar el día',
+        '<i class="fa-solid fa-wand-magic-sparkles text-geaYellow mr-1.5"></i> Cuadrar el día',
         `
         <div class="space-y-3">
           ${renderRemainingBudgetBannerHtml(totals, phase, 'Pendiente hoy')}
@@ -9572,7 +9479,7 @@
             </div>
 
             <div class="grid grid-cols-2 gap-1 p-1 rounded-xl bg-[#040B1A] border border-white/10">
-              <button id="histScopeBtn_slot" type="button" onclick="window.setHistoryRescueScope('slot')" class="py-1.5 px-2 rounded-lg text-[11px] font-bold transition truncate">Comida actual</button>
+              <button id="histScopeBtn_slot" type="button" onclick="window.setHistoryRescueScope('slot')" class="py-1.5 px-2 rounded-lg text-[11px] font-bold transition truncate"></button>
               <button id="histScopeBtn_all" type="button" onclick="window.setHistoryRescueScope('all')" class="py-1.5 px-2 rounded-lg text-[11px] font-bold transition truncate">Todo + Platos</button>
             </div>
           </div>
@@ -11724,7 +11631,7 @@
               <button type="button" onclick="document.getElementById('fEditThumbFileInput').click()" class="px-2.5 py-1.5 rounded-xl bg-white/10 hover:bg-white/15 border border-geaYellow/35 text-[11px] font-bold text-geaYellow active:scale-95">
                 <i class="fa-solid fa-camera mr-1 text-[10px]"></i>Foto
               </button>
-              <button id="fEditThumbRemoveBtn" type="button" aria-label="Quitar foto del alimento" onclick="window.clearFoodEditorThumb()" class="${initialPreview ? '' : 'hidden '}w-8 h-8 rounded-xl bg-geaRed/15 hover:bg-geaRed/25 text-geaRed flex items-center justify-center active:scale-95" title="Quitar foto">
+              <button id="fEditThumbRemoveBtn" type="button" onclick="window.clearFoodEditorThumb()" class="${initialPreview ? '' : 'hidden '}w-8 h-8 rounded-xl bg-geaRed/15 hover:bg-geaRed/25 text-geaRed flex items-center justify-center active:scale-95" title="Quitar foto">
                 <i class="fa-solid fa-trash-can text-[11px]"></i>
               </button>
             </div>
@@ -12875,7 +12782,7 @@
               <button type="button" onclick="document.getElementById('packEditThumbFileInput').click()" class="px-2.5 py-1.5 rounded-xl bg-white/10 hover:bg-white/15 border border-geaYellow/35 text-[11px] font-bold text-geaYellow active:scale-95">
                 <i class="fa-solid fa-camera mr-1 text-[10px]"></i>Foto
               </button>
-              <button id="packEditThumbRemoveBtn" type="button" aria-label="Quitar foto del plato" onclick="window.clearPackEditorThumb()" class="${initialPreview ? '' : 'hidden '}w-8 h-8 rounded-xl bg-geaRed/15 hover:bg-geaRed/25 text-geaRed flex items-center justify-center active:scale-95" title="Quitar foto">
+              <button id="packEditThumbRemoveBtn" type="button" onclick="window.clearPackEditorThumb()" class="${initialPreview ? '' : 'hidden '}w-8 h-8 rounded-xl bg-geaRed/15 hover:bg-geaRed/25 text-geaRed flex items-center justify-center active:scale-95" title="Quitar foto">
                 <i class="fa-solid fa-trash-can text-[11px]"></i>
               </button>
             </div>
@@ -14950,7 +14857,7 @@
         container.innerHTML = `
           <div class="gea-card rounded-2xl p-5 text-center space-y-3">
             <div class="w-11 h-11 rounded-2xl bg-geaYellow/15 border border-geaYellow/35 text-geaYellow flex items-center justify-center mx-auto">
-              <i class="fa-solid fa-compass-drafting text-base" aria-hidden="true"></i>
+              <i class="fa-solid fa-wand-magic-sparkles text-base"></i>
             </div>
             <div class="space-y-1">
               <p class="text-xs sm:text-sm text-white font-extrabold">Sin etapas en tu Hoja de Ruta</p>
@@ -14958,7 +14865,7 @@
             </div>
             <div class="flex flex-wrap items-center justify-center gap-2 pt-0.5">
               <button type="button" onclick="window.openRoadmapWizardModal({ isOnboarding: false })" class="px-4 py-2.5 rounded-xl bg-geaYellow text-geaNavy font-extrabold text-xs inline-flex items-center gap-1.5 active:scale-95 transition">
-                <i class="fa-solid fa-compass-drafting text-[10px]" aria-hidden="true"></i>
+                <i class="fa-solid fa-wand-magic-sparkles text-[10px]"></i>
                 <span>Autogenerar Hoja de Ruta (12m)</span>
               </button>
               <button type="button" onclick="window.openRoadmapEditorModal()" class="px-3.5 py-2.5 rounded-xl bg-white/10 hover:bg-white/15 border border-white/15 text-slate-200 font-bold text-xs inline-flex items-center gap-1.5 active:scale-95 transition">
@@ -15075,22 +14982,22 @@
 
           <div class="grid grid-cols-3 gap-2">
             <div class="min-w-0">
-              <label class="text-[11px] text-slate-300 block mb-1">Peso inicio (kg)</label>
-              <input id="rmEditStartW" oninput="window.autoCalcRoadmapRate()" type="number" step="0.1" value="${st.startWeight ?? ''}" class="w-full h-10 px-2.5 rounded-xl bg-[#040B1A] border border-white/15 text-xs font-mono text-white" />
+              <label for="rmEditStartW" class="text-[11px] text-slate-300 block mb-1 truncate">Peso inicio (kg)</label>
+              <input id="rmEditStartW" oninput="window.autoCalcRoadmapRate()" type="number" inputmode="decimal" step="0.1" value="${st.startWeight ?? ''}" class="w-full h-10 px-2.5 rounded-xl bg-[#040B1A] border border-white/15 text-xs font-mono text-white text-center focus:border-geaYellow focus:outline-none" />
             </div>
             <div class="min-w-0">
-              <label class="text-[11px] text-slate-300 block mb-1">Peso meta (kg)</label>
-              <input id="rmEditTargetW" oninput="window.autoCalcRoadmapRate()" type="number" step="0.1" value="${st.targetWeight ?? ''}" class="w-full h-10 px-2.5 rounded-xl bg-[#040B1A] border border-geaYellow/40 text-xs font-mono text-geaYellow" />
+              <label for="rmEditTargetW" class="text-[11px] text-slate-300 block mb-1 truncate">Peso meta (kg)</label>
+              <input id="rmEditTargetW" oninput="window.autoCalcRoadmapRate()" type="number" inputmode="decimal" step="0.1" value="${st.targetWeight ?? ''}" class="w-full h-10 px-2.5 rounded-xl bg-[#040B1A] border border-geaYellow/40 text-xs font-mono font-bold text-geaYellow text-center focus:border-geaYellow focus:outline-none" />
             </div>
             <div class="min-w-0">
-              <label class="text-[11px] text-slate-300 block mb-1">Ritmo (kg/mes)</label>
-              <input id="rmEditRate" type="number" step="0.1" value="${st.monthlyRate ?? ''}" class="w-full h-10 px-2.5 rounded-xl bg-[#040B1A] border border-white/15 text-xs font-mono text-white" />
+              <label for="rmEditRate" class="text-[11px] text-slate-300 block mb-1 truncate">Ritmo (kg/mes)</label>
+              <input id="rmEditRate" type="number" inputmode="decimal" step="0.1" value="${st.monthlyRate ?? ''}" class="w-full h-10 px-2.5 rounded-xl bg-[#040B1A] border border-white/15 text-xs font-mono text-white text-center focus:border-geaYellow focus:outline-none" />
             </div>
           </div>
 
           <div>
-            <label class="text-xs text-slate-300 block mb-1">Descripción / Notas</label>
-            <textarea id="rmEditDesc" rows="2" placeholder="Objetivo de composición corporal y rendimiento..." class="w-full p-3 rounded-xl bg-[#040B1A] border border-white/15 text-xs text-white focus:border-geaYellow focus:outline-none">${escapeHtml(st.description)}</textarea>
+            <label for="rmEditDesc" class="text-xs text-slate-300 block mb-1">Descripción / Notas</label>
+            <textarea id="rmEditDesc" rows="5" placeholder="Objetivo de composición corporal y rendimiento..." class="w-full min-h-[120px] p-3 rounded-xl bg-[#040B1A] border border-white/15 text-xs leading-relaxed text-white focus:border-geaYellow focus:outline-none resize-y">${escapeHtml(st.description)}</textarea>
           </div>
 
           <div id="roadmapValidationError" class="hidden p-2.5 rounded-xl bg-geaRed/15 border border-geaRed/40 text-xs text-red-200 leading-relaxed"></div>
@@ -15206,8 +15113,6 @@
     // 9B. MOTOR FISIOLÓGICO DETERMINISTA & ASISTENTE 12 MESES
     // ---------------------------------------------------------
 
-    const EXTRA_SPORT_SUGGESTIONS = ['Pádel', 'Running', 'Fútbol', 'Ciclismo', 'CrossFit', 'Boxeo'];
-
     function isoAddDaysLocal(isoStr, deltaDays) {
       const [y, m, d] = String(isoStr).slice(0, 10).split('-').map(Number);
       const dt = new Date(y, m - 1, d + deltaDays);
@@ -15289,7 +15194,7 @@
       const trainDaysNum = Number(strengthDaysStr);
 
       const activeSports = wiz.extraSport
-        ? normalizeExtraSportsList(wiz.extraSports || [], wiz.extraSportName || 'Pádel')
+        ? normalizeExtraSportsList(wiz.extraSports || [], wiz.extraSportName || '')
         : [];
       const hasExtraSports = activeSports.length > 0;
 
@@ -15729,7 +15634,7 @@
 
       const initSports = (Array.isArray(bio.extraSports) && bio.extraSports.length > 0)
         ? bio.extraSports.map(s => ({ ...s }))
-        : [{ name: bio.extraSportName || 'Pádel', intensity: 'high' }];
+        : [{ name: bio.extraSportName || '', intensity: 'high' }];
 
       window._roadmapWizardState = {
         isOnboarding,
@@ -15741,7 +15646,7 @@
         activityLevel: bio.activityLevel || 'moderate',
         strengthDays: normalizeStrengthDays(bio.strengthDays ?? '4'),
         extraSport: !!bio.extraSport,
-        extraSportName: initSports[0]?.name || 'Pádel',
+        extraSportName: initSports[0]?.name || '',
         extraSports: initSports,
         goalType: 'muscle',
         pace: 'optimal',
@@ -15754,8 +15659,8 @@
       };
 
       const title = isOnboarding
-        ? '<i class="fa-solid fa-compass-drafting text-geaYellow mr-1.5" aria-hidden="true"></i> Configura tu Plan Anual'
-        : '<i class="fa-solid fa-compass-drafting text-geaYellow mr-1.5" aria-hidden="true"></i> Autogenerar Hoja de Ruta';
+        ? '<i class="fa-solid fa-wand-magic-sparkles text-geaYellow mr-1.5"></i> Configura tu Plan Anual'
+        : '<i class="fa-solid fa-wand-magic-sparkles text-geaYellow mr-1.5"></i> Autogenerar Hoja de Ruta';
 
       window.openModal(title, '<div id="roadmapWizardRoot" class="space-y-3"></div>');
       window.renderRoadmapWizardStep();
@@ -15767,7 +15672,7 @@
       captureCurrentWizardInputs();
       st[field] = value;
       if (field === 'extraSport' && value === true && (!Array.isArray(st.extraSports) || st.extraSports.length === 0)) {
-        st.extraSports = [{ name: st.extraSportName || 'Pádel', intensity: 'high' }];
+        st.extraSports = [{ name: st.extraSportName || '', intensity: 'high' }];
       }
       if (field === 'goalType' && st.customTargetWeight !== '') {
         st.customTargetWeight = '';
@@ -15825,13 +15730,21 @@
 
     window.removeWizardExtraSportRow = function(idx) {
       const st = window._roadmapWizardState;
-      if (!st || !Array.isArray(st.extraSports)) return;
+      if (!st || !Array.isArray(st.extraSports) || !st.extraSports[idx]) return;
       captureCurrentWizardInputs();
-      st.extraSports.splice(idx, 1);
-      if (st.extraSports.length === 0) {
-        st.extraSport = false;
-      }
-      window.renderRoadmapWizardStep();
+      const spName = String(st.extraSports[idx]?.name || '').trim();
+      const label = spName ? `«${spName}»` : 'este deporte';
+      window.askConfirm(
+        'Eliminar deporte',
+        `¿Seguro que quieres eliminar ${label}?`,
+        () => {
+          st.extraSports.splice(idx, 1);
+          if (st.extraSports.length === 0) {
+            st.extraSport = false;
+          }
+          window.renderRoadmapWizardStep();
+        }
+      );
     };
 
     function captureCurrentWizardInputs() {
@@ -16072,7 +15985,7 @@
 
           <div class="grid grid-cols-3 gap-2.5">
             <div class="min-w-0">
-              <label for="wizBirthYearInput" class="text-xs text-slate-300 block mb-1 truncate">Año nac.</label>
+              <label for="wizBirthYearInput" class="text-[11px] sm:text-xs text-slate-300 block mb-1 truncate">Año nacimiento</label>
               <input id="wizBirthYearInput" type="number" inputmode="numeric" min="1930" max="2015" placeholder="1994" value="${escapeHtml(String(st.birthYear))}" class="w-full h-10 px-2.5 rounded-xl bg-[#040B1A] border border-white/15 font-mono text-xs text-white text-center focus:border-geaYellow focus:outline-none" />
             </div>
             <div class="min-w-0">
@@ -16113,8 +16026,6 @@
           : `${curStrDays} días / sem`;
 
         const sportsRows = Array.isArray(st.extraSports) ? st.extraSports : [];
-        const existingNormNames = new Set(sportsRows.map(s => normalizeSearchText(s.name || '')));
-        const availableChips = EXTRA_SPORT_SUGGESTIONS.filter(s => !existingNormNames.has(normalizeSearchText(s)));
 
         root.innerHTML = `
           ${stepperHtml}
@@ -16163,7 +16074,7 @@
             <div class="flex items-center justify-between gap-2">
               <div class="min-w-0">
                 <div class="text-xs font-bold text-white">¿Deportes extra de alto gasto?</div>
-                <div class="text-[10.5px] text-slate-400">Añade uno o varios (pádel, fútbol, running...) para crear sus fases diarias</div>
+                <div class="text-[10.5px] text-slate-400">Añade uno o varios deportes para crear sus fases diarias</div>
               </div>
               <div class="grid grid-cols-2 gap-1 p-0.5 rounded-lg bg-[#001842] border border-white/10 shrink-0">
                 <button type="button" onclick="window.setWizardField('extraSport', false, true)" class="px-2.5 py-1 rounded-md text-[11px] font-bold ${!st.extraSport ? 'bg-geaYellow text-geaNavy' : 'text-slate-300'}">No</button>
@@ -16180,7 +16091,7 @@
                 <div class="space-y-1.5">
                   ${sportsRows.map((sp, idx) => `
                     <div class="flex items-center gap-1.5">
-                      <input id="wizExtraSportName_${idx}" type="text" value="${escapeHtml(sp.name)}" oninput="window.updateWizardExtraSportRow(${idx}, 'name', this.value)" placeholder="Ej. Pádel, Running, Fútbol..." class="flex-1 min-w-0 h-9 px-3 rounded-xl bg-[#001842] border border-geaYellow/35 text-xs text-white focus:border-geaYellow focus:outline-none" />
+                      <input id="wizExtraSportName_${idx}" type="text" value="${escapeHtml(sp.name)}" oninput="window.updateWizardExtraSportRow(${idx}, 'name', this.value)" placeholder="Nombre del deporte" class="flex-1 min-w-0 h-9 px-3 rounded-xl bg-[#001842] border border-geaYellow/35 text-xs text-white focus:border-geaYellow focus:outline-none" />
                       <select id="wizExtraSportInt_${idx}" onchange="window.updateWizardExtraSportRow(${idx}, 'intensity', this.value)" class="h-9 px-2 rounded-xl bg-[#001842] border border-white/15 text-[11px] font-semibold text-slate-200 focus:border-geaYellow focus:outline-none shrink-0">
                         <option value="high" ${sp.intensity !== 'moderate' ? 'selected' : ''}>Alto (+90')</option>
                         <option value="moderate" ${sp.intensity === 'moderate' ? 'selected' : ''}>Medio (~60')</option>
@@ -16191,16 +16102,6 @@
                     </div>
                   `).join('')}
                 </div>
-
-                ${availableChips.length > 0 ? `
-                  <div class="flex flex-wrap gap-1.5 pt-0.5">
-                    ${availableChips.map(chip => `
-                      <button type="button" onclick="window.addWizardExtraSportRow('${chip}')" class="px-2.5 py-1 rounded-lg bg-white/[0.06] hover:bg-white/12 border border-white/10 text-[10.5px] font-semibold text-slate-300 hover:text-white active:scale-95 transition">
-                        + ${chip}
-                      </button>
-                    `).join('')}
-                  </div>
-                ` : ''}
 
                 <button type="button" onclick="window.addWizardExtraSportRow('')" class="w-full py-2 rounded-xl bg-white/[0.05] hover:bg-white/10 border border-dashed border-geaYellow/40 text-[11px] font-extrabold text-geaYellow flex items-center justify-center gap-1.5 active:scale-[0.99]">
                   <i class="fa-solid fa-plus text-[10px]"></i>
@@ -16324,7 +16225,7 @@
               <span>Atrás</span>
             </button>
             <button type="button" onclick="window.goRoadmapWizardStep(4)" class="py-3 rounded-xl bg-geaYellow text-geaNavy font-extrabold text-xs sm:text-sm flex items-center justify-center gap-2 active:scale-[0.99]">
-              <i class="fa-solid fa-compass-drafting text-xs" aria-hidden="true"></i>
+              <i class="fa-solid fa-wand-magic-sparkles text-xs"></i>
               <span>Generar Resumen 12m</span>
             </button>
           </div>
@@ -16548,7 +16449,7 @@
       }
 
       try {
-        const cleanedSports = st.extraSport ? normalizeExtraSportsList(st.extraSports || [], st.extraSportName || 'Pádel') : [];
+        const cleanedSports = st.extraSport ? normalizeExtraSportsList(st.extraSports || [], st.extraSportName || '') : [];
         await persistProfileBiometricsCloud({
           sex: st.sex,
           birthYear: Number(st.birthYear),
@@ -16558,7 +16459,7 @@
           strengthDays: normalizeStrengthDays(st.strengthDays),
           extraSport: !!(st.extraSport && cleanedSports.length > 0),
           extraSports: cleanedSports,
-          extraSportName: cleanedSports[0]?.name || 'Pádel',
+          extraSportName: cleanedSports[0]?.name || '',
           onboardingStatus: 'completed'
         });
 
@@ -16652,10 +16553,31 @@
         });
     }
 
-    function computeExerciseLogDelta(curLog, prevLog) {
+    function getEffectiveExerciseLogMode(logEntry, fallbackMode = 'single') {
+      if (logEntry && ['single', 'each_hand', 'bodyweight'].includes(logEntry.loadMode)) {
+        return logEntry.loadMode;
+      }
+      const rawTxt = String(logEntry?.weightText || '').trim();
+      if (/^2\s*[x×*]/i.test(rawTxt)) return 'each_hand';
+      if (/^PC\b/i.test(rawTxt)) return 'bodyweight';
+      return ['single', 'each_hand', 'bodyweight'].includes(fallbackMode) ? fallbackMode : 'single';
+    }
+
+    function computeExerciseLogDelta(curLog, prevLog, fallbackMode = 'single') {
       if (!curLog || !prevLog) return null;
-      const curW = curLog.weightKg !== null && curLog.weightKg !== undefined ? Number(curLog.weightKg) : null;
-      const prevW = prevLog.weightKg !== null && prevLog.weightKg !== undefined ? Number(prevLog.weightKg) : null;
+      const curMode = getEffectiveExerciseLogMode(curLog, fallbackMode);
+      const prevMode = getEffectiveExerciseLogMode(prevLog, fallbackMode);
+      if ((curMode === 'bodyweight') !== (prevMode === 'bodyweight')) {
+        return null;
+      }
+      const curRawW = curLog.weightKg !== null && curLog.weightKg !== undefined ? Number(curLog.weightKg) : null;
+      const prevRawW = prevLog.weightKg !== null && prevLog.weightKg !== undefined ? Number(prevLog.weightKg) : null;
+      const curW = (curRawW !== null && Number.isFinite(curRawW))
+        ? (curMode === 'each_hand' ? curRawW * 2 : curRawW)
+        : null;
+      const prevW = (prevRawW !== null && Number.isFinite(prevRawW))
+        ? (prevMode === 'each_hand' ? prevRawW * 2 : prevRawW)
+        : null;
       if (curW !== null && prevW !== null && Math.abs(curW - prevW) >= 0.01) {
         const diff = Math.round((curW - prevW) * 100) / 100;
         const sign = diff > 0 ? '+' : '';
@@ -16810,17 +16732,13 @@
         } else {
           const totalSets = itemsInRoutine.reduce((s, it) => s + (Number(it.sets) || 0), 0);
           let estSec = 0;
-          let latestIso = '';
           itemsInRoutine.forEach(it => {
             const setsCount = Math.max(1, Number(it.sets) || 3);
             const restS = Math.max(30, Number(it.restSec) || 90);
             estSec += setsCount * 40 + Math.max(0, setsCount - 1) * restS + 75;
-            const logs = getCatalogLogsSorted(it.catalogExerciseId);
-            if (logs[0]?.date && logs[0].date > latestIso) latestIso = logs[0].date;
           });
           const estMin = Math.max(10, Math.round(estSec / 60));
-          const lastRel = latestIso ? ` · Última: ${formatRelativeDateES(latestIso)}` : '';
-          summaryEl.textContent = `${itemsInRoutine.length} ej. · ${totalSets} series · ~${estMin} min${lastRel}`;
+          summaryEl.textContent = `${itemsInRoutine.length} ej. · ${totalSets} series · ~${estMin} min`;
         }
       }
 
@@ -17002,7 +16920,7 @@
                   ? '<p class="text-[11px] text-slate-500 italic text-center py-3 px-2">Sin marcas registradas aún.</p>'
                   : logs.map((lg, lIdx) => {
                       const prevLg = logs[lIdx + 1] || null;
-                      const delta = computeExerciseLogDelta(lg, prevLg);
+                      const delta = computeExerciseLogDelta(lg, prevLg, catEx.loadMode);
                       const cleanNote = cleanExerciseLogNote(lg.note);
                       const wLabel = formatNormalizedLoad(lg.weightKg, lg.loadMode || catEx.loadMode, lg.weightText);
                       const deltaHtml = delta
@@ -17110,6 +17028,16 @@
     // MODAL: REGISTRAR NUEVA MARCA & EDITAR MARCA HISTÓRICA
     // ---------------------------------------------------------
 
+    window.syncLogModalModeLabel = function(modeVal, labelId) {
+      const lbl = document.getElementById(labelId);
+      if (!lbl) return;
+      lbl.textContent = modeVal === 'each_hand'
+        ? 'Peso por mancuerna (kg)'
+        : modeVal === 'bodyweight'
+        ? 'Lastre añadido (kg)'
+        : 'Peso total (kg)';
+    };
+
     window.openLogWeightUpModal = function(catalogId, routineItemId = null) {
       const catEx = findCatalogExerciseById(catalogId);
       if (!catEx) return;
@@ -17141,7 +17069,7 @@
 
           <div class="grid grid-cols-2 gap-2.5">
             <div class="min-w-0">
-              <label for="upWeightInput" class="text-xs text-slate-300 block mb-1 truncate">${weightLabel}</label>
+              <label id="upWeightLabel" for="upWeightInput" class="text-xs text-slate-300 block mb-1 truncate">${weightLabel}</label>
               <input id="upWeightInput" type="number" inputmode="decimal" step="0.25" min="0" value="${escapeHtml(prefillWeight)}" placeholder="${mode === 'bodyweight' ? '0' : '22.5'}" class="w-full h-10 px-3 rounded-xl bg-[#040B1A] border border-geaYellow text-sm font-mono font-bold text-white text-center focus:outline-none" />
             </div>
             <div class="min-w-0">
@@ -17157,7 +17085,7 @@
             </div>
             <div class="min-w-0">
               <label for="upModeSelect" class="text-xs text-slate-300 block mb-1">Modalidad carga</label>
-              <select id="upModeSelect" class="w-full h-10 px-2.5 rounded-xl bg-[#040B1A] border border-white/15 text-xs text-white focus:border-geaYellow focus:outline-none">
+              <select id="upModeSelect" onchange="window.syncLogModalModeLabel(this.value, 'upWeightLabel')" class="w-full h-10 px-2.5 rounded-xl bg-[#040B1A] border border-white/15 text-xs text-white focus:border-geaYellow focus:outline-none">
                 <option value="single" ${mode === 'single' ? 'selected' : ''}>Total (kg)</option>
                 <option value="each_hand" ${mode === 'each_hand' ? 'selected' : ''}>2 × Mancuerna</option>
                 <option value="bodyweight" ${mode === 'bodyweight' ? 'selected' : ''}>PC / Lastre</option>
@@ -17237,6 +17165,11 @@
         ? formatNormalizedDecimal(lg.weightKg)
         : (mode === 'bodyweight' ? '0' : '');
       const repsVal = lg.repsDone ? String(lg.repsDone) : '';
+      const editWeightLabel = mode === 'each_hand'
+        ? 'Peso por mancuerna (kg)'
+        : mode === 'bodyweight'
+        ? 'Lastre añadido (kg)'
+        : 'Peso total (kg)';
 
       window.openModal(
         `Editar Marca${catEx ? ` · <span class="text-geaYellow">${escapeHtml(catEx.name)}</span>` : ''}`,
@@ -17244,7 +17177,7 @@
         <div class="space-y-3">
           <div class="grid grid-cols-2 gap-2.5">
             <div class="min-w-0">
-              <label for="editExLogWeight" class="text-xs text-slate-300 block mb-1">Peso (kg)</label>
+              <label id="editExLogWeightLabel" for="editExLogWeight" class="text-xs text-slate-300 block mb-1 truncate">${editWeightLabel}</label>
               <input id="editExLogWeight" type="number" inputmode="decimal" step="0.25" min="0" value="${escapeHtml(wVal)}" class="w-full h-10 px-3 rounded-xl bg-[#040B1A] border border-geaYellow text-sm font-mono font-bold text-white text-center focus:outline-none" />
             </div>
             <div class="min-w-0">
@@ -17260,7 +17193,7 @@
             </div>
             <div class="min-w-0">
               <label for="editExLogMode" class="text-xs text-slate-300 block mb-1">Modalidad carga</label>
-              <select id="editExLogMode" class="w-full h-10 px-2.5 rounded-xl bg-[#040B1A] border border-white/15 text-xs text-white focus:border-geaYellow focus:outline-none">
+              <select id="editExLogMode" onchange="window.syncLogModalModeLabel(this.value, 'editExLogWeightLabel')" class="w-full h-10 px-2.5 rounded-xl bg-[#040B1A] border border-white/15 text-xs text-white focus:border-geaYellow focus:outline-none">
                 <option value="single" ${mode === 'single' ? 'selected' : ''}>Total (kg)</option>
                 <option value="each_hand" ${mode === 'each_hand' ? 'selected' : ''}>2 × Mancuerna</option>
                 <option value="bodyweight" ${mode === 'bodyweight' ? 'selected' : ''}>PC / Lastre</option>
@@ -17582,10 +17515,10 @@
             <div class="flex items-center justify-between gap-2">
               <div class="flex items-center gap-2 min-w-0 flex-1">
                 <div class="flex flex-col gap-0.5 shrink-0">
-                  <button type="button" aria-label="Subir ejercicio" onclick="window.moveDraftRoutineItem(${idx}, -1)" ${isFirst ? 'disabled' : ''} class="w-6 h-5 rounded bg-white/[0.08] text-geaYellow disabled:opacity-25 flex items-center justify-center">
+                  <button type="button" onclick="window.moveDraftRoutineItem(${idx}, -1)" ${isFirst ? 'disabled' : ''} class="w-6 h-5 rounded bg-white/[0.08] text-geaYellow disabled:opacity-25 flex items-center justify-center">
                     <i class="fa-solid fa-chevron-up text-[9px]"></i>
                   </button>
-                  <button type="button" aria-label="Bajar ejercicio" onclick="window.moveDraftRoutineItem(${idx}, 1)" ${isLast ? 'disabled' : ''} class="w-6 h-5 rounded bg-white/[0.08] text-geaYellow disabled:opacity-25 flex items-center justify-center">
+                  <button type="button" onclick="window.moveDraftRoutineItem(${idx}, 1)" ${isLast ? 'disabled' : ''} class="w-6 h-5 rounded bg-white/[0.08] text-geaYellow disabled:opacity-25 flex items-center justify-center">
                     <i class="fa-solid fa-chevron-down text-[9px]"></i>
                   </button>
                 </div>
@@ -17654,15 +17587,25 @@
 
     window.removeDraftRoutineItem = function(idx) {
       const rt = window._draftRoutine;
-      if (!rt) return;
-      rt.items.splice(idx, 1);
-      rt.items.forEach((it, i) => {
-        it.position = i;
-        if (/^\d*$/.test(String(it.orderLabel || '').trim())) {
-          it.orderLabel = String(i + 1);
+      const item = rt?.items?.[idx];
+      if (!rt || !item) return;
+      const catEx = findCatalogExerciseById(item.catalogExerciseId);
+      const exName = catEx?.name || 'este ejercicio';
+      window.askConfirm(
+        'Quitar ejercicio de la rutina',
+        `¿Seguro que quieres quitar «${exName}» de esta rutina?`,
+        () => {
+          rt.items.splice(idx, 1);
+          rt.items.forEach((it, i) => {
+            it.position = i;
+            if (/^\d*$/.test(String(it.orderLabel || '').trim())) {
+              it.orderLabel = String(i + 1);
+            }
+          });
+          window.renderRoutineDraftItemsSection();
+          window.filterRoutineCatalogPicker(true);
         }
-      });
-      window.renderRoutineDraftItemsSection();
+      );
     };
 
     window.openRoutineCatalogPickerSubModal = function() {
@@ -18220,7 +18163,7 @@
                 <span>Subir MP4 / GIF</span>
               </button>
               <input id="catExMediaUrlInput" type="url" value="${escapeHtml(item.mediaUrl)}" oninput="window.onCatalogMediaUrlTyped(this.value)" placeholder="O pega enlace directo .mp4 / .gif" class="flex-1 min-w-0 h-9 px-2.5 rounded-xl bg-[#001842] border border-white/15 text-xs text-white focus:border-geaYellow focus:outline-none" />
-              <button id="catExMediaRemoveBtn" type="button" aria-label="Quitar vídeo del ejercicio" onclick="window.clearCatalogEditorMedia()" class="${item.mediaUrl ? '' : 'hidden '}w-9 h-9 rounded-xl bg-geaRed/15 hover:bg-geaRed/25 text-geaRed flex items-center justify-center shrink-0 active:scale-95" title="Quitar vídeo">
+              <button id="catExMediaRemoveBtn" type="button" onclick="window.clearCatalogEditorMedia()" class="${item.mediaUrl ? '' : 'hidden '}w-9 h-9 rounded-xl bg-geaRed/15 hover:bg-geaRed/25 text-geaRed flex items-center justify-center shrink-0 active:scale-95" title="Quitar vídeo">
                 <i class="fa-solid fa-trash-can text-xs"></i>
               </button>
             </div>
@@ -18933,186 +18876,6 @@
       applyTheme(getThemePreference(), { persist: false, rerenderCharts: false });
       initCloudPersistence();
     });
-
-    // =========================================================
-    // [JS MODULE 13] js/unslop-a11y.js — Accesibilidad Progresiva, Foco y Teclado
-    // =========================================================
-    (function initUnslopA11y() {
-      let autoIdSeq = 0;
-      const focusStack = [];
-
-      const ICON_LABELS = [
-        ['fa-xmark', 'Cerrar o quitar'],
-        ['fa-trash', 'Eliminar'],
-        ['fa-pen', 'Editar'],
-        ['fa-paste', 'Pegar del portapapeles'],
-        ['fa-eye', 'Mostrar u ocultar clave'],
-        ['fa-chevron-up', 'Subir posición'],
-        ['fa-chevron-down', 'Bajar posición'],
-        ['fa-chevron-left', 'Anterior'],
-        ['fa-chevron-right', 'Siguiente'],
-        ['fa-barcode', 'Escanear código de barras'],
-        ['fa-plus', 'Añadir']
-      ];
-
-      function enhanceSubtree(root) {
-        if (!root || !root.querySelectorAll) return;
-
-        // 1. Asegurar type="button", aria-hidden en iconos decorativos y aria-label en botones de solo icono
-        root.querySelectorAll('button').forEach(btn => {
-          if (!btn.hasAttribute('type') && !btn.closest('form')) {
-            btn.setAttribute('type', 'button');
-          }
-          btn.querySelectorAll('i.fa-solid, i.fa-regular, i.fa-brands').forEach(ic => {
-            if (!ic.hasAttribute('aria-hidden')) ic.setAttribute('aria-hidden', 'true');
-          });
-          if (!btn.hasAttribute('aria-label') && !btn.hasAttribute('aria-labelledby')) {
-            const visibleText = (btn.textContent || '').trim();
-            if (!visibleText) {
-              const titleAttr = (btn.getAttribute('title') || '').trim();
-              if (titleAttr) {
-                btn.setAttribute('aria-label', titleAttr);
-              } else {
-                const iconEl = btn.querySelector('i[class*="fa-"]');
-                const cls = iconEl ? iconEl.className : '';
-                const match = ICON_LABELS.find(([token]) => cls.includes(token));
-                if (match) btn.setAttribute('aria-label', match[1]);
-              }
-            }
-          }
-        });
-
-        // 2. Enlazar <label> sin atributo "for" con su control hermano y etiquetar inputs huérfanos
-        root.querySelectorAll('label:not([for])').forEach(lbl => {
-          if (lbl.querySelector('input, select, textarea')) return;
-          const parent = lbl.parentElement;
-          if (!parent) return;
-          const ctrl = parent.querySelector('input:not([type="hidden"]), select, textarea');
-          if (!ctrl) return;
-          if (!ctrl.id) ctrl.id = `gea_auto_field_${++autoIdSeq}`;
-          lbl.setAttribute('for', ctrl.id);
-        });
-
-        root.querySelectorAll('input:not([type="hidden"]), select, textarea').forEach(ctrl => {
-          if (ctrl.classList.contains('hidden')) return;
-          if (ctrl.hasAttribute('aria-label') || ctrl.hasAttribute('aria-labelledby')) return;
-          if (ctrl.closest('label')) return;
-          if (ctrl.id && document.querySelector(`label[for="${CSS.escape(ctrl.id)}"]`)) return;
-          const fallback = (ctrl.getAttribute('title') || ctrl.getAttribute('placeholder') || '').trim();
-          if (fallback) ctrl.setAttribute('aria-label', fallback);
-        });
-
-        // 3. Hacer accesibles por teclado las tarjetas y cabeceras <div onclick="...">
-        root.querySelectorAll('div[onclick]').forEach(div => {
-          const handlerCode = div.getAttribute('onclick') || '';
-          if (handlerCode.includes('stopPropagation')) return;
-          if (!div.hasAttribute('role')) div.setAttribute('role', 'button');
-          if (!div.hasAttribute('tabindex')) div.setAttribute('tabindex', '0');
-
-          const mealMatch = handlerCode.match(/toggleMealCollapse\(['"]([^'"]+)['"]\)/);
-          if (mealMatch && state?.collapsedMeals) {
-            div.setAttribute('aria-expanded', String(!state.collapsedMeals[mealMatch[1]]));
-          }
-
-          if (!div.dataset.unslopKeybound) {
-            div.dataset.unslopKeybound = '1';
-            div.addEventListener('keydown', (ev) => {
-              if (ev.target !== div) return;
-              if (ev.key === 'Enter' || ev.key === ' ') {
-                ev.preventDefault();
-                div.click();
-              }
-            });
-          }
-        });
-      }
-
-      // 4. Gestión de foco en diálogos y aislamiento inert en capas cerradas
-      const DIALOG_CONTAINERS = {
-        modalOverlay: 'modalContent',
-        subModalOverlay: 'subModalContent',
-        confirmOverlay: 'confirmDialogCard',
-        calendarDaySheetOverlay: 'calendarDaySheetContent'
-      };
-
-      function syncOverlayInert(overlayId) {
-        const el = document.getElementById(overlayId);
-        if (!el) return;
-        const isHidden = el.classList.contains('hidden') ||
-          (overlayId === 'calendarDaySheetOverlay' && !el.classList.contains('sheet-visible'));
-        el.inert = isHidden;
-        if (!isHidden) {
-          enhanceSubtree(el);
-        }
-      }
-
-      Object.entries(DIALOG_CONTAINERS).forEach(([overlayId, cardId]) => {
-        const el = document.getElementById(overlayId);
-        if (!el) return;
-        syncOverlayInert(overlayId);
-        new MutationObserver(() => {
-          const wasInert = el.inert;
-          syncOverlayInert(overlayId);
-          if (wasInert && !el.inert) {
-            if (document.activeElement && document.activeElement !== document.body) {
-              focusStack.push(document.activeElement);
-            }
-            requestAnimationFrame(() => {
-              const cardEl = document.getElementById(cardId);
-              if (cardEl && !el.contains(document.activeElement)) {
-                cardEl.focus?.({ preventScroll: true });
-              }
-            });
-          } else if (!wasInert && el.inert) {
-            const prev = focusStack.pop();
-            if (prev && document.contains(prev) && typeof prev.focus === 'function') {
-              requestAnimationFrame(() => prev.focus({ preventScroll: true }));
-            }
-          }
-        }).observe(el, { attributes: true, attributeFilter: ['class'] });
-      });
-
-      // 5. Cerrar el diálogo superior activo con la tecla Escape
-      document.addEventListener('keydown', (ev) => {
-        if (ev.key !== 'Escape') return;
-        const confirmEl = document.getElementById('confirmOverlay');
-        const subModalEl = document.getElementById('subModalOverlay');
-        const modalEl = document.getElementById('modalOverlay');
-        const sheetEl = document.getElementById('calendarDaySheetOverlay');
-
-        if (confirmEl && !confirmEl.classList.contains('hidden')) {
-          ev.preventDefault();
-          window.closeConfirmModal?.();
-        } else if (subModalEl && !subModalEl.classList.contains('hidden')) {
-          ev.preventDefault();
-          window.closeSubModal?.();
-        } else if (modalEl && !modalEl.classList.contains('hidden')) {
-          ev.preventDefault();
-          window.requestCloseModal?.();
-        } else if (sheetEl && sheetEl.classList.contains('sheet-visible')) {
-          ev.preventDefault();
-          window.closeCalendarDaySheet?.();
-        }
-      });
-
-      // 6. Observar renders dinámicos en toda la aplicación
-      const appShell = document.getElementById('appShell');
-      if (appShell) {
-        let scheduled = false;
-        new MutationObserver(() => {
-          if (scheduled) return;
-          scheduled = true;
-          requestAnimationFrame(() => {
-            scheduled = false;
-            enhanceSubtree(appShell);
-            const suppBtn = document.querySelector('button[onclick*="toggleSupplementsAccordion"]');
-            if (suppBtn) suppBtn.setAttribute('aria-expanded', String(!!state.supplementsOpen));
-          });
-        }).observe(appShell, { childList: true, subtree: true });
-      }
-
-      enhanceSubtree(document.body);
-    })();
   </script>
 </body>
 </html>
