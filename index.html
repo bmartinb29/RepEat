@@ -18281,11 +18281,10 @@
     // ---------------------------------------------------------
 
     function parseTechnicalNotesPoints(rawNotes) {
-      const clean = String(rawNotes || '').replace(//g, '').trim();
+      const clean = String(rawNotes || '').replace(/\r/g, '').trim();
       if (!clean) return [];
       const lines = clean
-        .split(/
-+/)
+        .split(/\n+/)
         .map(l => l.replace(/^[\s•·\-–—*]+/, '').trim())
         .filter(Boolean);
       if (lines.length > 1) return lines;
