@@ -14207,7 +14207,20 @@
                 <div class="font-extrabold text-geaYellow mt-0.5">${t.kcal}</div>
               </div>
             </div>
-            ${renderPackMealTagsBadgesHtml(pk.mealTags, 'mt-2.5 pt-2 border-t border-white/[0.06]')}
+            <div class="mt-2.5 pt-2 border-t border-white/[0.06] flex items-center justify-between gap-2 flex-wrap">
+              <span class="text-[10px] uppercase tracking-wider font-bold text-slate-400 shrink-0">Categorías</span>
+              ${(() => {
+                const tags = normalizePackMealTags(pk.mealTags);
+                if (!tags.length) {
+                  return `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-white/[0.05] border border-white/10 text-[10.5px] font-semibold text-slate-400"><i class="fa-solid fa-tag text-[9px]"></i><span>Sin categoría</span></span>`;
+                }
+                return `<div class="flex flex-wrap items-center gap-1">${tags.map(k => {
+                  const meta = getPackMealCategoryMeta(k);
+                  if (!meta) return '';
+                  return `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-geaYellow/10 border border-geaYellow/30 text-[10.5px] font-bold text-geaYellow"><i class="fa-solid ${meta.icon} text-[9px]"></i><span>${escapeHtml(meta.label)}</span></span>`;
+                }).join('')}</div>`;
+              })()}
+            </div>
           </div>
 
           <div class="p-3 rounded-2xl bg-[#040B1A] border border-white/10">
