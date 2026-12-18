@@ -2539,6 +2539,7 @@
         post: true,
         cena: true
       },
+      expandedMealPacks: {},
 
       profileName: '',
       hasProfileRow: false,
@@ -2631,6 +2632,7 @@
       state.calendarNeedsInitialScroll = true;
       state.calendarSheetOpen = false;
       state.calendarSheetMealsOpen = false;
+      state.expandedMealPacks = {};
     }
 
     function normalizeStrengthDays(rawVal) {
@@ -2819,6 +2821,77 @@
         .replace(/[\u0300-\u036f]/g, '')
         .toLocaleLowerCase('es')
         .trim();
+    }
+
+    function createMealPackUid() {
+      return 'pku_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7);
+    }
+
+    function resolveMealPackMeta(packId, fallbackName = '', fallbackImageUrl = '') {
+      const livePack = packId ? (state.packs || []).find(p => p.id === packId) : null;
+      return {
+        packId: packId || livePack?.id || '',
+        name: String(livePack?.name || fallbackName || 'Plato').trim() || 'Plato',
+        imageUrl: String(livePack?.imageUrl || fallbackImageUrl || '').trim()
+      };
+    }
+
+    function groupMealItemsForDisplay(items) {
+      const list = Array.isArray(items) ? items : [];
+      const visualEntries = [];
+      const packMap = new Map();
+
+      list.forEach((it, idx) => {
+        if (!it) return;
+        if (it.packUid) {
+          const pUid = String(it.packUid);
+          let grp = packMap.get(pUid);
+          if (!grp) {
+            const meta = resolveMealPackMeta(it.packId, it.packName, it.packImageUrl);
+            grp = {
+              type: 'pack',
+              packUid: pUid,
+              packId: meta.packId,
+              name: meta.name,
+              imageUrl: meta.imageUrl,
+              entries: [],
+              totalGrams: 0,
+              macros: { p: 0, c: 0, g: 0, kcal: 0 }
+            };
+            packMap.set(pUid, grp);
+            visualEntries.push(grp);
+          } else if (!grp.imageUrl && it.packImageUrl) {
+            grp.imageUrl = String(it.packImageUrl).trim();
+          }
+          grp.entries.push({ it, idx });
+        } else {
+          visualEntries.push({ type: 'item', it, idx });
+        }
+      });
+
+      packMap.forEach(grp => {
+        let p = 0, c = 0, g = 0, extraK = 0, grams = 0;
+        grp.entries.forEach(({ it }) => {
+          const m = calcItemMacros(it);
+          p += m.p;
+          c += m.c;
+          g += m.g;
+          grams += Number(it.grams) || 0;
+          if (m.p === 0 && m.c === 0 && m.g === 0 && m.kcal > 0) extraK += m.kcal;
+        });
+        const p1 = round1(p);
+        const c1 = round1(c);
+        const g1 = round1(g);
+        grp.totalGrams = round1(grams);
+        grp.macros = {
+          p: p1,
+          c: c1,
+          g: g1,
+          kcal: round0(p1 * 4 + c1 * 4 + g1 * 9 + extraK)
+        };
+      });
+
+      return visualEntries;
     }
 
     function calcItemMacros(item) {
@@ -5640,6 +5713,36 @@
       renderHoy();
     };
 
+    window.toggleMealPackCollapse = function(packUid) {
+      if (!packUid) return;
+      if (!state.expandedMealPacks) state.expandedMealPacks = {};
+      state.expandedMealPacks[packUid] = !state.expandedMealPacks[packUid];
+      renderHoy();
+    };
+
+    window.removeMealPackGroup = function(mealKey, packUid) {
+      if (!mealKey || !packUid) return;
+      const rec = ensureDayRecord(state.currentDate);
+      const list = rec.meals[mealKey] || [];
+      const matching = list.filter(it => it && it.packUid === packUid);
+      if (!matching.length) return;
+      const first = matching[0];
+      const meta = resolveMealPackMeta(first.packId, first.packName, first.packImageUrl);
+      const slotLabel = MEAL_SLOTS.find(s => s.key === mealKey)?.label || mealKey;
+
+      window.askConfirm(
+        'Eliminar plato',
+        `¿Seguro que quieres quitar el plato «${meta.name}» (${matching.length} ${matching.length === 1 ? 'ingrediente' : 'ingredientes'}) de ${slotLabel}?`,
+        () => {
+          rec.meals[mealKey] = (rec.meals[mealKey] || []).filter(it => !it || it.packUid !== packUid);
+          if (state.expandedMealPacks) delete state.expandedMealPacks[packUid];
+          scheduleSave('logs');
+          renderHoy();
+          showToast(`Plato «${meta.name}» eliminado de ${slotLabel}`);
+        }
+      );
+    };
+
     window.toggleAllMealsCollapse = function() {
       const rec = ensureDayRecord(state.currentDate);
       const phase = getPhaseById(rec.phaseId);
@@ -5792,8 +5895,53 @@
         ? '<i class="fa-solid fa-angles-up text-[10px]"></i><span>Colapsar todas</span>'
         : '<i class="fa-solid fa-angles-down text-[10px]"></i><span>Expandir todas</span>';
 
+      const renderMealIngredientRowHtml = (slotKey, it, idx, isNested = false) => {
+        const m = calcItemMacros(it);
+        const linkedFood = it.foodId ? findFoodById(it.foodId) : null;
+        const thumbModel = linkedFood || {
+          name: it.name,
+          cat: normalizeFoodCategory('', it.name, it.p100, it.c100, it.g100),
+          imageUrl: it.imageUrl || ''
+        };
+        const quickMeta = it.aiRefSummary
+          ? `Ref: ${escapeHtml(it.aiRefSummary)}`
+          : ((it.portionDesc && it.portionDesc !== 'Foto IA' && it.portionDesc !== 'Entrada rápida')
+              ? escapeHtml(it.portionDesc)
+              : '');
+        const thumbSize = isNested ? 'w-10 h-10' : 'w-[3.25rem] h-[3.25rem]';
+        const rowPad = isNested ? 'px-2.5 py-2' : 'px-3 py-2.5';
+        const titleSize = isNested ? 'text-[12.5px] sm:text-[13px]' : 'text-[13px] sm:text-[13.5px]';
+        return `
+          <div class="${rowPad} flex items-center justify-between gap-2.5 hover:bg-white/[0.03] transition">
+            <div class="flex items-center gap-2.5 min-w-0 flex-1">
+              ${renderFoodThumbHtml(thumbModel, thumbSize)}
+              <div class="min-w-0 flex-1">
+                <div class="font-semibold ${titleSize} text-white leading-snug gea-clamp-2">${escapeHtml(it.name)}</div>
+                <div class="text-[11px] font-mono tracking-tight text-geaYellow mt-0.5 truncate">
+                  ${it.isQuick
+                    ? `<i class="fa-solid ${it.source === 'ai' ? 'fa-camera' : it.source === 'barcode' ? 'fa-barcode' : 'fa-bolt'} text-[9.5px] mr-1"></i>`
+                    : ''}${it.grams}g${quickMeta ? ` <span class="text-slate-400">· ${quickMeta}</span>` : ''}
+                </div>
+                <div class="text-[11px] font-mono tracking-tight text-slate-300 mt-0.5 truncate">
+                  <span class="text-white">${m.p}P</span><span class="text-slate-500 mx-0.5">·</span><span class="text-white">${m.c}C</span><span class="text-slate-500 mx-0.5">·</span><span class="text-white">${m.g}G</span><span class="text-slate-500 mx-0.5">·</span><span class="text-geaYellow font-bold">${m.kcal} kcal</span>
+                </div>
+              </div>
+            </div>
+            <div class="flex items-center gap-1 shrink-0">
+              <button type="button" onclick="window.openEditMealItemModal('${slotKey}', ${idx})" aria-label="Editar gramos" class="w-8 h-8 rounded-xl bg-white/[0.08] hover:bg-white/15 text-geaYellow flex items-center justify-center active:scale-95">
+                <i class="fa-solid fa-pen text-xs"></i>
+              </button>
+              <button type="button" onclick="window.removeMealItem('${slotKey}', ${idx})" aria-label="Eliminar alimento" class="w-8 h-8 rounded-xl bg-geaRed/15 hover:bg-geaRed/25 text-geaRed flex items-center justify-center active:scale-95">
+                <i class="fa-solid fa-trash text-xs"></i>
+              </button>
+            </div>
+          </div>
+        `;
+      };
+
       document.getElementById('mealsContainer').innerHTML = visibleMealSlots.map(slot => {
         const items = rec.meals[slot.key] || [];
+        const visualEntries = groupMealItemsForDisplay(items);
         const isCollapsed = !!state.collapsedMeals[slot.key];
         const isOptionalRest = false;
         let mP = 0, mC = 0, mG = 0, mExtraK = 0;
@@ -5804,47 +5952,50 @@
         });
         const mK = round0(round1(mP) * 4 + round1(mC) * 4 + round1(mG) * 9 + mExtraK);
 
-        const rowsHtml = items.length === 0
+        const rowsHtml = visualEntries.length === 0
           ? `<p class="text-xs text-slate-500 italic py-3 px-3 text-center border-t border-white/[0.06]">Sin alimentos registrados en ${slot.label}.</p>`
           : `
             <div class="border-t border-white/[0.08] bg-[#040B1A]/55 divide-y divide-white/[0.07]">
-              ${items.map((it, idx) => {
-                const m = calcItemMacros(it);
-                const linkedFood = it.foodId ? findFoodById(it.foodId) : null;
-                const thumbModel = linkedFood || {
-                  name: it.name,
-                  cat: normalizeFoodCategory('', it.name, it.p100, it.c100, it.g100),
-                  imageUrl: it.imageUrl || ''
-                };
-                const quickMeta = it.aiRefSummary
-                  ? `Ref: ${escapeHtml(it.aiRefSummary)}`
-                  : ((it.portionDesc && it.portionDesc !== 'Foto IA' && it.portionDesc !== 'Entrada rápida')
-                      ? escapeHtml(it.portionDesc)
-                      : '');
+              ${visualEntries.map(entry => {
+                if (entry.type !== 'pack') {
+                  return renderMealIngredientRowHtml(slot.key, entry.it, entry.idx, false);
+                }
+                const isPackOpen = !!state.expandedMealPacks?.[entry.packUid];
+                const pm = entry.macros;
+                const safePackUid = escapeHtml(entry.packUid);
                 return `
-                  <div class="px-3 py-2.5 flex items-center justify-between gap-2.5 hover:bg-white/[0.03] transition">
-                    <div class="flex items-center gap-2.5 min-w-0 flex-1">
-                      ${renderFoodThumbHtml(thumbModel, 'w-[3.25rem] h-[3.25rem]')}
-                      <div class="min-w-0 flex-1">
-                        <div class="font-semibold text-[13px] sm:text-[13.5px] text-white leading-snug gea-clamp-2">${escapeHtml(it.name)}</div>
-                        <div class="text-[11px] font-mono tracking-tight text-geaYellow mt-0.5 truncate">
-                          ${it.isQuick
-                            ? `<i class="fa-solid ${it.source === 'ai' ? 'fa-camera' : it.source === 'barcode' ? 'fa-barcode' : 'fa-bolt'} text-[9.5px] mr-1"></i>`
-                            : ''}${it.grams}g${quickMeta ? ` <span class="text-slate-400">· ${quickMeta}</span>` : ''}
-                        </div>
-                        <div class="text-[11px] font-mono tracking-tight text-slate-300 mt-0.5 truncate">
-                          <span class="text-white">${m.p}P</span><span class="text-slate-500 mx-0.5">·</span><span class="text-white">${m.c}C</span><span class="text-slate-500 mx-0.5">·</span><span class="text-white">${m.g}G</span><span class="text-slate-500 mx-0.5">·</span><span class="text-geaYellow font-bold">${m.kcal} kcal</span>
+                  <div class="transition ${isPackOpen ? 'bg-white/[0.02]' : ''}">
+                    <div onclick="window.toggleMealPackCollapse('${safePackUid}')" class="px-3 py-2.5 flex items-center justify-between gap-2.5 hover:bg-white/[0.03] cursor-pointer select-none transition">
+                      <div class="flex items-center gap-2.5 min-w-0 flex-1">
+                        ${renderPackThumbHtml({ imageUrl: entry.imageUrl }, 'w-[3.25rem] h-[3.25rem]')}
+                        <div class="min-w-0 flex-1">
+                          <div class="font-bold text-[13px] sm:text-[13.5px] text-white leading-snug gea-clamp-2">${escapeHtml(entry.name)}</div>
+                          <div class="flex items-center gap-1.5 mt-0.5 min-w-0">
+                            <span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md bg-sky-500/15 border border-sky-400/30 text-[10px] font-sans font-bold text-sky-300 shrink-0">
+                              <i class="fa-solid fa-bowl-food text-[8.5px]"></i>
+                              <span>Plato</span>
+                            </span>
+                            <span class="text-[11px] font-mono tracking-tight text-geaYellow truncate">${entry.entries.length} ingr. · ${entry.totalGrams}g</span>
+                          </div>
+                          <div class="text-[11px] font-mono tracking-tight text-slate-300 mt-0.5 truncate">
+                            <span class="text-white">${pm.p}P</span><span class="text-slate-500 mx-0.5">·</span><span class="text-white">${pm.c}C</span><span class="text-slate-500 mx-0.5">·</span><span class="text-white">${pm.g}G</span><span class="text-slate-500 mx-0.5">·</span><span class="text-geaYellow font-bold">${pm.kcal} kcal</span>
+                          </div>
                         </div>
                       </div>
+                      <div class="flex items-center gap-1 shrink-0">
+                        <button type="button" onclick="event.stopPropagation(); window.toggleMealPackCollapse('${safePackUid}')" aria-label="${isPackOpen ? 'Plegar ingredientes del plato' : 'Ver ingredientes del plato'}" title="${isPackOpen ? 'Ocultar ingredientes' : 'Ver y editar ingredientes'}" class="w-8 h-8 rounded-xl bg-white/[0.08] hover:bg-white/15 ${isPackOpen ? 'text-geaYellow' : 'text-slate-300'} flex items-center justify-center active:scale-95 transition">
+                          <i class="fa-solid fa-chevron-down text-[11px] transition-transform duration-200 ${isPackOpen ? 'rotate-180' : 'rotate-0'}"></i>
+                        </button>
+                        <button type="button" onclick="event.stopPropagation(); window.removeMealPackGroup('${slot.key}', '${safePackUid}')" aria-label="Eliminar plato completo" title="Eliminar plato completo" class="w-8 h-8 rounded-xl bg-geaRed/15 hover:bg-geaRed/25 text-geaRed flex items-center justify-center active:scale-95 transition">
+                          <i class="fa-solid fa-trash text-xs"></i>
+                        </button>
+                      </div>
                     </div>
-                    <div class="flex items-center gap-1 shrink-0">
-                      <button onclick="window.openEditMealItemModal('${slot.key}', ${idx})" aria-label="Editar gramos" class="w-8 h-8 rounded-xl bg-white/[0.08] hover:bg-white/15 text-geaYellow flex items-center justify-center active:scale-95">
-                        <i class="fa-solid fa-pen text-xs"></i>
-                      </button>
-                      <button onclick="window.removeMealItem('${slot.key}', ${idx})" aria-label="Eliminar alimento" class="w-8 h-8 rounded-xl bg-geaRed/15 hover:bg-geaRed/25 text-geaRed flex items-center justify-center active:scale-95">
-                        <i class="fa-solid fa-trash text-xs"></i>
-                      </button>
-                    </div>
+                    ${isPackOpen ? `
+                      <div class="mx-2.5 mb-2.5 rounded-xl bg-[#001842]/70 border border-white/10 divide-y divide-white/[0.06] overflow-hidden">
+                        ${entry.entries.map(({ it, idx }) => renderMealIngredientRowHtml(slot.key, it, idx, true)).join('')}
+                      </div>
+                    ` : ''}
                   </div>
                 `;
               }).join('')}
@@ -5859,7 +6010,7 @@
                   <i class="fa-solid fa-chevron-down text-[11px] text-slate-400 transition-transform duration-200 shrink-0 ${isCollapsed ? '-rotate-90' : 'rotate-0'}"></i>
                   <i class="fa-solid ${slot.icon} text-geaYellow text-sm shrink-0"></i>
                   <h3 class="font-bold text-[13.5px] sm:text-sm text-white tracking-tight truncate">${slot.label}</h3>
-                  <span class="text-[11px] font-mono px-1.5 py-0.5 rounded-md bg-white/10 text-slate-300 shrink-0">${items.length}</span>
+                  <span class="text-[11px] font-mono px-1.5 py-0.5 rounded-md bg-white/10 text-slate-300 shrink-0">${visualEntries.length}</span>
                   ${isOptionalRest ? '<span class="text-[10px] px-1.5 py-0.5 rounded bg-white/10 text-slate-400 uppercase shrink-0">Descanso</span>' : ''}
                 </div>
                 <span class="text-xs font-mono text-geaYellow font-bold shrink-0">${round0(mK)} kcal</span>
@@ -6272,11 +6423,17 @@
       const pack = state.packs.find(p => p.id === packId);
       if (!pack) return;
       const rec = ensureDayRecord(state.currentDate);
+      const packUid = createMealPackUid();
+      let addedCount = 0;
       pack.items.forEach(pi => {
         const fd = findFoodById(pi.foodId);
         if (fd) {
           rec.meals[mealKey].push({
             uid: crypto.randomUUID(),
+            packUid,
+            packId: pack.id,
+            packName: pack.name,
+            packImageUrl: String(pack.imageUrl || '').trim(),
             foodId: fd.id,
             name: fd.name,
             grams: pi.grams,
@@ -6285,8 +6442,14 @@
             g100: fd.g,
             kcal100: fd.kcal
           });
+          addedCount += 1;
         }
       });
+      if (!addedCount) {
+        showToast('Este plato no tiene ingredientes disponibles', 'error');
+        return;
+      }
+      if (state.expandedMealPacks) delete state.expandedMealPacks[packUid];
       state.collapsedMeals[mealKey] = false;
       window.closeModal();
       scheduleSave('logs');
@@ -9695,11 +9858,22 @@
       if (!item) return;
       const slotLabel = MEAL_SLOTS.find(s => s.key === mealKey)?.label || mealKey;
 
+      const parentPackMeta = item.packUid
+        ? resolveMealPackMeta(item.packId, item.packName, item.packImageUrl)
+        : null;
+      const removeLocationLabel = parentPackMeta
+        ? `del plato «${parentPackMeta.name}» (${slotLabel})`
+        : `de ${slotLabel}`;
+
       window.askConfirm(
         'Eliminar alimento',
-        `¿Seguro que quieres quitar «${item.name} (${item.grams}g)» de ${slotLabel}?`,
+        `¿Seguro que quieres quitar «${item.name} (${item.grams}g)» ${removeLocationLabel}?`,
         () => {
+          const orphanPackUid = item.packUid || '';
           rec.meals[mealKey].splice(idx, 1);
+          if (orphanPackUid && state.expandedMealPacks && !(rec.meals[mealKey] || []).some(x => x && x.packUid === orphanPackUid)) {
+            delete state.expandedMealPacks[orphanPackUid];
+          }
           if (fromModal) window.closeModal();
           scheduleSave('logs');
           renderHoy();
@@ -10049,6 +10223,10 @@
           if (!Array.isArray(rawList) || rawList.length === 0) return;
 
           const normItems = rawList.map((it, idx) => {
+            const packGroupKey = it.packUid ? String(it.packUid) : '';
+            const packMeta = packGroupKey
+              ? resolveMealPackMeta(it.packId, it.packName, it.packImageUrl)
+              : null;
             const liveFood = it.foodId ? findFoodById(it.foodId) : null;
             if (liveFood) {
               return {
@@ -10061,6 +10239,10 @@
                 g100: liveFood.g,
                 kcal100: liveFood.kcal,
                 isQuick: false,
+                packGroupKey,
+                packId: packMeta ? packMeta.packId : '',
+                packName: packMeta ? packMeta.name : '',
+                packImageUrl: packMeta ? packMeta.imageUrl : '',
                 thumbFood: liveFood
               };
             }
@@ -10082,6 +10264,10 @@
               isQuick: !!it.isQuick,
               source: it.source || 'manual',
               aiRefSummary: it.aiRefSummary || '',
+              packGroupKey,
+              packId: packMeta ? packMeta.packId : '',
+              packName: packMeta ? packMeta.name : '',
+              packImageUrl: packMeta ? packMeta.imageUrl : '',
               thumbFood: {
                 name: nm,
                 cat: normalizeFoodCategory('', nm, p100, c100, g100),
@@ -10097,7 +10283,11 @@
           if (baseMacros.kcal <= 0) return;
 
           const sig = normItems
-            .map(x => (!x.isQuick && x.foodId) ? `id:${x.foodId}` : `nm:${normalizeSearchText(x.name)}`)
+            .map(x => {
+              const baseKey = (!x.isQuick && x.foodId) ? `id:${x.foodId}` : `nm:${normalizeSearchText(x.name)}`;
+              const pkKey = x.packGroupKey ? `@pk:${x.packId || normalizeSearchText(x.packName)}` : '';
+              return `${baseKey}${pkKey}`;
+            })
             .sort()
             .join('|');
 
@@ -10465,12 +10655,12 @@
           ? `<span class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-sky-500/15 text-sky-300 border border-sky-400/30 inline-flex items-center gap-1.5">${cand.packImageUrl ? `<img src="${escapeHtml(cand.packImageUrl)}" alt="" class="w-4 h-4 rounded object-cover" onerror="this.classList.add('hidden')" />` : '<i class="fa-solid fa-bowl-food text-[9px]"></i>'}<span>Plato · ${escapeHtml(cand.title)}</span></span>`
           : `<span class="text-[10px] font-mono text-slate-400">${escapeHtml(getMealSlotLabel(cand.originSlot))} · ${escapeHtml(formatRelativeDateES(cand.lastDate) || formatDateDDMM(cand.lastDate))}${cand.count > 1 ? ` · <strong class="text-slate-200">×${cand.count}</strong>` : ''}</span>`;
 
-        const itemsRowsHtml = cand.items.map(it => {
+        const renderCandIngRow = (it, nested = false) => {
           const changed = it.grams !== it.baseGrams;
           return `
-            <div class="py-1.5 flex items-center justify-between gap-2 text-xs">
+            <div class="${nested ? 'py-1 pl-2' : 'py-1.5'} flex items-center justify-between gap-2 text-xs">
               <div class="flex items-center gap-2 min-w-0 flex-1">
-                ${renderFoodThumbHtml(it.thumbFood, 'w-7 h-7')}
+                ${renderFoodThumbHtml(it.thumbFood, nested ? 'w-6 h-6' : 'w-7 h-7')}
                 <span class="text-slate-200 font-medium leading-snug gea-clamp-2">${escapeHtml(it.name)}</span>
               </div>
               <div class="font-mono text-xs shrink-0 whitespace-nowrap">
@@ -10479,7 +10669,51 @@
               </div>
             </div>
           `;
-        }).join('');
+        };
+
+        let itemsRowsHtml = '';
+        if (cand.kind === 'history' && cand.items.some(it => it.packGroupKey)) {
+          const dispBlocks = [];
+          const grpMap = new Map();
+          cand.items.forEach(it => {
+            if (it.packGroupKey) {
+              let g = grpMap.get(it.packGroupKey);
+              if (!g) {
+                const meta = resolveMealPackMeta(it.packId, it.packName, it.packImageUrl);
+                g = { type: 'pack', name: meta.name, imageUrl: meta.imageUrl, list: [] };
+                grpMap.set(it.packGroupKey, g);
+                dispBlocks.push(g);
+              }
+              g.list.push(it);
+            } else {
+              dispBlocks.push({ type: 'item', it });
+            }
+          });
+          itemsRowsHtml = dispBlocks.map(bl => {
+            if (bl.type !== 'pack') return renderCandIngRow(bl.it, false);
+            const pkMac = calcHistoryEntriesMacros(bl.list);
+            return `
+              <div class="py-1.5 space-y-1">
+                <div class="flex items-center justify-between gap-2 text-xs">
+                  <div class="flex items-center gap-2 min-w-0">
+                    ${renderPackThumbHtml({ imageUrl: bl.imageUrl }, 'w-7 h-7')}
+                    <span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-sky-500/15 border border-sky-400/30 text-[9.5px] font-bold text-sky-300 shrink-0">
+                      <i class="fa-solid fa-bowl-food text-[8px]"></i>
+                      <span>Plato</span>
+                    </span>
+                    <span class="font-bold text-white truncate">${escapeHtml(bl.name)}</span>
+                  </div>
+                  <span class="font-mono text-[11px] font-semibold text-sky-300 shrink-0">${pkMac.kcal} kcal</span>
+                </div>
+                <div class="ml-2 pl-2 border-l border-sky-400/25 divide-y divide-white/[0.04]">
+                  ${bl.list.map(subIt => renderCandIngRow(subIt, true)).join('')}
+                </div>
+              </div>
+            `;
+          }).join('');
+        } else {
+          itemsRowsHtml = cand.items.map(it => renderCandIngRow(it, false)).join('');
+        }
 
         return `
           <div class="p-3 rounded-2xl bg-[#040B1A] border border-white/10 space-y-2.5">
@@ -10530,9 +10764,37 @@
         return;
       }
 
-      const builtEntries = cand.items.map(it => (
-        it.isQuick ? {
+      const directPackUid = cand.kind === 'pack' ? createMealPackUid() : '';
+      const historyPackUidMap = new Map();
+
+      const builtEntries = cand.items.map(it => {
+        let packProps = {};
+        if (cand.kind === 'pack') {
+          const meta = resolveMealPackMeta(cand.packId, cand.title, cand.packImageUrl);
+          packProps = {
+            packUid: directPackUid,
+            packId: meta.packId,
+            packName: meta.name,
+            packImageUrl: meta.imageUrl
+          };
+        } else if (it.packGroupKey) {
+          let mappedUid = historyPackUidMap.get(it.packGroupKey);
+          if (!mappedUid) {
+            mappedUid = createMealPackUid();
+            historyPackUidMap.set(it.packGroupKey, mappedUid);
+          }
+          const meta = resolveMealPackMeta(it.packId, it.packName, it.packImageUrl);
+          packProps = {
+            packUid: mappedUid,
+            packId: meta.packId,
+            packName: meta.name,
+            packImageUrl: meta.imageUrl
+          };
+        }
+
+        return it.isQuick ? {
           uid: crypto.randomUUID(),
+          ...packProps,
           foodId: it.foodId || ('quick_' + Date.now()),
           isQuick: true,
           source: it.source || 'manual',
@@ -10546,6 +10808,7 @@
           kcal100: it.kcal100
         } : {
           uid: crypto.randomUUID(),
+          ...packProps,
           foodId: it.foodId,
           name: it.name,
           grams: it.grams,
@@ -10553,13 +10816,18 @@
           c100: it.c100,
           g100: it.g100,
           kcal100: it.kcal100
-        }
-      ));
+        };
+      });
 
       if (st.replaceExisting) {
         rec.meals[mealKey] = builtEntries;
       } else {
         rec.meals[mealKey].push(...builtEntries);
+      }
+
+      if (state.expandedMealPacks) {
+        if (directPackUid) delete state.expandedMealPacks[directPackUid];
+        historyPackUidMap.forEach(uid => { delete state.expandedMealPacks[uid]; });
       }
 
       state.collapsedMeals[mealKey] = false;
@@ -10568,7 +10836,9 @@
       renderHoy();
       showToast(st.replaceExisting
         ? `${getMealSlotLabel(mealKey)} sustituida desde tu historial`
-        : `Comida rescatada en ${getMealSlotLabel(mealKey)}`);
+        : (cand.kind === 'pack'
+            ? `Plato «${cand.title}» añadido a ${getMealSlotLabel(mealKey)}`
+            : `Comida rescatada en ${getMealSlotLabel(mealKey)}`));
     };
 
     // ---------------------------------------------------------
@@ -11766,7 +12036,7 @@
           rec.meals[slotKey] = itemsForSlot;
         } else {
           itemsForSlot.forEach(newIt => {
-            const existing = rec.meals[slotKey].find(cur => !cur.isQuick && cur.foodId === newIt.foodId);
+            const existing = rec.meals[slotKey].find(cur => !cur.isQuick && !cur.packUid && cur.foodId === newIt.foodId);
             if (existing) {
               existing.grams = round1((Number(existing.grams) || 0) + newIt.grams);
             } else {
@@ -13406,7 +13676,7 @@
           </div>
 
           <div class="p-3 rounded-2xl bg-[#040B1A] border border-white/10">
-            <div class="text-[10.5px] uppercase tracking-wider font-bold text-slate-400 pb-1.5 border-b border-white/[0.06]">Desglose de ingredientes</div>
+            <div class="text-[10.5px] uppercase tracking-wider font-bold text-slate-400 pb-1.5 border-b border-white/[0.06]">Desglose de ingredientes (${(pk.items || []).length})</div>
             <div class="divide-y divide-white/[0.07] max-h-60 overflow-y-auto pr-0.5">
               ${rowsHtml}
             </div>
@@ -14468,13 +14738,23 @@
         const mealRows = MEAL_SLOTS.map(s => {
           const list = selRec.meals?.[s.key] || [];
           if (!list.length) return null;
-          let slotKcal = 0;
-          const names = list.map(i => {
+          let slotP = 0, slotC = 0, slotG = 0, slotExtraK = 0;
+          list.forEach(i => {
             const im = calcItemMacros(i);
-            slotKcal += im.kcal;
+            slotP += im.p; slotC += im.c; slotG += im.g;
+            if (im.p === 0 && im.c === 0 && im.g === 0 && im.kcal > 0) slotExtraK += im.kcal;
+          });
+          const slotKcal = round0(round1(slotP) * 4 + round1(slotC) * 4 + round1(slotG) * 9 + slotExtraK);
+          const grouped = groupMealItemsForDisplay(list);
+          const names = grouped.map(entry => {
+            if (entry.type === 'pack') {
+              return `<span class="text-sky-300 font-semibold">${escapeHtml(entry.name)}</span> (${entry.macros.kcal} kcal)`;
+            }
+            const i = entry.it;
+            const im = calcItemMacros(i);
             return i.isQuick ? `${escapeHtml(i.name)} (${im.kcal} kcal)` : `${escapeHtml(i.name)} (${i.grams}g)`;
           }).join(' · ');
-          return { icon: s.icon, label: s.label, count: list.length, kcal: round0(slotKcal), names };
+          return { icon: s.icon, label: s.label, count: grouped.length, kcal: slotKcal, names };
         }).filter(Boolean);
 
         const mealsSectionHtml = mealRows.length > 0 ? `
