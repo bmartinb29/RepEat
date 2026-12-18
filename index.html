@@ -1188,14 +1188,22 @@
           </div>
         </div>
 
-        <div id="pantryPacksView" class="hidden pantry-subview gap-2.5">
-          <div class="relative shrink-0">
-            <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-xs"></i>
-            <input id="pantryPackSearchInput" oninput="window.renderPantryPacks()" type="text" enterkeyhint="search" placeholder="Buscar plato..." class="w-full pl-9 pr-11 py-2.5 rounded-xl bg-[#001842] border border-white/15 text-xs sm:text-sm text-white placeholder-slate-400 focus:outline-none focus:border-geaYellow" />
-            <button type="button" onclick="window.clearSearch('pantryPackSearchInput', window.renderPantryPacks)" aria-label="Limpiar búsqueda" class="absolute right-1.5 top-1/2 -translate-y-1/2 w-8 h-8 rounded-xl bg-white/[0.08] hover:bg-white/15 text-slate-300 hover:text-white active:scale-90 transition flex items-center justify-center search-clear-btn hidden">
-              <i class="fa-solid fa-xmark text-[15px]"></i>
+        <div id="pantryPacksView" class="hidden pantry-subview gap-2">
+          <div class="flex gap-2 shrink-0">
+            <div class="relative flex-1 min-w-0">
+              <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-xs"></i>
+              <input id="pantryPackSearchInput" oninput="window.renderPantryPacks()" type="text" enterkeyhint="search" placeholder="Buscar plato..." class="w-full pl-9 pr-11 py-2.5 rounded-xl bg-[#001842] border border-white/15 text-xs sm:text-sm text-white placeholder-slate-400 focus:outline-none focus:border-geaYellow" />
+              <button type="button" onclick="window.clearSearch('pantryPackSearchInput', window.renderPantryPacks)" aria-label="Limpiar búsqueda" class="absolute right-1.5 top-1/2 -translate-y-1/2 w-8 h-8 rounded-xl bg-white/[0.08] hover:bg-white/15 text-slate-300 hover:text-white active:scale-90 transition flex items-center justify-center search-clear-btn hidden">
+                <i class="fa-solid fa-xmark text-[15px]"></i>
+              </button>
+            </div>
+            <button id="pantryPackCategoryFilterBtn" type="button" onclick="window.openPackCategoryFilterModal('pantry')" title="Filtrar platos por comida" aria-label="Filtrar platos por comida" class="gea-toolbar-btn w-10 h-10 sm:w-auto sm:px-3.5 rounded-xl bg-[#001842] hover:bg-white/10 border border-white/15 hover:border-geaYellow/45 text-geaYellow font-bold text-xs flex items-center justify-center gap-1.5 shrink-0 active:scale-95 transition">
+              <i id="pantryPackCategoryFilterIcon" class="fa-solid fa-filter text-xs"></i>
+              <span id="pantryPackCategoryFilterLabel" class="hidden sm:inline max-w-[7.5rem] truncate">Categoría</span>
             </button>
           </div>
+
+          <div id="pantryPackActiveFilterBar" class="hidden shrink-0"></div>
 
           <div data-scroll-area="pantry-packs" class="pantry-scroll-list no-scrollbar">
             <div id="pantryPacksList" class="space-y-2"></div>
@@ -1677,6 +1685,50 @@
     function getMealSlotsForPhase(phase) {
       const isRest = !!phase?.isRest;
       return MEAL_SLOTS.filter(s => s.mode === 'all' || (isRest ? s.mode === 'rest' : s.mode === 'load'));
+    }
+
+    const PACK_MEAL_CATEGORIES = [
+      { key: 'desayuno', label: 'Desayuno', icon: 'fa-mug-hot' },
+      { key: 'comida', label: 'Comida', icon: 'fa-utensils' },
+      { key: 'merienda', label: 'Merienda', icon: 'fa-apple-whole' },
+      { key: 'cena', label: 'Cena', icon: 'fa-moon' }
+    ];
+
+    function normalizePackMealTags(raw) {
+      const arr = Array.isArray(raw)
+        ? raw
+        : (typeof raw === 'string' && raw.trim() ? raw.split(',') : []);
+      const set = new Set(arr.map(x => String(x || '').trim().toLowerCase()).filter(Boolean));
+      return PACK_MEAL_CATEGORIES.map(c => c.key).filter(k => set.has(k));
+    }
+
+    function getPackMealCategoryMeta(key) {
+      return PACK_MEAL_CATEGORIES.find(c => c.key === key) || null;
+    }
+
+    function resolveAutoPackCategoryForMealSlot(mealKey) {
+      return PACK_MEAL_CATEGORIES.some(c => c.key === mealKey) ? mealKey : 'Todos';
+    }
+
+    function doesPackMatchCategoryFilter(pack, filterKey) {
+      if (!filterKey || filterKey === 'Todos') return true;
+      const tags = normalizePackMealTags(pack?.mealTags);
+      if (filterKey === '__untagged__') return tags.length === 0;
+      return tags.includes(filterKey);
+    }
+
+    function renderPackMealTagsBadgesHtml(mealTags, extraClass = 'mt-1.5') {
+      const tags = normalizePackMealTags(mealTags);
+      if (!tags.length) return '';
+      return `
+        <div class="flex flex-wrap items-center gap-1 ${extraClass}">
+          ${tags.map(k => {
+            const meta = getPackMealCategoryMeta(k);
+            if (!meta) return '';
+            return `<span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md bg-white/[0.06] border border-white/10 text-[10px] font-semibold text-slate-300"><i class="fa-solid ${meta.icon} text-[8.5px] text-geaYellow"></i><span>${escapeHtml(meta.label)}</span></span>`;
+          }).join('')}
+        </div>
+      `;
     }
 
     const WEIGHT_PHASES = ['Volumen', 'Definición', 'Mini-cut', 'Mantenimiento'];
@@ -2514,6 +2566,7 @@
       exerciseBlockFilter: 'empuje',
       expandedExerciseLogs: {},
       selectedCategory: 'Todos',
+      selectedPackCategory: 'Todos',
       currentDate: getLocalISODate(),
       calendarYear: new Date().getFullYear(),
       calendarMonth: new Date().getMonth(),
@@ -2624,6 +2677,10 @@
       state.profileSection = 'ruta';
       state.reorderMode = { exercises: false, phases: false, supplements: false };
       state.calendarNeedsInitialScroll = true;
+      state.selectedCategory = 'Todos';
+      state.selectedPackCategory = 'Todos';
+      window._modalPackFilterCat = 'Todos';
+      window._modalPackFilterMealKey = '';
       state.calendarSheetOpen = false;
       state.calendarSheetMealsOpen = false;
       state.expandedMealPacks = {};
@@ -3576,6 +3633,7 @@
     let hasRoadmapTable = true;
     let hasBasicFoodsTable = true;
     let hasAppSettingsTable = true;
+    let hasPackMealTagsColumn = false;
     let pullRefreshRunning = false;
     const pendingSaveTypes = new Set();
 
@@ -4436,14 +4494,29 @@
         if (!savedPackImages) {
           try {
             const rawPackImgs = localStorage.getItem('gea_pack_images_' + currentUser.id);
-            if (rawPackImgs) savedPackImgs && (savedPackImages = JSON.parse(rawPackImgs));
+            if (rawPackImgs) savedPackImages = JSON.parse(rawPackImgs);
           } catch (_) {}
         }
+
+        let savedPackMealTags = (profileRes.data?.weight_plan?.pack_meal_tags && typeof profileRes.data.weight_plan.pack_meal_tags === 'object')
+          ? profileRes.data.weight_plan.pack_meal_tags
+          : null;
+        if (!savedPackMealTags) {
+          try {
+            const rawPackTags = localStorage.getItem('gea_pack_meal_tags_' + currentUser.id);
+            if (rawPackTags) savedPackMealTags = JSON.parse(rawPackTags);
+          } catch (_) {}
+        }
+
+        hasPackMealTagsColumn = Array.isArray(packs) && packs.length > 0 && Object.prototype.hasOwnProperty.call(packs[0], 'meal_tags');
 
         state.packs = sortByNameES(packs.map(pack => ({
           id: pack.id,
           name: pack.name,
           imageUrl: String(pack.image_url || savedPackImages?.[pack.id] || '').trim(),
+          mealTags: normalizePackMealTags(
+            Array.isArray(pack.meal_tags) ? pack.meal_tags : savedPackMealTags?.[pack.id]
+          ),
           items: packItems
             .filter(item => item.pack_id === pack.id)
             .sort((a, b) => a.position - b.position)
@@ -4691,6 +4764,11 @@
           .filter(pk => pk?.id && pk?.imageUrl)
           .map(pk => [pk.id, String(pk.imageUrl).trim()])
       );
+      const packMealTagsClean = Object.fromEntries(
+        (state.packs || [])
+          .map(pk => [pk?.id, normalizePackMealTags(pk?.mealTags)])
+          .filter(([id, tags]) => id && tags.length > 0)
+      );
       try {
         localStorage.setItem('gea_phases_prefs_' + userId, JSON.stringify(phasesPrefs));
         localStorage.setItem('gea_supplements_prefs_' + userId, JSON.stringify(supplementsPrefs));
@@ -4699,6 +4777,7 @@
         localStorage.setItem('gea_peri_config_' + userId, JSON.stringify(periConfigClean));
         localStorage.setItem('gea_gym_envs_' + userId, JSON.stringify(gymEnvsClean));
         localStorage.setItem('gea_pack_images_' + userId, JSON.stringify(packImagesClean));
+        localStorage.setItem('gea_pack_meal_tags_' + userId, JSON.stringify(packMealTagsClean));
       } catch (_) {}
 
       const nextWeightPlan = {
@@ -4710,6 +4789,7 @@
         peri_config: periConfigClean,
         gym_envs_config: gymEnvsClean,
         pack_images: packImagesClean,
+        pack_meal_tags: packMealTagsClean,
         user_biometrics: { ...(state.profileBiometrics || {}) }
       };
       state.weightPlan = nextWeightPlan;
@@ -4741,7 +4821,12 @@
         default_grams: row.defGrams, image_url: row.imageUrl || null, updated_at: nowIso
       }));
       const packRows = state.packs.map(row => ({
-        user_id: userId, id: row.id, name: row.name, image_url: row.imageUrl || null, updated_at: nowIso
+        user_id: userId,
+        id: row.id,
+        name: row.name,
+        image_url: row.imageUrl || null,
+        ...(hasPackMealTagsColumn ? { meal_tags: normalizePackMealTags(row.mealTags) } : {}),
+        updated_at: nowIso
       }));
       const weightRows = state.weights.map(row => ({
         user_id: userId, id: row.id, weight_date: row.date,
@@ -4767,7 +4852,7 @@
       if (packRows.length) {
         const pRes = await supabase.from('gea_packs').upsert(packRows);
         if (pRes.error && /image_url|column|schema cache|PGRST204/i.test(pRes.error.message || '')) {
-          const legacyPackRows = packRows.map(({ image_url, ...rest }) => rest);
+          const legacyPackRows = packRows.map(({ image_url, meal_tags, ...rest }) => rest);
           throwCloudError(await supabase.from('gea_packs').upsert(legacyPackRows), 'Error guardando platos');
         } else {
           throwCloudError(pRes, 'Error guardando platos');
@@ -5469,11 +5554,12 @@
         foodId: String(it.foodId || ''),
         grams: round1(Number(it.grams) || 0)
       }));
+      const mealTags = normalizePackMealTags(pk.mealTags);
       const imgSt = window._packEditorImgState;
       const img = imgSt
         ? (imgSt.removeImage ? '__removed__' : String(imgSt.previewUrl || pk.imageUrl || ''))
         : String(pk.imageUrl || '');
-      return JSON.stringify({ name: nm, items, img });
+      return JSON.stringify({ name: nm, mealTags, items, img });
     }
 
     function hasUnsavedPackDraftChanges() {
@@ -5569,6 +5655,8 @@
       window._packEditorImgState = null;
       window._packEditorReturnMealKey = null;
       window._initialDraftPackSnapshot = '';
+      window._modalPackFilterCat = 'Todos';
+      window._modalPackFilterMealKey = '';
       window._draftRoutine = null;
       window._routinePickerState = null;
       window._initialDraftRoutineSnapshot = '';
@@ -6341,24 +6429,43 @@
       showToast(`${food.name} (${grams}g) añadido`);
     };
 
-    window.openAddPackToMealModal = function(mealKey) {
+    window.setModalPackCategoryFilter = function(catKey) {
+      window._modalPackFilterCat = catKey || 'Todos';
+      const mealKey = window._modalPackFilterMealKey || 'comida';
+      window.filterModalPackList(mealKey);
+    };
+
+    window.openAddPackToMealModal = function(mealKey, preserveFilter = false) {
       const slot = MEAL_SLOTS.find(s => s.key === mealKey);
+      if (!slot) return;
+      if (!(preserveFilter && window._modalPackFilterMealKey === mealKey)) {
+        window._modalPackFilterMealKey = mealKey;
+        window._modalPackFilterCat = resolveAutoPackCategoryForMealSlot(mealKey);
+      }
       window.openModal(
-        `Añadir Plato → <span class="text-geaYellow">${slot.label}</span>`,
+        `Añadir Plato → <span class="text-geaYellow">${escapeHtml(slot.label)}</span>`,
         `
-        <div class="space-y-3">
-          <div class="flex items-center justify-between">
+        <div class="space-y-2.5">
+          <div class="flex items-center justify-between shrink-0">
             <button type="button" onclick="window.openAddToMealHubModal('${mealKey}')" class="text-[11px] font-bold text-slate-300 hover:text-geaYellow flex items-center gap-1.5">
               <i class="fa-solid fa-arrow-left text-[10px] text-geaYellow"></i>
               <span>Volver a opciones</span>
             </button>
           </div>
-          <div class="relative">
-            <input id="modalPackSearch" oninput="window.filterModalPackList('${mealKey}')" type="text" enterkeyhint="search" placeholder="Buscar plato..." class="w-full pl-3.5 pr-11 py-2.5 rounded-xl bg-[#040B1A] border border-white/15 text-xs text-white focus:border-geaYellow focus:outline-none" />
-            <button type="button" onclick="window.clearSearch('modalPackSearch', () => window.filterModalPackList('${mealKey}'))" aria-label="Limpiar búsqueda" class="absolute right-1.5 top-1/2 -translate-y-1/2 w-8 h-8 rounded-xl bg-white/[0.08] hover:bg-white/15 text-slate-300 hover:text-white active:scale-90 transition flex items-center justify-center search-clear-btn hidden">
-              <i class="fa-solid fa-xmark text-[15px]"></i>
+          <div class="flex gap-2 shrink-0">
+            <div class="relative flex-1 min-w-0">
+              <i class="fa-solid fa-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-xs"></i>
+              <input id="modalPackSearch" oninput="window.filterModalPackList('${mealKey}')" type="text" enterkeyhint="search" placeholder="Buscar plato..." class="w-full h-10 pl-9 pr-11 rounded-xl bg-[#040B1A] border border-white/15 text-xs text-white placeholder-slate-400 focus:border-geaYellow focus:outline-none" />
+              <button type="button" onclick="window.clearSearch('modalPackSearch', () => window.filterModalPackList('${mealKey}'))" aria-label="Limpiar búsqueda" class="absolute right-1.5 top-1/2 -translate-y-1/2 w-8 h-8 rounded-xl bg-white/[0.08] hover:bg-white/15 text-slate-300 hover:text-white active:scale-90 transition flex items-center justify-center search-clear-btn hidden">
+                <i class="fa-solid fa-xmark text-[15px]"></i>
+              </button>
+            </div>
+            <button id="modalPackCategoryFilterBtn" type="button" onclick="window.openPackCategoryFilterModal('meal_modal')" title="Filtrar platos por categoría" aria-label="Filtrar platos por categoría" class="gea-toolbar-btn w-10 h-10 sm:w-auto sm:px-3.5 rounded-xl bg-[#040B1A] hover:bg-white/10 border border-white/15 hover:border-geaYellow/45 text-geaYellow font-bold text-xs flex items-center justify-center gap-1.5 shrink-0 active:scale-95 transition">
+              <i id="modalPackCategoryFilterIcon" class="fa-solid fa-filter text-xs"></i>
+              <span id="modalPackCategoryFilterLabel" class="hidden sm:inline max-w-[7.5rem] truncate">Categoría</span>
             </button>
           </div>
+          <div id="modalPackActiveFilterBar" class="hidden shrink-0"></div>
           <div id="modalPackResults" class="space-y-2 max-h-80 overflow-y-auto pr-1"></div>
         </div>
         `
@@ -6367,53 +6474,141 @@
     };
 
     window.filterModalPackList = function(mealKey) {
+      window._modalPackFilterMealKey = mealKey;
+      const validKeys = new Set(['Todos', '__untagged__', ...PACK_MEAL_CATEGORIES.map(c => c.key)]);
+      let curCat = window._modalPackFilterCat || 'Todos';
+      if (!validKeys.has(curCat)) curCat = 'Todos';
+      if (curCat === '__untagged__' && !state.packs.some(p => normalizePackMealTags(p.mealTags).length === 0)) {
+        curCat = 'Todos';
+      }
+      window._modalPackFilterCat = curCat;
+
+      const filterBtnEl = document.getElementById('modalPackCategoryFilterBtn');
+      const filterIconEl = document.getElementById('modalPackCategoryFilterIcon');
+      const filterLblEl = document.getElementById('modalPackCategoryFilterLabel');
+      const activeBarEl = document.getElementById('modalPackActiveFilterBar');
+      const catMeta = getPackMealCategoryMeta(curCat);
+
+      if (filterBtnEl) {
+        if (curCat === '__untagged__') {
+          filterBtnEl.className = 'gea-toolbar-btn w-10 h-10 sm:w-auto sm:px-3.5 rounded-xl bg-sky-400 text-geaNavy border border-sky-400 font-extrabold text-xs flex items-center justify-center gap-1.5 shrink-0 shadow-sm active:scale-95 transition';
+          if (filterIconEl) filterIconEl.className = 'fa-solid fa-tag text-xs';
+          if (filterLblEl) filterLblEl.textContent = 'Sin categoría';
+        } else if (catMeta) {
+          filterBtnEl.className = 'gea-toolbar-btn w-10 h-10 sm:w-auto sm:px-3.5 rounded-xl bg-geaYellow text-geaNavy border border-geaYellow font-extrabold text-xs flex items-center justify-center gap-1.5 shrink-0 shadow-sm active:scale-95 transition';
+          if (filterIconEl) filterIconEl.className = `fa-solid ${catMeta.icon} text-xs`;
+          if (filterLblEl) filterLblEl.textContent = catMeta.label;
+        } else {
+          filterBtnEl.className = 'gea-toolbar-btn w-10 h-10 sm:w-auto sm:px-3.5 rounded-xl bg-[#040B1A] hover:bg-white/10 border border-white/15 hover:border-geaYellow/45 text-geaYellow font-bold text-xs flex items-center justify-center gap-1.5 shrink-0 active:scale-95 transition';
+          if (filterIconEl) filterIconEl.className = 'fa-solid fa-filter text-xs';
+          if (filterLblEl) filterLblEl.textContent = 'Categoría';
+        }
+      }
+
       const q = normalizeSearchText(document.getElementById('modalPackSearch')?.value);
       const sortedPacks = sortByNameES(state.packs).filter(pk => {
+        if (!doesPackMatchCategoryFilter(pk, curCat)) return false;
         if (!q) return true;
         if (normalizeSearchText(pk.name).includes(q)) return true;
+        const tagText = normalizePackMealTags(pk.mealTags).map(k => getPackMealCategoryMeta(k)?.label || '').join(' ');
+        if (tagText && normalizeSearchText(tagText).includes(q)) return true;
         return pk.items.some(pi => {
           const fd = findFoodById(pi.foodId);
           return fd && normalizeSearchText(fd.name).includes(q);
         });
       });
+
+      if (activeBarEl) {
+        if (curCat !== 'Todos') {
+          const isUntagged = curCat === '__untagged__';
+          const pillCls = isUntagged
+            ? 'bg-sky-500/15 hover:bg-sky-500/25 border-sky-400/45 text-sky-300'
+            : 'bg-geaYellow/15 hover:bg-geaYellow/25 border-geaYellow/45 text-geaYellow';
+          const pillIcon = isUntagged ? 'fa-tag' : (catMeta?.icon || 'fa-filter');
+          const pillLabel = isUntagged ? 'Sin categoría' : (catMeta?.label || curCat);
+          activeBarEl.classList.remove('hidden');
+          activeBarEl.innerHTML = `
+            <div class="flex items-center justify-between gap-2 px-0.5">
+              <button type="button" onclick="window.openPackCategoryFilterModal('meal_modal')" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full border text-xs font-extrabold min-w-0 active:scale-95 transition ${pillCls}">
+                <i class="fa-solid ${pillIcon} text-[10.5px] shrink-0"></i>
+                <span class="truncate">${escapeHtml(pillLabel)}</span>
+                <span class="font-mono text-[11px] opacity-85 shrink-0">(${sortedPacks.length})</span>
+              </button>
+              <button type="button" onclick="window.setModalPackCategoryFilter('Todos')" class="text-[11px] font-bold text-slate-300 hover:text-geaYellow inline-flex items-center gap-1 shrink-0 active:scale-95">
+                <i class="fa-solid fa-xmark text-xs"></i>
+                <span>Quitar filtro (${state.packs.length})</span>
+              </button>
+            </div>
+          `;
+        } else {
+          activeBarEl.classList.add('hidden');
+          activeBarEl.innerHTML = '';
+        }
+      }
+
       const container = document.getElementById('modalPackResults');
       if (!container) return;
 
-      container.innerHTML = sortedPacks.length === 0
-        ? `<p class="text-xs text-slate-400 italic py-4 text-center">${state.packs.length === 0 ? 'No hay platos configurados en Despensa.' : 'No se encontraron platos.'}</p>`
-        : sortedPacks.map(pk => {
-            let p = 0, c = 0, g = 0, kFallback = 0;
-            const ingNames = [];
-            pk.items.forEach(pi => {
-              const fd = findFoodById(pi.foodId);
-              if (fd) {
-                const f = pi.grams / 100;
-                p += fd.p * f; c += fd.c * f; g += fd.g * f; kFallback += fd.kcal * f;
-                ingNames.push(`${escapeHtml(fd.name)} (${pi.grams}g)`);
-              }
-            });
-            const k = calcConsistentKcal(round1(p), round1(c), round1(g), kFallback);
-            return `
-              <div onclick="window.openPackDetailModal('${pk.id}', '${mealKey}')" class="p-2.5 sm:p-3 rounded-2xl bg-[#040B1A] border border-white/10 hover:border-geaYellow/40 space-y-2 cursor-pointer transition">
-                <div class="flex items-start gap-2.5">
-                  ${renderPackThumbHtml(pk, 'w-[3.75rem] h-[3.75rem]')}
-                  <div class="min-w-0 flex-1">
-                    <div class="flex items-start justify-between gap-2">
-                      <div class="font-bold text-[13px] sm:text-sm text-white leading-snug gea-clamp-2 pt-1">${escapeHtml(pk.name)}</div>
-                      <button type="button" onclick="event.stopPropagation(); window.insertPackIntoMeal('${mealKey}', '${pk.id}')" class="h-8 px-3 rounded-xl bg-geaYellow text-geaNavy font-extrabold text-xs flex items-center gap-1.5 shrink-0 active:scale-95 transition">
-                        <i class="fa-solid fa-plus text-[10px]"></i>
-                        <span>Añadir</span>
-                      </button>
-                    </div>
-                    <div class="text-[11.5px] sm:text-xs font-mono tracking-tight text-geaYellow mt-1 flex flex-wrap items-baseline gap-y-0.5">
-                      <span class="whitespace-nowrap">${round1(p)}P</span><span class="opacity-60 mx-1">·</span><span class="whitespace-nowrap">${round1(c)}C</span><span class="opacity-60 mx-1">·</span><span class="whitespace-nowrap">${round1(g)}G</span><span class="opacity-60 mx-1">·</span><strong class="whitespace-nowrap">${round0(k)} kcal</strong>
-                    </div>
-                  </div>
+      if (sortedPacks.length === 0) {
+        if (state.packs.length === 0) {
+          container.innerHTML = '<p class="text-xs text-slate-400 italic py-4 text-center">No hay platos configurados en Despensa.</p>';
+          return;
+        }
+        if (curCat !== 'Todos') {
+          const catTitle = curCat === '__untagged__' ? 'Sin categoría' : (catMeta?.label || curCat);
+          container.innerHTML = `
+            <div class="p-4 rounded-2xl bg-[#040B1A] border border-white/10 text-center space-y-2.5">
+              <p class="text-xs text-slate-300 leading-relaxed">
+                ${q
+                  ? `No hay platos en <strong class="text-geaYellow">${escapeHtml(catTitle)}</strong> que coincidan con tu búsqueda.`
+                  : `No tienes platos categorizados en <strong class="text-geaYellow">${escapeHtml(catTitle)}</strong> todavía.`}
+              </p>
+              <button type="button" onclick="window.setModalPackCategoryFilter('Todos')" class="px-3.5 py-2 rounded-xl bg-geaYellow text-geaNavy font-extrabold text-xs inline-flex items-center gap-1.5 active:scale-95 transition">
+                <i class="fa-solid fa-layer-group text-[10.5px]"></i>
+                <span>Ver todos los platos (${state.packs.length})</span>
+              </button>
+            </div>
+          `;
+          return;
+        }
+        container.innerHTML = '<p class="text-xs text-slate-400 italic py-4 text-center">No se encontraron platos.</p>';
+        return;
+      }
+
+      container.innerHTML = sortedPacks.map(pk => {
+        let p = 0, c = 0, g = 0, kFallback = 0;
+        const ingNames = [];
+        pk.items.forEach(pi => {
+          const fd = findFoodById(pi.foodId);
+          if (fd) {
+            const f = pi.grams / 100;
+            p += fd.p * f; c += fd.c * f; g += fd.g * f; kFallback += fd.kcal * f;
+            ingNames.push(`${escapeHtml(fd.name)} (${pi.grams}g)`);
+          }
+        });
+        const k = calcConsistentKcal(round1(p), round1(c), round1(g), kFallback);
+        return `
+          <div onclick="window.openPackDetailModal('${pk.id}', '${mealKey}')" class="p-2.5 sm:p-3 rounded-2xl bg-[#040B1A] border border-white/10 hover:border-geaYellow/40 space-y-2 cursor-pointer transition">
+            <div class="flex items-start gap-2.5">
+              ${renderPackThumbHtml(pk, 'w-[3.75rem] h-[3.75rem]')}
+              <div class="min-w-0 flex-1">
+                <div class="flex items-start justify-between gap-2">
+                  <div class="font-bold text-[13px] sm:text-sm text-white leading-snug gea-clamp-2 pt-0.5">${escapeHtml(pk.name)}</div>
+                  <button type="button" onclick="event.stopPropagation(); window.insertPackIntoMeal('${mealKey}', '${pk.id}')" class="h-8 px-3 rounded-xl bg-geaYellow text-geaNavy font-extrabold text-xs flex items-center gap-1.5 shrink-0 active:scale-95 transition">
+                    <i class="fa-solid fa-plus text-[10px]"></i>
+                    <span>Añadir</span>
+                  </button>
                 </div>
-                <p class="text-[11.5px] text-slate-400 leading-relaxed">${ingNames.length ? ingNames.join(' + ') : `${pk.items.length} ingredientes`}</p>
+                <div class="text-[11.5px] sm:text-xs font-mono tracking-tight text-geaYellow mt-1 flex flex-wrap items-baseline gap-y-0.5">
+                  <span class="whitespace-nowrap">${round1(p)}P</span><span class="opacity-60 mx-1">·</span><span class="whitespace-nowrap">${round1(c)}C</span><span class="opacity-60 mx-1">·</span><span class="whitespace-nowrap">${round1(g)}G</span><span class="opacity-60 mx-1">·</span><strong class="whitespace-nowrap">${round0(k)} kcal</strong>
+                </div>
+                ${renderPackMealTagsBadgesHtml(pk.mealTags)}
               </div>
-            `;
-          }).join('');
+            </div>
+            <p class="text-[11.5px] text-slate-400 leading-relaxed">${ingNames.length ? ingNames.join(' + ') : `${pk.items.length} ingredientes`}</p>
+          </div>
+        `;
+      }).join('');
     };
 
     window.insertPackIntoMeal = function(mealKey, packId) {
@@ -10304,9 +10499,15 @@
         });
       });
 
-      const includePacks = scope === 'all' || bySignature.size < 3;
-      if (includePacks && Array.isArray(state.packs)) {
+      const historyPoolSize = bySignature.size;
+      const slotHasPackCat = PACK_MEAL_CATEGORIES.some(c => c.key === targetSlotKey);
+      if (Array.isArray(state.packs)) {
         state.packs.forEach(pk => {
+          const pkTags = normalizePackMealTags(pk.mealTags);
+          const matchesTargetSlot = slotHasPackCat && pkTags.includes(targetSlotKey);
+          const allowInSlotFallback = historyPoolSize < 3 && (!slotHasPackCat || pkTags.length === 0);
+          if (scope !== 'all' && !matchesTargetSlot && !allowInSlotFallback) return;
+
           const normItems = (pk.items || []).map(pi => {
             const fd = findFoodById(pi.foodId);
             if (!fd) return null;
@@ -10335,6 +10536,7 @@
             kind: 'pack',
             packId: pk.id,
             packImageUrl: pk.imageUrl || '',
+            mealTags: pkTags,
             title: pk.name,
             originSlot: '',
             lastDate: '',
@@ -10388,7 +10590,9 @@
         });
 
         if (bestChoice) {
-          const freqBonus = cand.kind === 'history' ? Math.min(0.06, (cand.count - 1) * 0.012) : 0;
+          const freqBonus = cand.kind === 'history'
+            ? Math.min(0.06, (cand.count - 1) * 0.012)
+            : ((cand.mealTags || []).includes(targetSlotKey) ? 0.015 : 0);
           validCandidates.push({
             ...cand,
             items: bestChoice.items,
@@ -13639,22 +13843,224 @@
       );
     };
 
+    window.setPantryPackCategory = function(catKey) {
+      state.selectedPackCategory = catKey || 'Todos';
+      window.renderPantryPacks();
+    };
+
+    window.selectPackCategoryFromModal = function(catKey, context = 'pantry') {
+      const nextKey = catKey || 'Todos';
+      if (context === 'meal_modal') {
+        window._modalPackFilterCat = nextKey;
+        window.closeSubModal();
+        window.filterModalPackList(window._modalPackFilterMealKey || 'comida');
+        return;
+      }
+      state.selectedPackCategory = nextKey;
+      window.closeModal();
+      window.renderPantryPacks();
+    };
+
+    window.openPackCategoryFilterModal = function(context = 'pantry') {
+      const isMealCtx = context === 'meal_modal';
+      const curCat = isMealCtx
+        ? (window._modalPackFilterCat || 'Todos')
+        : (state.selectedPackCategory || 'Todos');
+      const allPacks = state.packs || [];
+
+      const countsByCat = new Map();
+      PACK_MEAL_CATEGORIES.forEach(c => countsByCat.set(c.key, 0));
+      let untaggedCount = 0;
+      allPacks.forEach(pk => {
+        const tags = normalizePackMealTags(pk.mealTags);
+        if (tags.length === 0) {
+          untaggedCount += 1;
+        } else {
+          tags.forEach(k => {
+            if (countsByCat.has(k)) countsByCat.set(k, (countsByCat.get(k) || 0) + 1);
+          });
+        }
+      });
+
+      const isAllActive = curCat === 'Todos' || (curCat !== '__untagged__' && !PACK_MEAL_CATEGORIES.some(c => c.key === curCat));
+
+      const cardsHtml = PACK_MEAL_CATEGORIES.map(cat => {
+        const active = curCat === cat.key;
+        const cnt = countsByCat.get(cat.key) || 0;
+        return `
+          <button type="button" onclick="window.selectPackCategoryFromModal('${cat.key}', '${context}')" class="p-3 rounded-2xl border text-left flex items-center gap-2.5 transition active:scale-[0.98] ${
+            active
+              ? 'bg-geaYellow/15 border-geaYellow shadow-sm'
+              : 'bg-[#040B1A] border-white/10 hover:border-geaYellow/40 hover:bg-white/[0.03]'
+          }">
+            <span class="w-9 h-9 rounded-xl flex items-center justify-center shrink-0 ${
+              active ? 'bg-geaYellow text-geaNavy shadow-sm' : 'bg-white/[0.06] text-geaYellow border border-white/10'
+            }">
+              <i class="fa-solid ${cat.icon} text-xs"></i>
+            </span>
+            <div class="min-w-0 flex-1">
+              <div class="font-extrabold text-xs text-white leading-tight truncate">${escapeHtml(cat.label)}</div>
+              <div class="text-[10.5px] font-mono ${active ? 'text-geaYellow font-bold' : 'text-slate-400'} mt-0.5">
+                ${cnt} ${cnt === 1 ? 'plato' : 'platos'}
+              </div>
+            </div>
+          </button>
+        `;
+      }).join('');
+
+      const untaggedCardHtml = untaggedCount > 0 ? `
+        <button type="button" onclick="window.selectPackCategoryFromModal('__untagged__', '${context}')" class="col-span-2 p-3 rounded-2xl border text-left flex items-center justify-between gap-3 transition active:scale-[0.99] ${
+          curCat === '__untagged__'
+            ? 'bg-sky-500/15 border-sky-400 shadow-sm'
+            : 'bg-[#040B1A] border-sky-400/30 hover:border-sky-400/60'
+        }">
+          <div class="flex items-center gap-2.5 min-w-0">
+            <span class="w-9 h-9 rounded-xl flex items-center justify-center shrink-0 ${
+              curCat === '__untagged__' ? 'bg-sky-400 text-geaNavy' : 'bg-sky-500/15 text-sky-300 border border-sky-400/30'
+            }">
+              <i class="fa-solid fa-tag text-xs"></i>
+            </span>
+            <div class="min-w-0">
+              <div class="font-extrabold text-xs text-white leading-tight">Sin categoría</div>
+              <div class="text-[10.5px] text-slate-400 mt-0.5">Platos sin momento del día asignado todavía</div>
+            </div>
+          </div>
+          <span class="px-2 py-0.5 rounded-lg bg-sky-500/15 border border-sky-400/30 font-mono text-[11px] font-bold text-sky-300 shrink-0">${untaggedCount}</span>
+        </button>
+      ` : '';
+
+      const titleHtml = '<span class="inline-flex items-center gap-1.5"><i class="fa-solid fa-filter text-geaYellow"></i><span>Filtrar platos</span></span>';
+      const bodyHtml = `
+        <div class="space-y-2.5">
+          <button type="button" onclick="window.selectPackCategoryFromModal('Todos', '${context}')" class="w-full p-3 rounded-2xl border text-left flex items-center justify-between gap-3 transition active:scale-[0.99] ${
+            isAllActive
+              ? 'bg-geaYellow/15 border-geaYellow shadow-sm'
+              : 'bg-[#040B1A] border-white/10 hover:border-geaYellow/40 hover:bg-white/[0.03]'
+          }">
+            <div class="flex items-center gap-3 min-w-0">
+              <span class="w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${
+                isAllActive ? 'bg-geaYellow text-geaNavy shadow-sm' : 'bg-white/[0.06] text-geaYellow border border-white/10'
+              }">
+                <i class="fa-solid fa-layer-group text-sm"></i>
+              </span>
+              <div class="min-w-0">
+                <div class="font-extrabold text-xs sm:text-sm text-white leading-tight">Todos los platos</div>
+                <div class="text-[11px] text-slate-400 mt-0.5">Mostrar todo tu recetario sin filtro</div>
+              </div>
+            </div>
+            <span class="px-2.5 py-1 rounded-xl font-mono text-xs font-extrabold shrink-0 ${
+              isAllActive ? 'bg-geaYellow text-geaNavy' : 'bg-white/[0.06] text-geaYellow border border-white/10'
+            }">${allPacks.length}</span>
+          </button>
+
+          <div class="grid grid-cols-2 gap-2">
+            ${cardsHtml}
+            ${untaggedCardHtml}
+          </div>
+        </div>
+      `;
+
+      if (isMealCtx) window.openSubModal(titleHtml, bodyHtml);
+      else window.openModal(titleHtml, bodyHtml);
+    };
+
     window.renderPantryPacks = function() {
+      const validKeys = new Set(['Todos', '__untagged__', ...PACK_MEAL_CATEGORIES.map(c => c.key)]);
+      if (!validKeys.has(state.selectedPackCategory)) {
+        state.selectedPackCategory = 'Todos';
+      }
+      if (state.selectedPackCategory === '__untagged__' && !state.packs.some(p => normalizePackMealTags(p.mealTags).length === 0)) {
+        state.selectedPackCategory = 'Todos';
+      }
+
+      const curCat = state.selectedPackCategory || 'Todos';
+      const catMeta = getPackMealCategoryMeta(curCat);
+      const filterBtnEl = document.getElementById('pantryPackCategoryFilterBtn');
+      const filterIconEl = document.getElementById('pantryPackCategoryFilterIcon');
+      const filterLblEl = document.getElementById('pantryPackCategoryFilterLabel');
+      const activeBarEl = document.getElementById('pantryPackActiveFilterBar');
+
+      if (filterBtnEl) {
+        if (curCat === '__untagged__') {
+          filterBtnEl.className = 'gea-toolbar-btn w-10 h-10 sm:w-auto sm:px-3.5 rounded-xl bg-sky-400 text-geaNavy border border-sky-400 font-extrabold text-xs flex items-center justify-center gap-1.5 shrink-0 shadow-sm active:scale-95 transition';
+          if (filterIconEl) filterIconEl.className = 'fa-solid fa-tag text-xs';
+          if (filterLblEl) filterLblEl.textContent = 'Sin categoría';
+        } else if (catMeta) {
+          filterBtnEl.className = 'gea-toolbar-btn w-10 h-10 sm:w-auto sm:px-3.5 rounded-xl bg-geaYellow text-geaNavy border border-geaYellow font-extrabold text-xs flex items-center justify-center gap-1.5 shrink-0 shadow-sm active:scale-95 transition';
+          if (filterIconEl) filterIconEl.className = `fa-solid ${catMeta.icon} text-xs`;
+          if (filterLblEl) filterLblEl.textContent = catMeta.label;
+        } else {
+          filterBtnEl.className = 'gea-toolbar-btn w-10 h-10 sm:w-auto sm:px-3.5 rounded-xl bg-[#001842] hover:bg-white/10 border border-white/15 hover:border-geaYellow/45 text-geaYellow font-bold text-xs flex items-center justify-center gap-1.5 shrink-0 active:scale-95 transition';
+          if (filterIconEl) filterIconEl.className = 'fa-solid fa-filter text-xs';
+          if (filterLblEl) filterLblEl.textContent = 'Categoría';
+        }
+      }
+
       const q = normalizeSearchText(document.getElementById('pantryPackSearchInput')?.value);
       const sortedPacks = sortByNameES(state.packs).filter(pk => {
+        if (!doesPackMatchCategoryFilter(pk, curCat)) return false;
         if (!q) return true;
         if (normalizeSearchText(pk.name).includes(q)) return true;
+        const tagText = normalizePackMealTags(pk.mealTags).map(k => getPackMealCategoryMeta(k)?.label || '').join(' ');
+        if (tagText && normalizeSearchText(tagText).includes(q)) return true;
         return pk.items.some(pi => {
           const fd = findFoodById(pi.foodId);
           return fd && normalizeSearchText(fd.name).includes(q);
         });
       });
 
+      if (activeBarEl) {
+        if (curCat !== 'Todos') {
+          const isUntagged = curCat === '__untagged__';
+          const pillCls = isUntagged
+            ? 'bg-sky-500/15 hover:bg-sky-500/25 border-sky-400/45 text-sky-300'
+            : 'bg-geaYellow/15 hover:bg-geaYellow/25 border-geaYellow/45 text-geaYellow';
+          const pillIcon = isUntagged ? 'fa-tag' : (catMeta?.icon || 'fa-filter');
+          const pillLabel = isUntagged ? 'Sin categoría' : (catMeta?.label || curCat);
+          activeBarEl.classList.remove('hidden');
+          activeBarEl.innerHTML = `
+            <div class="flex items-center justify-between gap-2 px-1">
+              <button type="button" onclick="window.openPackCategoryFilterModal('pantry')" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full border text-xs font-extrabold min-w-0 active:scale-95 transition ${pillCls}">
+                <i class="fa-solid ${pillIcon} text-[10.5px] shrink-0"></i>
+                <span class="truncate">${escapeHtml(pillLabel)}</span>
+                <span class="font-mono text-[11px] opacity-85 shrink-0">(${sortedPacks.length})</span>
+              </button>
+              <button type="button" onclick="window.setPantryPackCategory('Todos')" class="text-[11px] font-bold text-slate-400 hover:text-white inline-flex items-center gap-1 shrink-0 active:scale-95">
+                <i class="fa-solid fa-xmark text-xs"></i>
+                <span>Quitar filtro</span>
+              </button>
+            </div>
+          `;
+        } else {
+          activeBarEl.classList.add('hidden');
+          activeBarEl.innerHTML = '';
+        }
+      }
+
       const listEl = document.getElementById('pantryPacksList');
       if (!listEl) return;
 
       if (sortedPacks.length === 0) {
-        listEl.innerHTML = `<div class="gea-card rounded-2xl p-5 text-xs text-slate-400 italic text-center">${state.packs.length === 0 ? 'No tienes platos creados todavía.' : 'No hay platos que coincidan con tu búsqueda.'}</div>`;
+        if (state.packs.length === 0) {
+          listEl.innerHTML = '<div class="gea-card rounded-2xl p-5 text-xs text-slate-400 italic text-center">No tienes platos creados todavía.</div>';
+          return;
+        }
+        if (curCat !== 'Todos') {
+          const catTitle = curCat === '__untagged__' ? 'Sin categoría' : (catMeta?.label || curCat);
+          listEl.innerHTML = `
+            <div class="gea-card rounded-2xl p-5 text-xs text-slate-300 text-center space-y-2.5">
+              <p>${q
+                ? `No hay platos en <strong class="text-geaYellow">${escapeHtml(catTitle)}</strong> que coincidan con tu búsqueda.`
+                : `No tienes platos categorizados en <strong class="text-geaYellow">${escapeHtml(catTitle)}</strong> todavía.`}</p>
+              <button type="button" onclick="window.setPantryPackCategory('Todos')" class="px-3.5 py-2 rounded-xl bg-white/10 hover:bg-white/15 border border-geaYellow/35 text-geaYellow font-extrabold text-xs inline-flex items-center gap-1.5 active:scale-95 transition">
+                <i class="fa-solid fa-layer-group text-[10.5px]"></i>
+                <span>Ver todos los platos (${state.packs.length})</span>
+              </button>
+            </div>
+          `;
+          return;
+        }
+        listEl.innerHTML = '<div class="gea-card rounded-2xl p-5 text-xs text-slate-400 italic text-center">No hay platos que coincidan con tu búsqueda.</div>';
         return;
       }
 
@@ -13675,7 +14081,7 @@
               ${renderPackThumbHtml(pk, 'w-[3.75rem] h-[3.75rem]')}
               <div class="min-w-0 flex-1">
                 <div class="flex items-start justify-between gap-2">
-                  <h4 class="font-bold text-[13.5px] sm:text-sm text-white leading-snug gea-clamp-2 pt-1">${escapeHtml(pk.name)}</h4>
+                  <h4 class="font-bold text-[13.5px] sm:text-sm text-white leading-snug gea-clamp-2 pt-0.5">${escapeHtml(pk.name)}</h4>
                   <div class="flex items-center gap-1 shrink-0" onclick="event.stopPropagation()">
                     <button type="button" onclick="window.openPackEditorModal('${pk.id}')" aria-label="Editar plato" class="w-8 h-8 rounded-xl bg-white/[0.08] hover:bg-white/15 text-geaYellow flex items-center justify-center active:scale-95">
                       <i class="fa-solid fa-pen text-xs"></i>
@@ -13688,6 +14094,7 @@
                 <p class="text-[11.5px] sm:text-xs font-mono tracking-tight text-geaYellow mt-1 flex flex-wrap items-baseline gap-y-0.5">
                   <span class="whitespace-nowrap">${round1(p)}P</span><span class="opacity-60 mx-1">·</span><span class="whitespace-nowrap">${round1(c)}C</span><span class="opacity-60 mx-1">·</span><span class="whitespace-nowrap">${round1(g)}G</span><span class="opacity-60 mx-1">·</span><strong class="whitespace-nowrap">${round0(k)} kcal</strong>
                 </p>
+                ${renderPackMealTagsBadgesHtml(pk.mealTags)}
               </div>
             </div>
             <p class="text-xs text-slate-400 leading-relaxed">${ingNames.join(' + ')}</p>
@@ -13756,7 +14163,7 @@
         <div class="space-y-3">
           ${slot ? `
             <div class="flex items-center justify-between">
-              <button type="button" onclick="window.openAddPackToMealModal('${slot.key}')" class="text-[11px] font-bold text-slate-300 hover:text-geaYellow flex items-center gap-1.5">
+              <button type="button" onclick="window.openAddPackToMealModal('${slot.key}', true)" class="text-[11px] font-bold text-slate-300 hover:text-geaYellow flex items-center gap-1.5">
                 <i class="fa-solid fa-arrow-left text-[10px] text-geaYellow"></i>
                 <span>Volver a Platos (${escapeHtml(slot.label)})</span>
               </button>
@@ -13805,6 +14212,7 @@
                 <div class="font-extrabold text-geaYellow mt-0.5">${t.kcal}</div>
               </div>
             </div>
+            ${renderPackMealTagsBadgesHtml(pk.mealTags, 'mt-2.5 pt-2 border-t border-white/[0.06]')}
           </div>
 
           <div class="p-3 rounded-2xl bg-[#040B1A] border border-white/10">
@@ -13909,9 +14317,25 @@
 
     window.openPackEditorModal = function(packId = null, returnMealKey = null) {
       const existing = packId ? state.packs.find(x => x.id === packId) : null;
+      let defaultNewTags = [];
+      if (!existing) {
+        if (returnMealKey && PACK_MEAL_CATEGORIES.some(c => c.key === returnMealKey)) {
+          defaultNewTags = [returnMealKey];
+        } else if (
+          state.activeTab === 'despensa' &&
+          state.pantrySubtab === 'packs' &&
+          PACK_MEAL_CATEGORIES.some(c => c.key === state.selectedPackCategory)
+        ) {
+          defaultNewTags = [state.selectedPackCategory];
+        }
+      }
       window._draftPack = existing
-        ? structuredClone({ ...existing, imageUrl: existing.imageUrl || '' })
-        : { id: '', name: '', imageUrl: '', items: [] };
+        ? structuredClone({
+            ...existing,
+            imageUrl: existing.imageUrl || '',
+            mealTags: normalizePackMealTags(existing.mealTags)
+          })
+        : { id: '', name: '', imageUrl: '', mealTags: defaultNewTags, items: [] };
       window._packEditorImgState = {
         previewUrl: existing?.imageUrl || '',
         pendingSource: null,
@@ -13921,6 +14345,46 @@
       window._initialDraftPackSnapshot = serializePackDraftSnapshot(window._draftPack);
       window._draftPackCategory = 'Todos';
       renderPackEditorModalContent();
+    };
+
+    window.toggleDraftPackMealTag = function(catKey) {
+      const pk = window._draftPack;
+      if (!pk || !PACK_MEAL_CATEGORIES.some(c => c.key === catKey)) return;
+      const cur = new Set(normalizePackMealTags(pk.mealTags));
+      if (cur.has(catKey)) cur.delete(catKey);
+      else cur.add(catKey);
+      pk.mealTags = normalizePackMealTags([...cur]);
+      window.renderPackDraftMealTagsUI();
+    };
+
+    window.renderPackDraftMealTagsUI = function() {
+      const pk = window._draftPack;
+      const gridEl = document.getElementById('packDraftMealTagsGrid');
+      const hintEl = document.getElementById('packDraftMealTagsHint');
+      if (!pk || !gridEl) return;
+      const selected = new Set(normalizePackMealTags(pk.mealTags));
+      if (hintEl) {
+        if (selected.size === 0) {
+          hintEl.className = 'text-[10.5px] text-slate-400';
+          hintEl.textContent = 'Puedes elegir varias';
+        } else {
+          hintEl.className = 'text-[10.5px] font-semibold text-geaYellow';
+          hintEl.textContent = `${selected.size} ${selected.size === 1 ? 'seleccionada' : 'seleccionadas'}`;
+        }
+      }
+      gridEl.innerHTML = PACK_MEAL_CATEGORIES.map(cat => {
+        const active = selected.has(cat.key);
+        return `
+          <button type="button" onclick="window.toggleDraftPackMealTag('${cat.key}')" aria-pressed="${active ? 'true' : 'false'}" class="gea-toolbar-btn h-8 px-1 rounded-xl border text-[11px] leading-tight flex items-center justify-center gap-1 min-w-0 transition active:scale-95 ${
+            active
+              ? 'bg-geaYellow text-geaNavy border-geaYellow font-extrabold shadow-sm'
+              : 'bg-[#040B1A] border-white/15 text-slate-300 hover:border-geaYellow/45 hover:text-white font-semibold'
+          }">
+            <i class="fa-solid ${cat.icon} text-[10px] shrink-0 ${active ? 'text-geaNavy' : 'text-geaYellow'}"></i>
+            <span class="truncate">${escapeHtml(cat.label)}</span>
+          </button>
+        `;
+      }).join('');
     };
 
     function calcDraftPackTotals(items = []) {
@@ -13973,7 +14437,15 @@
 
           <div class="shrink-0">
             <label for="packDraftName" class="text-xs text-slate-300 block mb-1">Nombre del Plato</label>
-            <input id="packDraftName" oninput="window._draftPack.name=this.value" type="text" value="${escapeHtml(pk.name)}" placeholder="Ej. Cena Salmón + Tallarines" class="w-full px-3 py-2.5 rounded-xl bg-[#040B1A] border border-white/15 text-xs text-white focus:border-geaYellow focus:outline-none" />
+            <input id="packDraftName" oninput="window._draftPack.name=this.value" type="text" value="${escapeHtml(pk.name)}" placeholder="Ej. Cena Salmón + Tallarines" class="w-full px-3 py-2 rounded-xl bg-[#040B1A] border border-white/15 text-xs text-white focus:border-geaYellow focus:outline-none" />
+          </div>
+
+          <div class="shrink-0">
+            <div class="flex items-center justify-between gap-2 mb-1">
+              <span class="text-xs text-slate-300">Categoría</span>
+              <span id="packDraftMealTagsHint" class="text-[10.5px] text-slate-400">Puedes elegir varias</span>
+            </div>
+            <div id="packDraftMealTagsGrid" class="grid grid-cols-4 gap-1.5"></div>
           </div>
 
           <div id="packDraftBox" class="p-3 rounded-2xl bg-[#040B1A] border border-white/10 gap-2">
@@ -13999,6 +14471,7 @@
         `
       );
 
+      window.renderPackDraftMealTagsUI();
       window.renderPackDraftItemsSection();
     }
 
@@ -14277,6 +14750,7 @@
 
         pk.id = packId;
         pk.imageUrl = finalImageUrl;
+        pk.mealTags = normalizePackMealTags(pk.mealTags);
 
         if (isExisting) {
           const idx = state.packs.findIndex(x => x.id === packId);
