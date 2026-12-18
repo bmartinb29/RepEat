@@ -3633,7 +3633,7 @@
     let hasRoadmapTable = true;
     let hasBasicFoodsTable = true;
     let hasAppSettingsTable = true;
-    let hasPackMealTagsColumn = false;
+
     let pullRefreshRunning = false;
     const pendingSaveTypes = new Set();
 
@@ -4498,24 +4498,22 @@
           } catch (_) {}
         }
 
-        let savedPackMealTags = (profileRes.data?.weight_plan?.pack_meal_tags && typeof profileRes.data.weight_plan.pack_meal_tags === 'object')
+        let legacyPackMealTags = (profileRes.data?.weight_plan?.pack_meal_tags && typeof profileRes.data.weight_plan.pack_meal_tags === 'object')
           ? profileRes.data.weight_plan.pack_meal_tags
           : null;
-        if (!savedPackMealTags) {
+        if (!legacyPackMealTags) {
           try {
             const rawPackTags = localStorage.getItem('gea_pack_meal_tags_' + currentUser.id);
-            if (rawPackTags) savedPackMealTags = JSON.parse(rawPackTags);
+            if (rawPackTags) legacyPackMealTags = JSON.parse(rawPackTags);
           } catch (_) {}
         }
-
-        hasPackMealTagsColumn = Array.isArray(packs) && packs.length > 0 && Object.prototype.hasOwnProperty.call(packs[0], 'meal_tags');
 
         state.packs = sortByNameES(packs.map(pack => ({
           id: pack.id,
           name: pack.name,
           imageUrl: String(pack.image_url || savedPackImages?.[pack.id] || '').trim(),
           mealTags: normalizePackMealTags(
-            Array.isArray(pack.meal_tags) ? pack.meal_tags : savedPackMealTags?.[pack.id]
+            Array.isArray(pack.meal_tags) ? pack.meal_tags : legacyPackMealTags?.[pack.id]
           ),
           items: packItems
             .filter(item => item.pack_id === pack.id)
@@ -4764,11 +4762,6 @@
           .filter(pk => pk?.id && pk?.imageUrl)
           .map(pk => [pk.id, String(pk.imageUrl).trim()])
       );
-      const packMealTagsClean = Object.fromEntries(
-        (state.packs || [])
-          .map(pk => [pk?.id, normalizePackMealTags(pk?.mealTags)])
-          .filter(([id, tags]) => id && tags.length > 0)
-      );
       try {
         localStorage.setItem('gea_phases_prefs_' + userId, JSON.stringify(phasesPrefs));
         localStorage.setItem('gea_supplements_prefs_' + userId, JSON.stringify(supplementsPrefs));
@@ -4777,11 +4770,14 @@
         localStorage.setItem('gea_peri_config_' + userId, JSON.stringify(periConfigClean));
         localStorage.setItem('gea_gym_envs_' + userId, JSON.stringify(gymEnvsClean));
         localStorage.setItem('gea_pack_images_' + userId, JSON.stringify(packImagesClean));
-        localStorage.setItem('gea_pack_meal_tags_' + userId, JSON.stringify(packMealTagsClean));
+        localStorage.removeItem('gea_pack_meal_tags_' + userId);
       } catch (_) {}
 
+      const cleanWeightPlanBase = { ...(state.weightPlan && typeof state.weightPlan === 'object' ? state.weightPlan : {}) };
+      delete cleanWeightPlanBase.pack_meal_tags;
+
       const nextWeightPlan = {
-        ...(state.weightPlan && typeof state.weightPlan === 'object' ? state.weightPlan : {}),
+        ...cleanWeightPlanBase,
         phases_prefs: phasesPrefs,
         supplements_prefs: supplementsPrefs,
         hidden_basics: hiddenBasicsClean,
@@ -4789,7 +4785,6 @@
         peri_config: periConfigClean,
         gym_envs_config: gymEnvsClean,
         pack_images: packImagesClean,
-        pack_meal_tags: packMealTagsClean,
         user_biometrics: { ...(state.profileBiometrics || {}) }
       };
       state.weightPlan = nextWeightPlan;
@@ -4825,7 +4820,7 @@
         id: row.id,
         name: row.name,
         image_url: row.imageUrl || null,
-        ...(hasPackMealTagsColumn ? { meal_tags: normalizePackMealTags(row.mealTags) } : {}),
+        meal_tags: normalizePackMealTags(row.mealTags),
         updated_at: nowIso
       }));
       const weightRows = state.weights.map(row => ({
