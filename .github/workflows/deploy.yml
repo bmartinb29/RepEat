@@ -1,4 +1,4 @@
-name: Deploy RepEat to GitHub Pages
+name: Validate RepEat
 
 on:
   push:
@@ -7,16 +7,9 @@ on:
 
 permissions:
   contents: read
-  pages: write
-  id-token: write
-
-# Evita cancelar despliegues en curso si llegan dos pushes seguidos
-concurrency:
-  group: "pages"
-  cancel-in-progress: false
 
 jobs:
-  build:
+  validate:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
@@ -49,30 +42,3 @@ jobs:
           });
           console.log('OK: sintaxis de <script type="module"> válida');
           EOF
-
-      # Cuando se migre a Vite (Fase 2), sustituye este paso por:
-      #   - run: npm ci
-      #   - run: npm run build
-      # y cambia `path: _site` por `path: dist` en upload-pages-artifact.
-      - name: Preparar artefacto público (_site)
-        run: |
-          rm -rf _site
-          mkdir -p _site
-          cp index.html manifest.json icon-192.png icon-512.png apple-touch-icon.png _site/
-          touch _site/.nojekyll
-
-      - name: Upload Pages artifact
-        uses: actions/upload-pages-artifact@v3
-        with:
-          path: _site
-
-  deploy:
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
-    runs-on: ubuntu-latest
-    needs: build
-    steps:
-      - name: Deploy to GitHub Pages
-        id: deployment
-        uses: actions/deploy-pages@v4
